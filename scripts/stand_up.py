@@ -23,6 +23,8 @@ FRENCH_MONTHS = [
     "juillet", "août", "septembre", "octobre", "novembre", "décembre"
 ]
 
+FIRST_ITERATION_START = datetime.date(2026, 2, 9)  # Iteration 1: 9 février - 15 février 2026
+
 TEAM_MEMBERS: Dict[str, Dict[str, Any]] = {
     "gianni": {
         "display_name": "Gianni TUERO",
@@ -157,22 +159,37 @@ def get_git_user() -> Tuple[str, str]:
     email = run_cmd(["git", "config", "user.email"])
     return name, email
 
-def get_wednesday_date_range(today: Optional[datetime.date] = None) -> Tuple[datetime.date, datetime.date]:
+def get_default_date_range(today: Optional[datetime.date] = None) -> Tuple[datetime.date, datetime.date]:
     """
-    Calculate date range from the last Wednesday to today.
-    If today is Wednesday, it looks from last week's Wednesday (7 days ago) to today.
+    Calculate the default weekly stand-up date range (Monday to Sunday).
+    - Sunday (weekday == 6): current week's Monday to today (Sunday).
+    - Monday (weekday == 0): previous week's Monday to yesterday (Sunday),
+      giving a 24h grace period after Sunday for last week's stand-up.
+    - Tuesday to Saturday (weekday 1..5): current week's Monday to today.
     """
     if today is None:
         today = datetime.date.today()
 
     # Monday=0, Tuesday=1, Wednesday=2, Thursday=3, Friday=4, Saturday=5, Sunday=6
-    days_back = (today.weekday() - 2) % 7
-    if days_back == 0:
-        days_back = 7
+    if today.weekday() == 0:
+        start_date = today - datetime.timedelta(days=7)
+        end_date = today - datetime.timedelta(days=1)
+    else:
+        start_date = today - datetime.timedelta(days=today.weekday())
+        end_date = today
 
-    start_date = today - datetime.timedelta(days=days_back)
-    end_date = today
     return start_date, end_date
+
+def get_iteration_number(start_date: datetime.date) -> Optional[int]:
+    """
+    Calculate the 1-based weekly iteration number for a week starting on `start_date`.
+    Iteration 1 is 2026-02-09 (Monday) to 2026-02-15 (Sunday).
+    Returns None if `start_date` is before the first iteration.
+    """
+    delta_days = (start_date - FIRST_ITERATION_START).days
+    if delta_days < 0:
+        return None
+    return (delta_days // 7) + 1
 
 def format_french_date(d: datetime.date) -> str:
     """Format a date nicely in French (e.g. '9 septembre 2026')."""
@@ -391,9 +408,9 @@ def main():
         help="Rédiger le stand-up à la 3ème personne (ex: 'Voici ce que Gianni a fait...') plutôt qu'à la 1ère personne"
     )
     parser.add_argument("--author", help="Nom ou email brut de l'auteur Git (par défaut: profil git local ou membre)")
-    parser.add_argument("--since", help="Date de début au format YYYY-MM-DD (par défaut: dernier mercredi)")
-    parser.add_argument("--until", help="Date de fin au format YYYY-MM-DD (par défaut: aujourd'hui)")
-    parser.add_argument("--days", type=int, help="Nombre de jours en arrière (outrepasse la règle du mercredi)")
+    parser.add_argument("--since", help="Date de début au format YYYY-MM-DD (par défaut: lundi de la semaine de l'itération)")
+    parser.add_argument("--until", help="Date de fin au format YYYY-MM-DD (par défaut: aujourd'hui, ou dimanche dernier si on est lundi)")
+    parser.add_argument("--days", type=int, help="Nombre de jours en arrière (outrepasse la règle hebdomadaire par défaut)")
     parser.add_argument("--no-all", action="store_true", help="Ne chercher que dans la branche courante plutôt que toutes les branches")
     parser.add_argument("--print-only", action="store_true", help="Ne pas faire d'interaction, générer et afficher directement")
     args = parser.parse_args()
@@ -526,6 +543,7 @@ def main():
 
     # 3. Date range determination
     today = datetime.date.today()
+    iteration_number: Optional[int] = None
     if args.days is not None:
         start_date = today - datetime.timedelta(days=args.days)
         end_date = today
@@ -537,18 +555,20 @@ def main():
             sys.exit(1)
         end_date = datetime.datetime.strptime(args.until, "%Y-%m-%d").date() if args.until else today
     else:
-        start_date, end_date = get_wednesday_date_range(today)
+        start_date, end_date = get_default_date_range(today)
+        iteration_number = get_iteration_number(start_date)
 
     str_start_fr = format_french_date(start_date)
     str_end_fr = format_french_date(end_date)
-    print(f"📅 Période sélectionnée : du {str_start_fr} au {str_end_fr}")
+    iteration_suffix = f" (Itération {iteration_number})" if iteration_number is not None else ""
+    print(f"📅 Période sélectionnée : du {str_start_fr} au {str_end_fr}{iteration_suffix}")
 
     # Set headers based on grammatical person
     if is_third_person:
-        header_past = f"**Voici ce que {first_name} a fait entre le {str_start_fr} et le {str_end_fr} :**"
+        header_past = f"**Voici ce que {first_name} a fait entre le {str_start_fr} et le {str_end_fr}{iteration_suffix} :**"
         header_next = f"**Voici ce que {first_name} va maintenant faire :**"
     else:
-        header_past = f"**Voici ce que j'ai fait entre le {str_start_fr} et le {str_end_fr} :**"
+        header_past = f"**Voici ce que j'ai fait entre le {str_start_fr} et le {str_end_fr}{iteration_suffix} :**"
         header_next = "**Voici ce que je vais maintenant faire :**"
 
     # 4. Fetch commits
@@ -584,7 +604,9 @@ def main():
             sys.exit(0)
         else:
             start_date = today - datetime.timedelta(days=7)
+            end_date = today
             str_start_fr = format_french_date(start_date)
+            str_end_fr = format_french_date(end_date)
             print(f"🔄 Nouvelle recherche du {str_start_fr} au {str_end_fr}...")
             if is_third_person:
                 header_past = f"**Voici ce que {first_name} a fait entre le {str_start_fr} et le {str_end_fr} :**"
