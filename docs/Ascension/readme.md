@@ -7,7 +7,6 @@ order:
   - administrative
   - resources
   - drafts
-  - SLIDE FEATURES STATES
 ---
 
 :::success
