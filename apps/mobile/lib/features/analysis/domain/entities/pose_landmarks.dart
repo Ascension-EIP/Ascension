@@ -242,6 +242,47 @@ class PoseAnalysisResult extends Equatable {
     return diffLow < diffHigh ? frames[low] : frames[high];
   }
 
+  /// Returns the playback [Duration] corresponding to a given [frame] index.
+  ///
+  /// Uses exact frame timestamps from [frames] when available, falling back to
+  /// [fps] (or 30.0 FPS if unspecified).
+  Duration getTimestampForFrame(int frame) {
+    final safeFrame = frame < 0 ? 0 : frame;
+    if (frames.isNotEmpty) {
+      int low = 0;
+      int high = frames.length - 1;
+
+      while (low <= high) {
+        final mid = (low + high) ~/ 2;
+        final midFrame = frames[mid].frame;
+        if (midFrame == safeFrame) {
+          return Duration(milliseconds: frames[mid].timestampMs);
+        } else if (midFrame < safeFrame) {
+          low = mid + 1;
+        } else {
+          high = mid - 1;
+        }
+      }
+
+      if (fps > 0) {
+        return Duration(milliseconds: ((safeFrame / fps) * 1000).round());
+      }
+      if (low >= frames.length) {
+        return Duration(milliseconds: frames.last.timestampMs);
+      }
+      if (high < 0) {
+        return Duration(milliseconds: frames.first.timestampMs);
+      }
+      final diffLow = (frames[low].frame - safeFrame).abs();
+      final diffHigh = (frames[high].frame - safeFrame).abs();
+      final nearest = diffLow < diffHigh ? frames[low] : frames[high];
+      return Duration(milliseconds: nearest.timestampMs);
+    }
+
+    final effectiveFps = fps > 0 ? fps : 30.0;
+    return Duration(milliseconds: ((safeFrame / effectiveFps) * 1000).round());
+  }
+
   @override
   List<Object?> get props => [
     fps,

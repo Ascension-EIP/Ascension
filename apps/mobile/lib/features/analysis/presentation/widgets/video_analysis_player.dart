@@ -7,13 +7,18 @@
 // @status done
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:forui/forui.dart';
 import 'package:mobile/core/l10n/app_localizations.dart';
 import 'package:mobile/features/analysis/domain/entities/pose_landmarks.dart';
 import 'package:mobile/features/analysis/presentation/widgets/media_pipe_skeleton_painter.dart';
 import 'package:video_player/video_player.dart';
+
+/// Request payload to seek [VideoAnalysisPlayer] to a specific timestamp.
+typedef VideoSeekRequest = ({Duration position, int seq});
 
 class VideoAnalysisPlayer extends StatefulWidget {
   const VideoAnalysisPlayer({
@@ -23,6 +28,7 @@ class VideoAnalysisPlayer extends StatefulWidget {
     this.analysisResult,
     this.initialPlay = true,
     this.maxVideoHeight,
+    this.seekNotifier,
   }) : assert(
          videoFile != null || videoUrl != null,
          'Must provide either videoFile or videoUrl',
@@ -33,25 +39,52 @@ class VideoAnalysisPlayer extends StatefulWidget {
   final PoseAnalysisResult? analysisResult;
   final bool initialPlay;
   final double? maxVideoHeight;
+  final ValueListenable<VideoSeekRequest?>? seekNotifier;
 
   @override
   State<VideoAnalysisPlayer> createState() => _VideoAnalysisPlayerState();
 }
 
-class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer> {
+class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer>
+    with SingleTickerProviderStateMixin {
   late VideoPlayerController _controller;
+  late final Ticker _syncTicker;
+  final Stopwatch _playbackClock = Stopwatch();
+  final ValueNotifier<FramePose?> _currentPoseNotifier = ValueNotifier(null);
+
   bool _isInitialized = false;
   bool _hasError = false;
   bool _showSkeleton = true;
   final bool _showAngles = true;
   double _playbackSpeed = 1.0;
-  FramePose? _currentFramePose;
   double? _dragPositionMs;
+  int _lastHandledSeekSeq = -1;
+
+  double _anchorVideoMs = 0;
+  int _anchorClockMicros = 0;
+  int _lastReportedVideoMs = -1;
+  bool _wasPlaying = false;
 
   @override
   void initState() {
     super.initState();
+    _syncTicker = createTicker(_onSyncTick);
+    _playbackClock.start();
+    widget.seekNotifier?.addListener(_onSeekRequested);
     _initPlayer();
+  }
+
+  @override
+  void didUpdateWidget(covariant VideoAnalysisPlayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.seekNotifier != widget.seekNotifier) {
+      oldWidget.seekNotifier?.removeListener(_onSeekRequested);
+      widget.seekNotifier?.addListener(_onSeekRequested);
+    }
+    if (oldWidget.analysisResult != widget.analysisResult && _isInitialized) {
+      _updatePoseAtMs(_estimatedVideoMs().round());
+      _syncTickerState();
+    }
   }
 
   Future<void> _initPlayer() async {
@@ -66,13 +99,24 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer> {
     try {
       await _controller.initialize();
       _controller.addListener(_onControllerUpdate);
-      if (widget.initialPlay) {
+
+      final pendingSeek = widget.seekNotifier?.value;
+      if (pendingSeek != null && pendingSeek.seq != _lastHandledSeekSeq) {
+        _lastHandledSeekSeq = pendingSeek.seq;
+        await _seekToClamped(pendingSeek.position);
+      }
+
+      if (widget.initialPlay || pendingSeek != null) {
         await _controller.play();
       }
       if (mounted) {
-        setState(() {
-          _isInitialized = true;
-        });
+        _isInitialized = true;
+        final initialMs = _controller.value.position.inMilliseconds;
+        _lastReportedVideoMs = initialMs;
+        _wasPlaying = _controller.value.isPlaying;
+        _anchorTo(initialMs.toDouble());
+        _syncTickerState();
+        setState(() {});
       }
     } catch (e) {
       debugPrint('Error initializing video player: $e');
@@ -84,18 +128,115 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer> {
     }
   }
 
+  void _anchorTo(double videoMs) {
+    _anchorVideoMs = videoMs;
+    _anchorClockMicros = _playbackClock.elapsedMicroseconds;
+    _updatePoseAtMs(videoMs.round());
+  }
+
+  double _estimatedVideoMs() {
+    if (_dragPositionMs != null) return _dragPositionMs!;
+    if (!_isInitialized) return 0;
+    if (!_controller.value.isPlaying || _controller.value.isBuffering) {
+      return _anchorVideoMs;
+    }
+
+    final elapsedMs =
+        (_playbackClock.elapsedMicroseconds - _anchorClockMicros) / 1000.0;
+    final estimated = _anchorVideoMs + elapsedMs * _playbackSpeed;
+    final durationMs = _controller.value.duration.inMilliseconds.toDouble();
+    if (durationMs > 0) {
+      return estimated.clamp(0.0, durationMs);
+    }
+    return estimated < 0 ? 0 : estimated;
+  }
+
+  void _updatePoseAtMs(int timestampMs) {
+    final analysis = widget.analysisResult;
+    if (analysis == null) return;
+    final pose = analysis.getFrameAtTimestamp(timestampMs);
+    if (_currentPoseNotifier.value != pose) {
+      _currentPoseNotifier.value = pose;
+    }
+  }
+
+  void _onSyncTick(Duration _) {
+    if (!mounted || !_isInitialized) return;
+    _updatePoseAtMs(_estimatedVideoMs().round());
+  }
+
+  void _syncTickerState() {
+    final shouldTick =
+        _isInitialized &&
+        widget.analysisResult != null &&
+        _controller.value.isPlaying &&
+        !_controller.value.isBuffering &&
+        _dragPositionMs == null;
+
+    if (shouldTick && !_syncTicker.isActive) {
+      _syncTicker.start();
+    } else if (!shouldTick && _syncTicker.isActive) {
+      _syncTicker.stop();
+    }
+  }
+
+  Future<void> _seekToClamped(Duration target) async {
+    final duration = _controller.value.duration;
+    final clamped = target < Duration.zero
+        ? Duration.zero
+        : (duration > Duration.zero && target > duration ? duration : target);
+    final clampedMs = clamped.inMilliseconds;
+    _lastReportedVideoMs = clampedMs;
+    _anchorTo(clampedMs.toDouble());
+    await _controller.seekTo(clamped);
+  }
+
+  Future<void> _onSeekRequested() async {
+    final request = widget.seekNotifier?.value;
+    if (request == null || request.seq == _lastHandledSeekSeq) return;
+    if (!_isInitialized || _hasError) return;
+
+    _lastHandledSeekSeq = request.seq;
+    await _seekToClamped(request.position);
+    if (!_controller.value.isPlaying) {
+      await _controller.play();
+    }
+  }
+
   void _onControllerUpdate() {
     if (!mounted) return;
-    final currentMs = _controller.value.position.inMilliseconds;
-    final newPose = widget.analysisResult?.getFrameAtTimestamp(currentMs);
+    final value = _controller.value;
+    final reportedMs = value.position.inMilliseconds;
+    final isPlaying = value.isPlaying;
 
-    setState(() {
-      _currentFramePose = newPose;
-    });
+    if (_dragPositionMs == null) {
+      if (!isPlaying || !_wasPlaying || _lastReportedVideoMs < 0) {
+        _lastReportedVideoMs = reportedMs;
+        _anchorTo(reportedMs.toDouble());
+      } else if (reportedMs != _lastReportedVideoMs) {
+        final estimated = _estimatedVideoMs();
+        final drift = reportedMs - estimated;
+        _lastReportedVideoMs = reportedMs;
+        if (drift.abs() > 60) {
+          _anchorTo(reportedMs.toDouble());
+        } else {
+          // Gently correct minor clock drift without causing backward frame jitter.
+          _anchorTo(estimated + drift * 0.35);
+        }
+      }
+    }
+
+    _wasPlaying = isPlaying;
+    _syncTickerState();
+    setState(() {});
   }
 
   @override
   void dispose() {
+    widget.seekNotifier?.removeListener(_onSeekRequested);
+    _syncTicker.dispose();
+    _playbackClock.stop();
+    _currentPoseNotifier.dispose();
     if (_isInitialized) {
       _controller.removeListener(_onControllerUpdate);
     }
@@ -111,6 +252,8 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer> {
         _controller.pause();
       } else {
         if (_controller.value.position >= _controller.value.duration) {
+          _lastReportedVideoMs = 0;
+          _anchorTo(0);
           _controller.seekTo(Duration.zero);
         }
         _controller.play();
@@ -121,6 +264,7 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer> {
   void _cycleSpeed() {
     final speeds = [0.5, 1.0, 1.5];
     final nextIndex = (speeds.indexOf(_playbackSpeed) + 1) % speeds.length;
+    _anchorTo(_estimatedVideoMs());
     setState(() {
       _playbackSpeed = speeds[nextIndex];
       _controller.setPlaybackSpeed(_playbackSpeed);
@@ -221,60 +365,16 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer> {
               // Edge Rendering Skeleton Overlay (only when analysis result is present)
               if (widget.analysisResult != null)
                 Positioned.fill(
-                  child: CustomPaint(
-                    painter: MediaPipeSkeletonPainter(
-                      framePose: _currentFramePose,
-                      videoOriginalSize: videoSize,
-                      showSkeleton: _showSkeleton,
-                      showJoints: true,
-                      showAngles: _showAngles,
-                    ),
-                  ),
-                ),
-
-              // Overlay Badge: pose detection indicator (only when analysis result is present)
-              if (widget.analysisResult != null)
-                Positioned(
-                  top: 12,
-                  left: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.65),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: _currentFramePose?.poseDetected == true
-                            ? const Color(0xFF00E5FF)
-                            : Colors.white24,
-                        width: 1,
+                  child: ValueListenableBuilder<FramePose?>(
+                    valueListenable: _currentPoseNotifier,
+                    builder: (context, pose, _) => CustomPaint(
+                      painter: MediaPipeSkeletonPainter(
+                        framePose: pose,
+                        videoOriginalSize: videoSize,
+                        showSkeleton: _showSkeleton,
+                        showJoints: true,
+                        showAngles: _showAngles,
                       ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _currentFramePose?.poseDetected == true
-                              ? FLucideIcons.activity
-                              : FLucideIcons.userX,
-                          size: 14,
-                          color: _currentFramePose?.poseDetected == true
-                              ? const Color(0xFF00E5FF)
-                              : Colors.white60,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          _currentFramePose?.poseDetected == true
-                              ? context.tr('analysis.poseActive')
-                              : context.tr('analysis.outOfFrame'),
-                          style: context.theme.typography.body.xs.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
                     ),
                   ),
                 ),
@@ -336,18 +436,24 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer> {
               setState(() {
                 _dragPositionMs = val;
               });
+              _syncTickerState();
+              _anchorTo(val);
             },
             onChanged: (val) {
               setState(() {
                 _dragPositionMs = val;
               });
+              _anchorTo(val);
               _controller.seekTo(Duration(milliseconds: val.toInt()));
             },
             onChangeEnd: (val) {
+              _lastReportedVideoMs = val.round();
+              _anchorTo(val);
               _controller.seekTo(Duration(milliseconds: val.toInt()));
               setState(() {
                 _dragPositionMs = null;
               });
+              _syncTickerState();
             },
           ),
         ),

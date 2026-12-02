@@ -13,9 +13,10 @@ import 'package:mobile/core/l10n/app_localizations.dart';
 import 'package:mobile/features/analysis/domain/entities/pose_landmarks.dart';
 import 'package:mobile/features/analysis/presentation/widgets/analysis_advice_tab.dart';
 import 'package:mobile/features/analysis/presentation/widgets/analysis_statistics_tab.dart';
+import 'package:mobile/features/analysis/presentation/widgets/video_analysis_player.dart';
 import 'package:mobile/features/analysis/presentation/widgets/video_skeleton_tab.dart';
 
-class AnalysisResultsView extends StatelessWidget {
+class AnalysisResultsView extends StatefulWidget {
   const AnalysisResultsView({
     super.key,
     this.videoFile,
@@ -28,47 +29,124 @@ class AnalysisResultsView extends StatelessWidget {
   final PoseAnalysisResult analysisResult;
 
   @override
+  State<AnalysisResultsView> createState() => _AnalysisResultsViewState();
+}
+
+class _AnalysisResultsViewState extends State<AnalysisResultsView>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+  final ValueNotifier<VideoSeekRequest?> _seekNotifier = ValueNotifier(null);
+  int _seekSeq = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 3, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    _seekNotifier.dispose();
+    super.dispose();
+  }
+
+  void _jumpToVideoTimestamp(Duration position) {
+    _seekSeq++;
+    _seekNotifier.value = (position: position, seq: _seekSeq);
+    _tabController.animateTo(0);
+  }
+
+  Widget _buildTab(IconData icon, String label, double minHeight) {
+    return SizedBox(
+      height: minHeight,
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 15),
+              const SizedBox(width: 5),
+              Text(label, maxLines: 1, softWrap: false),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: FTabs(
-        expands: true,
+    final theme = context.theme;
+    final tabsStyle = theme.tabsStyle;
+
+    return Material(
+      color: Colors.transparent,
+      child: Column(
         children: [
-          FTabEntry(
-            label: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(FLucideIcons.video, size: 14),
-                const SizedBox(width: 6),
-                Text(context.tr('analysis.tabVideo')),
-              ],
-            ),
-            child: VideoSkeletonTab(
-              videoFile: videoFile,
-              videoUrl: videoUrl,
-              analysisResult: analysisResult,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: DecoratedBox(
+              decoration: tabsStyle.decoration,
+              child: TabBar(
+                controller: _tabController,
+                tabAlignment: TabAlignment.fill,
+                padding: tabsStyle.padding,
+                labelPadding: const EdgeInsets.symmetric(horizontal: 6),
+                indicator: tabsStyle.indicatorDecoration,
+                indicatorSize: TabBarIndicatorSize.tab,
+                dividerColor: Colors.transparent,
+                labelStyle: tabsStyle.labelTextStyle.resolve({
+                  context.platformVariant,
+                  FTabVariant.selected,
+                }),
+                unselectedLabelStyle: tabsStyle.labelTextStyle.resolve({
+                  context.platformVariant,
+                }),
+                overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+                splashFactory: NoSplash.splashFactory,
+                tabs: [
+                  _buildTab(
+                    FLucideIcons.video,
+                    context.tr('analysis.tabVideo'),
+                    tabsStyle.minHeight,
+                  ),
+                  _buildTab(
+                    FLucideIcons.sparkles,
+                    context.tr('analysis.tabAdvice'),
+                    tabsStyle.minHeight,
+                  ),
+                  _buildTab(
+                    FLucideIcons.barChart3,
+                    context.tr('analysis.tabStats'),
+                    tabsStyle.minHeight,
+                  ),
+                ],
+              ),
             ),
           ),
-          FTabEntry(
-            label: Row(
-              mainAxisSize: MainAxisSize.min,
+          SizedBox(height: tabsStyle.spacing),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              physics: const BouncingScrollPhysics(),
               children: [
-                const Icon(FLucideIcons.sparkles, size: 14),
-                const SizedBox(width: 6),
-                Text(context.tr('analysis.tabAdvice')),
+                VideoSkeletonTab(
+                  videoFile: widget.videoFile,
+                  videoUrl: widget.videoUrl,
+                  analysisResult: widget.analysisResult,
+                  seekNotifier: _seekNotifier,
+                ),
+                AnalysisAdviceTab(
+                  advice: widget.analysisResult.advice,
+                  analysisResult: widget.analysisResult,
+                  onTimecodeTap: _jumpToVideoTimestamp,
+                ),
+                AnalysisStatisticsTab(analysisResult: widget.analysisResult),
               ],
             ),
-            child: AnalysisAdviceTab(advice: analysisResult.advice),
-          ),
-          FTabEntry(
-            label: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(FLucideIcons.barChart3, size: 14),
-                const SizedBox(width: 6),
-                Text(context.tr('analysis.tabStats')),
-              ],
-            ),
-            child: AnalysisStatisticsTab(analysisResult: analysisResult),
           ),
         ],
       ),
