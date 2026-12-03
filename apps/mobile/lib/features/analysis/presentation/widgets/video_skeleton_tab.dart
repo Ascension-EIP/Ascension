@@ -5,10 +5,9 @@
 // @author Nicolas TORO <nicolas.toro@epitech.eu>
 // @copyright (c) 2026 Ascension
 // @status done
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile/features/analysis/domain/entities/pose_landmarks.dart';
 import 'package:mobile/features/analysis/presentation/widgets/video_analysis_player.dart';
 
@@ -21,7 +20,7 @@ class VideoSkeletonTab extends StatefulWidget {
     this.seekNotifier,
   });
 
-  final File? videoFile;
+  final XFile? videoFile;
   final String? videoUrl;
   final PoseAnalysisResult analysisResult;
   final ValueListenable<VideoSeekRequest?>? seekNotifier;

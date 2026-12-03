@@ -6,7 +6,6 @@
 // @copyright (c) 2026 Ascension
 // @status done
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,12 +49,11 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
 
       if (recorded == null || _isDisposed) return;
 
-      final file = File(recorded.path);
-      final size = await file.length();
+      final size = await recorded.length();
 
       state = state.copyWith(
         flowStep: PoseAnalysisFlowStep.preview,
-        selectedVideoFile: file,
+        selectedVideoFile: recorded,
         videoSizeBytes: size,
         clearError: true,
       );
@@ -77,12 +75,11 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
 
       if (picked == null || _isDisposed) return;
 
-      final file = File(picked.path);
-      final size = await file.length();
+      final size = await picked.length();
 
       state = state.copyWith(
         flowStep: PoseAnalysisFlowStep.preview,
-        selectedVideoFile: file,
+        selectedVideoFile: picked,
         videoSizeBytes: size,
         clearError: true,
       );

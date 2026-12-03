@@ -5,8 +5,7 @@
 // @author Nicolas TORO <nicolas.toro@epitech.eu>
 // @copyright (c) 2026 Ascension
 // @status done
-import 'dart:io';
-
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile/core/utils/result.dart';
 import 'package:mobile/features/analysis/data/models/analysis_model.dart';
 import 'package:mobile/features/analysis/domain/entities/pose_landmarks.dart';
@@ -22,7 +21,7 @@ abstract class AnalysisRepository {
 
   Future<Result<void>> uploadVideoToS3({
     required String uploadUrl,
-    required File videoFile,
+    required XFile videoFile,
     required String contentType,
     void Function(int sent, int total)? onProgress,
   });

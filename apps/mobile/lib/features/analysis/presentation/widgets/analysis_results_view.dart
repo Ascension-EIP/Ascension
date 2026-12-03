@@ -5,10 +5,9 @@
 // @author Nicolas TORO <nicolas.toro@epitech.eu>
 // @copyright (c) 2026 Ascension
 // @status done
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:forui/forui.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile/core/l10n/app_localizations.dart';
 import 'package:mobile/features/analysis/domain/entities/pose_landmarks.dart';
 import 'package:mobile/features/analysis/presentation/widgets/analysis_advice_tab.dart';
@@ -24,7 +23,7 @@ class AnalysisResultsView extends StatefulWidget {
     required this.analysisResult,
   });
 
-  final File? videoFile;
+  final XFile? videoFile;
   final String? videoUrl;
   final PoseAnalysisResult analysisResult;
 

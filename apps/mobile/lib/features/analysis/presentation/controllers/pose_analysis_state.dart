@@ -5,9 +5,8 @@
 // @author Nicolas TORO <nicolas.toro@epitech.eu>
 // @copyright (c) 2026 Ascension
 // @status done
-import 'dart:io';
-
 import 'package:equatable/equatable.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile/features/analysis/domain/entities/pose_landmarks.dart';
 
 enum PoseAnalysisFlowStep {
@@ -65,7 +64,7 @@ class PoseAnalysisState extends Equatable {
 
   final PoseAnalysisFlowStep flowStep;
   final AnalysisProcessingStage processingStage;
-  final File? selectedVideoFile;
+  final XFile? selectedVideoFile;
   final Duration? videoDuration;
   final int? videoSizeBytes;
   final double uploadProgress;
@@ -88,7 +87,7 @@ class PoseAnalysisState extends Equatable {
   PoseAnalysisState copyWith({
     PoseAnalysisFlowStep? flowStep,
     AnalysisProcessingStage? processingStage,
-    File? selectedVideoFile,
+    XFile? selectedVideoFile,
     Duration? videoDuration,
     int? videoSizeBytes,
     double? uploadProgress,

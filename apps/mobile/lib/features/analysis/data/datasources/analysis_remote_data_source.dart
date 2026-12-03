@@ -5,10 +5,10 @@
 // @author Nicolas TORO <nicolas.toro@epitech.eu>
 // @copyright (c) 2026 Ascension
 // @status done
-import 'dart:io';
-
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile/core/constants/api_endpoints.dart';
 import 'package:mobile/core/errors/failures.dart';
 import 'package:mobile/core/network/api_client.dart';
@@ -26,7 +26,7 @@ abstract class AnalysisRemoteDataSource {
 
   Future<Result<void>> uploadVideoToS3({
     required String uploadUrl,
-    required File videoFile,
+    required XFile videoFile,
     required String contentType,
     void Function(int sent, int total)? onProgress,
   });
@@ -91,23 +91,28 @@ class AnalysisRemoteDataSourceImpl implements AnalysisRemoteDataSource {
   @override
   Future<Result<void>> uploadVideoToS3({
     required String uploadUrl,
-    required File videoFile,
+    required XFile videoFile,
     required String contentType,
     void Function(int sent, int total)? onProgress,
   }) async {
     try {
-      final fileLength = await videoFile.length();
-      final stream = videoFile.openRead();
+      final dynamic data;
+      final Map<String, dynamic> headers = {
+        Headers.contentTypeHeader: contentType,
+      };
+
+      if (kIsWeb) {
+        // Browsers cannot stream arbitrary files or set Content-Length manually.
+        data = await videoFile.readAsBytes();
+      } else {
+        headers[Headers.contentLengthHeader] = await videoFile.length();
+        data = videoFile.openRead();
+      }
 
       final response = await _rawDio.put<dynamic>(
         uploadUrl,
-        data: stream,
-        options: Options(
-          headers: {
-            Headers.contentLengthHeader: fileLength,
-            Headers.contentTypeHeader: contentType,
-          },
-        ),
+        data: data,
+        options: Options(headers: headers),
         onSendProgress: onProgress,
       );
 

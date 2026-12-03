@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:forui/forui.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile/core/l10n/app_localizations.dart';
 import 'package:mobile/features/analysis/domain/entities/pose_landmarks.dart';
 import 'package:mobile/features/analysis/presentation/widgets/media_pipe_skeleton_painter.dart';
@@ -34,7 +35,7 @@ class VideoAnalysisPlayer extends StatefulWidget {
          'Must provide either videoFile or videoUrl',
        );
 
-  final File? videoFile;
+  final XFile? videoFile;
   final String? videoUrl;
   final PoseAnalysisResult? analysisResult;
   final bool initialPlay;
@@ -89,7 +90,13 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer>
 
   Future<void> _initPlayer() async {
     if (widget.videoFile != null) {
-      _controller = VideoPlayerController.file(widget.videoFile!);
+      if (kIsWeb) {
+        _controller = VideoPlayerController.networkUrl(
+          Uri.parse(widget.videoFile!.path),
+        );
+      } else {
+        _controller = VideoPlayerController.file(File(widget.videoFile!.path));
+      }
     } else {
       _controller = VideoPlayerController.networkUrl(
         Uri.parse(widget.videoUrl!),
