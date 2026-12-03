@@ -5,7 +5,6 @@
 // @author Nicolas TORO <nicolas.toro@epitech.eu>
 // @copyright (c) 2026 Ascension
 // @status done
-import 'package:diacritic/diacritic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:forui/forui.dart';
@@ -113,10 +112,8 @@ class _AnalysisAdviceTabState extends State<AnalysisAdviceTab> {
       case 'technique':
         return context.tr('analysis.categoryTechnique');
       case 'strength':
-      case 'force':
         return context.tr('analysis.categoryStrength');
       case 'flexibility':
-      case 'souplesse':
         return context.tr('analysis.categoryFlexibility');
       case 'endurance':
         return context.tr('analysis.categoryEndurance');
@@ -163,17 +160,12 @@ class _AnalysisAdviceTabState extends State<AnalysisAdviceTab> {
     final resolved = <String>[];
 
     for (final raw in rawZones) {
-      final trimmed = raw.trim();
-      if (trimmed.isEmpty) continue;
+      final key = raw.trim().toLowerCase();
+      if (key.isEmpty || !seen.add(key)) continue;
 
       final label =
-          context.trByPrefix('bodyZone.', trimmed) ??
-          _formatUnknownZone(trimmed);
-
-      final dedupKey = removeDiacritics(label).toLowerCase();
-      if (seen.add(dedupKey)) {
-        resolved.add(label);
-      }
+          context.trOrNull('bodyZone.$key') ?? _formatUnknownZone(key);
+      resolved.add(label);
     }
 
     return resolved;
