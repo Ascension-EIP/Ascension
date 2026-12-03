@@ -75,8 +75,9 @@ type (
 	}
 
 	HTTPConfig struct {
-		Port  int  `env:"PORT" envDefault:"8080"`
-		HTTPS bool `env:"HTTPS" envDefault:"false"`
+		Port        int      `env:"PORT" envDefault:"8080"`
+		HTTPS       bool     `env:"HTTPS" envDefault:"false"`
+		CORSOrigins []string `env:"CORS_ORIGINS" envSeparator:"," envDefault:"*"`
 	}
 
 	LogConfig struct {
