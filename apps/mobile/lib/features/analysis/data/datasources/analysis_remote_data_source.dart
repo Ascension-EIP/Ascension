@@ -43,6 +43,8 @@ abstract class AnalysisRemoteDataSource {
 
   Future<Result<AdviceResponseModel>> triggerAdvice(String videoId);
 
+  Future<Result<AdviceResponseModel>> retryAdvice(String videoId);
+
   Future<Result<AdviceResponseModel>> getAdvice(String videoId);
 
   Future<Result<String>> getVideoDownloadUrl(String videoId);
@@ -189,6 +191,20 @@ class AnalysisRemoteDataSourceImpl implements AnalysisRemoteDataSource {
         return AdviceResponseModel.fromJson(data);
       }
       throw const FormatException('Invalid advice trigger response');
+    });
+  }
+
+  @override
+  Future<Result<AdviceResponseModel>> retryAdvice(String videoId) async {
+    final result = await _apiClient.post<dynamic>(
+      ApiEndpoints.retryAdvice(videoId),
+    );
+
+    return result.map((data) {
+      if (data is Map<String, dynamic>) {
+        return AdviceResponseModel.fromJson(data);
+      }
+      throw const FormatException('Invalid advice retry response');
     });
   }
 

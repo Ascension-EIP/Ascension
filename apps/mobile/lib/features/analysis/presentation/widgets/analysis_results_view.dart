@@ -21,11 +21,17 @@ class AnalysisResultsView extends StatefulWidget {
     this.videoFile,
     this.videoUrl,
     required this.analysisResult,
+    this.adviceError,
+    this.isRetryingAdvice = false,
+    this.onRetryAdvice,
   });
 
   final XFile? videoFile;
   final String? videoUrl;
   final PoseAnalysisResult analysisResult;
+  final String? adviceError;
+  final bool isRetryingAdvice;
+  final VoidCallback? onRetryAdvice;
 
   @override
   State<AnalysisResultsView> createState() => _AnalysisResultsViewState();
@@ -142,6 +148,9 @@ class _AnalysisResultsViewState extends State<AnalysisResultsView>
                   advice: widget.analysisResult.advice,
                   analysisResult: widget.analysisResult,
                   onTimecodeTap: _jumpToVideoTimestamp,
+                  adviceError: widget.adviceError,
+                  isRetrying: widget.isRetryingAdvice,
+                  onRetry: widget.onRetryAdvice,
                 ),
                 AnalysisStatisticsTab(analysisResult: widget.analysisResult),
               ],

@@ -458,6 +458,7 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
       adviceProgress: 10,
       currentProcessingStep: 'analysis.statusGeneratingAdvice',
       clearEta: true,
+      clearAdviceError: true,
     );
 
     try {
@@ -469,6 +470,12 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
         if (triggered.isSuccess && triggered.advice != null) {
           state = state.copyWith(adviceProgress: 100);
           return triggered.advice;
+        }
+        if (triggered.isFailed) {
+          final err = triggered.error ?? 'Advice generation failed';
+          debugPrint('Trigger advice failed: $err');
+          state = state.copyWith(adviceError: err);
+          return null;
         }
         if (triggered.progress > state.adviceProgress) {
           state = state.copyWith(adviceProgress: triggered.progress);
@@ -483,43 +490,149 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
           state = state.copyWith(adviceProgress: 100);
           return existingResult.data.advice;
         }
+        state = state.copyWith(adviceError: failure.message);
         return null;
       }
 
-      // Poll GET /v1/advices/:videoId every 1.5s (up to 30 seconds max)
-      const maxAdviceAttempts = 20;
-      for (int attempt = 0; attempt < maxAdviceAttempts; attempt++) {
-        if (!_isActiveRun(runId)) return null;
+      final poll = await _pollAdviceStatus(videoId, runId);
+      if (poll.error != null) {
+        state = state.copyWith(adviceError: poll.error);
+      }
+      return poll.advice;
+    } catch (e) {
+      debugPrint('Advice generation unavailable: $e');
+      if (_isActiveRun(runId)) {
+        state = state.copyWith(adviceError: e.toString());
+      }
+      return null;
+    }
+  }
 
-        await Future.delayed(const Duration(milliseconds: 1500));
-        if (!_isActiveRun(runId)) return null;
+  /// Polls GET /v1/advices/:videoId every 1.5s (up to 60 seconds max).
+  Future<({AnalysisAdvice? advice, String? error})> _pollAdviceStatus(
+    String videoId,
+    int runId, {
+    bool updateProgress = true,
+  }) async {
+    const maxAdviceAttempts = 40;
+    for (int attempt = 0; attempt < maxAdviceAttempts; attempt++) {
+      if (!_isActiveRun(runId)) return (advice: null, error: null);
 
-        final statusResult = await _repo.getAdviceStatus(videoId);
-        if (statusResult is Success<AdviceResponseModel>) {
-          final resp = statusResult.data;
+      await Future.delayed(const Duration(milliseconds: 1500));
+      if (!_isActiveRun(runId)) return (advice: null, error: null);
 
-          if (resp.isSuccess) {
+      final statusResult = await _repo.getAdviceStatus(videoId);
+      if (statusResult is Success<AdviceResponseModel>) {
+        final resp = statusResult.data;
+
+        if (resp.isSuccess) {
+          if (updateProgress) {
             state = state.copyWith(adviceProgress: 100);
-            return resp.advice;
           }
+          return (advice: resp.advice, error: null);
+        }
 
-          if (resp.isFailed) {
-            debugPrint('Advice generation failed: ${resp.error}');
-            return null;
-          }
+        if (resp.isFailed) {
+          final err = resp.error ?? 'Advice generation failed';
+          debugPrint('Advice generation failed: $err');
+          return (advice: null, error: err);
+        }
 
+        if (updateProgress) {
           // Keep progress bar moving smoothly while LLM generates advice
           final nextProgress = resp.progress > state.adviceProgress
               ? resp.progress
-              : (state.adviceProgress + 8).clamp(0, 92);
+              : (state.adviceProgress + 5).clamp(0, 92);
           state = state.copyWith(adviceProgress: nextProgress);
         }
       }
-    } catch (e) {
-      debugPrint('Advice generation unavailable: $e');
     }
 
-    return null;
+    return (advice: null, error: 'Advice generation timed out');
+  }
+
+  /// Retries or fetches AI coaching advice from the results screen when
+  /// generation failed or timed out during initial analysis.
+  Future<void> retryAdvice() async {
+    final videoId = state.videoId;
+    final currentResult = state.analysisResult;
+    if (videoId == null || currentResult == null || state.isRetryingAdvice) {
+      return;
+    }
+
+    final runId = _runId;
+    state = state.copyWith(isRetryingAdvice: true, clearAdviceError: true);
+
+    try {
+      // First check if advice actually finished on the backend after timeout
+      final currentStatus = await _repo.getAdviceStatus(videoId);
+      if (!_isActiveRun(runId)) return;
+
+      AnalysisAdvice? advice;
+      String? error;
+
+      if (currentStatus is Success<AdviceResponseModel>) {
+        final resp = currentStatus.data;
+        if (resp.isSuccess && resp.advice != null) {
+          advice = resp.advice;
+        } else if (resp.isFailed) {
+          final retryRes = await _repo.retryAdvice(videoId);
+          if (!_isActiveRun(runId)) return;
+          if (retryRes is Error<AdviceResponseModel>) {
+            error = retryRes.failure.message;
+          } else {
+            final poll = await _pollAdviceStatus(
+              videoId,
+              runId,
+              updateProgress: false,
+            );
+            advice = poll.advice;
+            error = poll.error;
+          }
+        } else {
+          // Still pending/running on backend — continue polling
+          final poll = await _pollAdviceStatus(
+            videoId,
+            runId,
+            updateProgress: false,
+          );
+          advice = poll.advice;
+          error = poll.error;
+        }
+      } else if (currentStatus case Error(:final failure)) {
+        error = failure.message;
+      }
+
+      if (!_isActiveRun(runId)) return;
+
+      if (advice != null) {
+        state = state.copyWith(
+          isRetryingAdvice: false,
+          clearAdviceError: true,
+          analysisResult: PoseAnalysisResult(
+            fps: currentResult.fps,
+            width: currentResult.width,
+            height: currentResult.height,
+            frames: currentResult.frames,
+            metrics: currentResult.metrics,
+            movements: currentResult.movements,
+            pauses: currentResult.pauses,
+            advice: advice,
+          ),
+        );
+      } else {
+        state = state.copyWith(
+          isRetryingAdvice: false,
+          adviceError: error ?? 'Advice generation unavailable',
+        );
+      }
+    } catch (e) {
+      if (!_isActiveRun(runId)) return;
+      state = state.copyWith(
+        isRetryingAdvice: false,
+        adviceError: e.toString(),
+      );
+    }
   }
 
   /// Reset to initial state for a new climb analysis

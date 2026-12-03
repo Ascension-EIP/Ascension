@@ -38,6 +38,8 @@ abstract class AnalysisRepository {
 
   Future<Result<AdviceResponseModel>> triggerAdvice(String videoId);
 
+  Future<Result<AdviceResponseModel>> retryAdvice(String videoId);
+
   Future<Result<AdviceResponseModel>> getAdviceStatus(String videoId);
 
   Future<Result<AnalysisAdvice?>> getAdvice(String videoId);

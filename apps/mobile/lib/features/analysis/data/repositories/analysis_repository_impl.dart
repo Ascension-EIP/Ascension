@@ -79,6 +79,11 @@ class AnalysisRepositoryImpl implements AnalysisRepository {
   }
 
   @override
+  Future<Result<AdviceResponseModel>> retryAdvice(String videoId) {
+    return _remoteDataSource.retryAdvice(videoId);
+  }
+
+  @override
   Future<Result<AdviceResponseModel>> getAdviceStatus(String videoId) {
     return _remoteDataSource.getAdvice(videoId);
   }

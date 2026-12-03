@@ -152,23 +152,31 @@ void main() {
 
   group('AnalysisAdviceTab Widget Tests', () {
     testWidgets(
-      'renders friendly pending placeholder when advice is null or empty',
+      'renders unavailable state and retry button when advice is null or empty',
       (tester) async {
+        var retried = false;
         await tester.pumpWidget(
-          _buildTestableWidget(child: const AnalysisAdviceTab(advice: null)),
+          _buildTestableWidget(
+            child: AnalysisAdviceTab(
+              advice: null,
+              onRetry: () => retried = true,
+            ),
+          ),
         );
         await tester.pumpAndSettle();
 
-        expect(
-          find.text('Génération des conseils par l\'IA en cours'),
-          findsOneWidget,
-        );
+        expect(find.text('Conseils IA indisponibles'), findsOneWidget);
         expect(
           find.text(
-            'Notre modèle analyse actuellement les séquences de vos mouvements. Les conseils personnalisés seront disponibles très prochainement !',
+            'Les conseils de coaching n\'ont pas pu être générés pour cette grimpe (le service d\'IA est peut-être temporairement indisponible ou a mis trop de temps à répondre).',
           ),
           findsOneWidget,
         );
+        final retryButton = find.text('Réessayer la génération');
+        expect(retryButton, findsOneWidget);
+        await tester.tap(retryButton);
+        await tester.pumpAndSettle();
+        expect(retried, isTrue);
       },
     );
 

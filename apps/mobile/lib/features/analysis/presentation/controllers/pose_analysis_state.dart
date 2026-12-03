@@ -60,6 +60,8 @@ class PoseAnalysisState extends Equatable {
     this.videoId,
     this.analysisId,
     this.errorMessage,
+    this.adviceError,
+    this.isRetryingAdvice = false,
   });
 
   final PoseAnalysisFlowStep flowStep;
@@ -77,6 +79,8 @@ class PoseAnalysisState extends Equatable {
   final String? videoId;
   final String? analysisId;
   final String? errorMessage;
+  final String? adviceError;
+  final bool isRetryingAdvice;
 
   bool get isSelection => flowStep == PoseAnalysisFlowStep.selection;
   bool get isPreview => flowStep == PoseAnalysisFlowStep.preview;
@@ -100,7 +104,10 @@ class PoseAnalysisState extends Equatable {
     String? videoId,
     String? analysisId,
     String? errorMessage,
+    String? adviceError,
+    bool? isRetryingAdvice,
     bool clearError = false,
+    bool clearAdviceError = false,
     bool clearUploadSpeed = false,
     bool clearEta = false,
   }) {
@@ -125,6 +132,8 @@ class PoseAnalysisState extends Equatable {
       videoId: videoId ?? this.videoId,
       analysisId: analysisId ?? this.analysisId,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      adviceError: clearAdviceError ? null : (adviceError ?? this.adviceError),
+      isRetryingAdvice: isRetryingAdvice ?? this.isRetryingAdvice,
     );
   }
 
@@ -145,5 +154,7 @@ class PoseAnalysisState extends Equatable {
     videoId,
     analysisId,
     errorMessage,
+    adviceError,
+    isRetryingAdvice,
   ];
 }

@@ -21,11 +21,17 @@ class AnalysisAdviceTab extends StatefulWidget {
     this.advice,
     this.analysisResult,
     this.onTimecodeTap,
+    this.adviceError,
+    this.isRetrying = false,
+    this.onRetry,
   });
 
   final AnalysisAdvice? advice;
   final PoseAnalysisResult? analysisResult;
   final ValueChanged<Duration>? onTimecodeTap;
+  final String? adviceError;
+  final bool isRetrying;
+  final VoidCallback? onRetry;
 
   @override
   State<AnalysisAdviceTab> createState() => _AnalysisAdviceTabState();
@@ -183,7 +189,7 @@ class _AnalysisAdviceTabState extends State<AnalysisAdviceTab> {
   Widget build(BuildContext context) {
     final advice = widget.advice;
     if (advice == null || advice.items.isEmpty) {
-      return _buildPendingPlaceholder(context);
+      return _buildUnavailableState(context);
     }
 
     final sortedItems = _sortedItems(context, advice.items);
@@ -461,9 +467,10 @@ class _AnalysisAdviceTabState extends State<AnalysisAdviceTab> {
     );
   }
 
-  Widget _buildPendingPlaceholder(BuildContext context) {
+  Widget _buildUnavailableState(BuildContext context) {
+    final accentColor = context.theme.colors.destructive;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -471,18 +478,18 @@ class _AnalysisAdviceTabState extends State<AnalysisAdviceTab> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: context.theme.colors.primary.withValues(alpha: 0.1),
+                color: accentColor.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                FLucideIcons.brainCircuit,
+                FLucideIcons.alertTriangle,
                 size: 48,
-                color: context.theme.colors.primary,
+                color: accentColor,
               ),
             ),
             const SizedBox(height: 20),
             Text(
-              context.tr('analysis.advicePending'),
+              context.tr('analysis.adviceUnavailable'),
               textAlign: TextAlign.center,
               style: context.theme.typography.body.lg.copyWith(
                 fontWeight: FontWeight.bold,
@@ -490,13 +497,33 @@ class _AnalysisAdviceTabState extends State<AnalysisAdviceTab> {
             ),
             const SizedBox(height: 10),
             Text(
-              context.tr('analysis.advicePendingDesc'),
+              context.tr('analysis.adviceUnavailableDesc'),
               textAlign: TextAlign.center,
               style: context.theme.typography.body.sm.copyWith(
                 color: context.theme.colors.mutedForeground,
                 height: 1.5,
               ),
             ),
+            if (widget.onRetry != null) ...[
+              const SizedBox(height: 20),
+              FButton(
+                onPress: widget.isRetrying ? null : widget.onRetry,
+                prefix: widget.isRetrying
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(FLucideIcons.rotateCcw, size: 16),
+                child: Text(
+                  context.tr(
+                    widget.isRetrying
+                        ? 'analysis.retryingAdvice'
+                        : 'analysis.retryAdvice',
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 24),
             FCard(
               child: Padding(
@@ -511,7 +538,7 @@ class _AnalysisAdviceTabState extends State<AnalysisAdviceTab> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'L\'analyse biomécanique 2D est quant à elle complète et accessible dans les onglets "Vidéo" et "Statistiques".',
+                        context.tr('analysis.adviceBioReadyInfo'),
                         style: context.theme.typography.body.xs.copyWith(
                           color: context.theme.colors.mutedForeground,
                         ),
