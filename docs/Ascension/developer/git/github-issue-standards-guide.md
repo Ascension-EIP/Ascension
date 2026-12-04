@@ -3,7 +3,7 @@ id: 52e0d98a-3575-43ea-95e9-c2259d44dda4
 ---
 
 :::success
-**Version:** 1.0
+**Version:** 1.1
 :::
 
 ---
@@ -21,6 +21,7 @@ The goal of this policy is to keep the backlog consistent, actionable, and maint
 Every issue must:
 
 - describe a clear problem or objective;
+- be added to the **Ascension** GitHub Project;
 - include measurable completion criteria;
 - remain synchronized with the real implementation state.
 
@@ -47,10 +48,11 @@ Recommended domains:
 - `MOBILE`
 - `SETUP`
 - `CI/CD`
-- `AUTH`
 - `SECURITY`
-- `OBSERVABILITY`
-- `CONTRACT`
+- `DOCS`
+- `BENCHMARK`
+- `OBJECTIVES`
+- `INFRASTRUCTURE`
 - `PROFESSIONAL`
 - `RNCP`
 
@@ -62,15 +64,32 @@ Examples:
 
 ---
 
-## 4\. Labels and Classification
+## 4\. Labels, Issue Metadata, and GitHub Project Fields
 
-Each issue must include at least one domain label (`AI`, `Server`, `Mobile`, `CI/CD`, `Documentation`, etc.).
+### 4.1 Repository Metadata
 
-Additional optional labels can be applied:
+- **Labels:** Each standard issue should include at least one domain label (`AI`, `Server`, `Mobile`, `CI/CD`, `Documentation`, `Infrastructure`, etc.).
+  - **Exception:** `Epic` issues do **not** use labels; they are classified via the **Type** field (`Epic`) and linked to their **Milestone**.
+- **Type (native GitHub Issue Type):** Set the issue `Type` parameter (`Feature`, `Fix`, `Bug`, `Document`, `Epic`).
+- **Milestone:** Assign the target milestone (e.g., `BTP`, `GreenLight Training`, `GreenLight Jury | RNCP Block 5 & 6`, `WarmUp Day`, `EPITECH Summit | RNCP Block 7`).
 
-- one type label (`type:feature`, `type:bug`, `type:chore`, `type:spike`, `type:epic`);
-- one priority label (`priority:p0`, `priority:p1`, `priority:p2`) unless explicitly justified.
-- one status label (`go:yes`, `go:no`, `go:needs-research`)
+### 4.2 GitHub Project (`Ascension`) Fields
+
+Every issue **must** be added to the **Ascension** GitHub Project. Priority, status, scheduling, and tracking are managed through the project's fields (not via extra labels):
+
+| Field | Purpose |
+| --- | --- |
+| `Sub-issues progress` | Automatically tracks completion of linked sub-issues (especially on `Epic` and cross-stack issues). |
+| `Status` | Current workflow state of the issue in the project board. |
+| `Current priority` | Execution priority in the backlog/sprint. |
+| `Estimate (days)` | Estimated effort in days. |
+| `Start date` | Date when work started (required before closing). |
+| `End date` | Date when work ended (required before closing). |
+| `Iteration (when issue is done)` | Iteration/sprint in which the issue was completed. |
+| `Phases (sub-milestones)` | Sub-milestone phase alignment. |
+| `Pedagogical follow-up` | Pedagogical follow-up cycle tracking. |
+| `Mentoring follow-up` | Mentoring follow-up cycle tracking. |
+| `Prototype Pool (sprints)` | Sprint tracking for Prototype Pool phases. |
 
 ---
 
@@ -79,42 +98,48 @@ Additional optional labels can be applied:
 Use this structure for all new issues.
 
 ```md
-Description 
+Description
 
 ## Definition of Done
+
 - [ ] Objective, testable criterion 1
 - [ ] Objective, testable criterion 2
 - [ ] Objective, testable criterion 3
-
 ```
 
-Opitional sections can be added when relevant:
+Optional sections can be added when relevant:
 
 ```md
 ## Context
+
 Briefly explain why this issue exists and what problem it solves.
 
 ## Goal
+
 Describe the expected end state in one paragraph.
 
 ## Scope
+
 - In scope item 1
 - In scope item 2
 
 ## Out of Scope
+
 - Explicitly excluded item 1
 - Explicitly excluded item 2
 
 ## Dependencies
+
 - Related issue/PR/doc links
 
 ## Endpoints
+
 Describe any API endpoints added/modified by this issue, with request/response examples.
 
 ## Validation
+
 - [ ] Tests added/updated
 - [ ] Documentation updated if behavior changed
-
 ```
 
 ---
@@ -135,47 +160,58 @@ Do not:
 
 ---
 
-## 7\. Lifecycle Rules
+## 7\. Automated GitHub Actions Checks
 
-1. Creation:
+The repository enforces issue hygiene automatically via the `ascension-check-closed-issue` workflow (`.github/workflows/check-closed-issue.yml`) whenever an issue is closed:
 
-- create issues with complete structure and labels.
-
-2. Triage:
-
-- validate duplicate risk;
-- validate roadmap alignment;
-- add dependencies and links.
-
-3. Execution:
-
-- update issue text when scope or implementation changes;
-- keep endpoints, schemas, and status names up to date.
-
-4. Closure:
-
-- close only when all DoD items are verified;
-- add a final comment with PR/commit references;
-- if no longer relevant, close with explicit reason (`obsolete`, `duplicate`, `superseded`).
+1. **Definition of Done verification (`.github/scripts/check_issue_dod`):**
+   - Inspects the `Definition of Done` (or `DoD`) section of the issue body.
+   - If checkboxes are present and **any checkbox remains unchecked (`- [ ]`)**, the workflow **automatically reopens the issue** and posts a comment listing the remaining tasks.
+   - Issues with no DoD checkboxes or all checkboxes checked (`- [x]`) pass this check.
+2. **GitHub Project & Dates verification (`.github/scripts/check_issue_dates`):**
+   - Verifies that the issue is linked to a GitHub Project (such as **Ascension**) and that both **`Start date`** and **`End date`** are populated.
+   - If the issue is not in a project, or if `Start date` or `End date` is missing, the workflow **automatically reopens the issue** and posts a comment requesting the missing fields.
 
 ---
 
-## 8\. Anti-patterns to Avoid
+## 8\. Lifecycle Rules
+
+1. **Creation:**
+   - Create the issue with complete structure, `Type`, `Milestone`, and domain label (unless `Epic`).
+   - Add the issue to the **Ascension** GitHub Project and set `Status`, `Current priority`, and `Start date` when work begins.
+2. **Triage:**
+   - Validate duplicate risk;
+   - Validate roadmap alignment;
+   - Add dependencies and link sub-issues to their parent issue/`Epic`.
+3. **Execution:**
+   - Update issue text when scope or implementation changes;
+   - Keep endpoints, schemas, and status names up to date.
+4. **Closure:**
+   - Verify all Definition of Done checkboxes are checked (`- [x]`);
+   - Ensure the issue is in the **Ascension** GitHub Project with both `Start date` and `End date` set (otherwise CI will reopen it);
+   - Add a final comment with PR/commit references;
+   - If no longer relevant, close with an explicit reason (`obsolete`, `duplicate`, `superseded`).
+
+---
+
+## 9\. Anti-patterns to Avoid
 
 1. Open issue with 100% completed DoD checkboxes.
-2. Issue body containing outdated endpoints or payloads.
-3. Truncated Markdown blocks (for example, unclosed code fences).
-4. Multiple issues with the same implementation scope.
-5. Security claims marked as done while implementation does not satisfy them.
+2. Closing an issue without adding it to the **Ascension** GitHub Project or without `Start date` / `End date`.
+3. Issue body containing outdated endpoints or payloads.
+4. Truncated Markdown blocks (for example, unclosed code fences).
+5. Multiple issues with the same implementation scope.
+6. Security claims marked as done while implementation does not satisfy them.
 
 ---
 
-## 9\. Quality Checklist Before Creation
+## 10\. Quality Checklist Before Creation
 
 Before creating an issue, verify:
 
 - [ ] Title follows `<DOMAIN>: ...`
-- [ ] Labels are present
+- [ ] `Type` and `Milestone` are set (and domain label if not an `Epic`)
+- [ ] Issue is added to the **Ascension** GitHub Project with `Status` and `Current priority`
 - [ ] Mandatory sections are present
 - [ ] DoD is measurable and testable
 - [ ] Endpoints and schemas are accurate
@@ -183,14 +219,14 @@ Before creating an issue, verify:
 
 ---
 
-## 10\. Quick Issue Snippet
+## 11\. Quick Issue Snippet
 
 ```md
 ...
 
 ## Definition of Done
-- [ ] ...
-- [ ] ...
-- [ ] ...
 
+- [ ] ...
+- [ ] ...
+- [ ] ...
 ```

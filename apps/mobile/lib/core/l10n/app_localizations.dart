@@ -49,15 +49,25 @@ class AppLocalizations {
   /// Fallback chain:
   /// current locale -> 'en' -> raw [key]
   String tr(String key, [Map<String, String>? params]) {
-    final langCode = locale.languageCode;
-    final value =
-        _translations[langCode]?[key] ?? _translations['en']?[key] ?? key;
+    return trOrNull(key, params) ?? _interpolate(key, params);
+  }
 
+  /// Translates a [key] with optional parameter interpolation, returning `null`
+  /// when the key is absent from both the current locale and English fallback.
+  String? trOrNull(String key, [Map<String, String>? params]) {
+    final langCode = locale.languageCode;
+    final value = _translations[langCode]?[key] ?? _translations['en']?[key];
+    if (value == null) return null;
+
+    return _interpolate(value, params);
+  }
+
+  String _interpolate(String template, Map<String, String>? params) {
     if (params == null || params.isEmpty) {
-      return value;
+      return template;
     }
 
-    var result = value;
+    var result = template;
     params.forEach((paramKey, paramValue) {
       result = result.replaceAll('{$paramKey}', paramValue);
     });
@@ -90,5 +100,9 @@ class _AppLocalizationsDelegate
 extension LocalizationX on BuildContext {
   String tr(String key, [Map<String, String>? params]) {
     return AppLocalizations.of(this).tr(key, params);
+  }
+
+  String? trOrNull(String key, [Map<String, String>? params]) {
+    return AppLocalizations.of(this).trOrNull(key, params);
   }
 }
