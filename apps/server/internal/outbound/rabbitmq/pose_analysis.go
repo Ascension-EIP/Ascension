@@ -1,5 +1,5 @@
 // @date 2026-11-13
-// @file analysis.go
+// @file pose_analysis.go
 // @brief File description.
 // @project Ascension
 // @author Christophe Vandevoir <christophe.vandevoir@epitech.eu>, DimitriLaPoudre <lou.pellegrino@epitech.eu>

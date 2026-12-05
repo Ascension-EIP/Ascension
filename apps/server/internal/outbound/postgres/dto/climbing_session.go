@@ -20,6 +20,7 @@ type ClimbingSession struct {
 	UserID         uuid.UUID        `db:"user_id"`
 	GymID          *uuid.UUID       `db:"gym_id"`
 	Title          *string          `db:"title"`
+	Description    *string          `db:"description"`
 	StartedAt      time.Time        `db:"started_at"`
 	EndedAt        *time.Time       `db:"ended_at"`
 	OverallScore   *float64         `db:"overall_score"`
@@ -40,6 +41,7 @@ func (s ClimbingSession) ToClimbingSession() model.ClimbingSession {
 		UserID:         s.UserID,
 		GymID:          s.GymID,
 		Title:          s.Title,
+		Description:    s.Description,
 		StartedAt:      s.StartedAt,
 		EndedAt:        s.EndedAt,
 		OverallScore:   s.OverallScore,

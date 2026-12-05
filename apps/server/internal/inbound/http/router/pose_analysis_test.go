@@ -81,7 +81,7 @@ func TestCreateAndGetAnalysis(t *testing.T) {
 	}
 }
 
-func TestCreateAnalysisInvalidBodies(t *testing.T) {
+func TestCreatePoseAnalysisInvalidBodies(t *testing.T) {
 	videoID := uuid.NewV7()
 	tests := []struct {
 		name string
@@ -103,7 +103,7 @@ func TestCreateAnalysisInvalidBodies(t *testing.T) {
 	}
 }
 
-func TestCreateAnalysisQueueFailure(t *testing.T) {
+func TestCreatePoseAnalysisQueueFailure(t *testing.T) {
 	repo := memrepo.New()
 	api := newTestAPI(t, repo)
 	userID := uuid.NewV7()
@@ -113,7 +113,7 @@ func TestCreateAnalysisQueueFailure(t *testing.T) {
 	expect(t, api.do(http.MethodPost, "/v1/analysis", api.token(userID), analysisRequest(video.ID)), http.StatusInternalServerError, nil)
 }
 
-func TestCreateAnalysisRefusesOtherAndPendingVideos(t *testing.T) {
+func TestCreatePoseAnalysisRefusesOtherAndPendingVideos(t *testing.T) {
 	repo := memrepo.New()
 	api := newTestAPI(t, repo)
 	userID := uuid.NewV7()
@@ -134,8 +134,8 @@ func TestCreateAnalysisRefusesOtherAndPendingVideos(t *testing.T) {
 	}
 }
 
-func TestCreateAnalysisErrorStatuses(t *testing.T) {
-	knownBug(t, "TriggerAnalysis errors are not mapped: invalid type 500 (want 422), pending video 500 (want 409), other user's video 500 (want 404)")
+func TestCreatePoseAnalysisErrorStatuses(t *testing.T) {
+	knownBug(t, "TriggerPoseAnalysis errors are not mapped: invalid type 500 (want 422), pending video 500 (want 409), other user's video 500 (want 404)")
 
 	repo := memrepo.New()
 	api := newTestAPI(t, repo)
@@ -171,7 +171,7 @@ func TestGetUnknownAnalysis(t *testing.T) {
 }
 
 func TestAnalysisOfAnotherUserIsHidden(t *testing.T) {
-	knownBug(t, "AnalysisService.GetAnalysisByID never checks the owner: any user reads any analysis by ID (200 instead of 404)")
+	knownBug(t, "PoseAnalysisService.GetPoseAnalysisByID never checks the owner: any user reads any analysis by ID (200 instead of 404)")
 
 	repo := memrepo.New()
 	api := newTestAPI(t, repo)

@@ -181,42 +181,42 @@ func TestClimbingSessionForeignKeys(t *testing.T) {
 	}
 
 	videoID := db.CreateVideo(t, userID, &session.ID)
-	analysis, err := repo.CreateAnalysis(ctx, model.Analysis{VideoID: videoID, Type: model.AnalysisType2D, Visibility: model.VisibilityPrivate})
+	analysis, err := repo.CreatePoseAnalysis(ctx, model.PoseAnalysis{VideoID: videoID, Type: model.AnalysisType2D, Visibility: model.VisibilityPrivate})
 	if err != nil {
-		t.Fatalf("CreateAnalysis() error = %v", err)
+		t.Fatalf("CreatePoseAnalysis() error = %v", err)
 	}
 
 	// SELECT * on analyses must scan every column, hints included.
-	if _, err := repo.GetAnalysisByFilter(ctx, model.AnalysisFilter{ID: &analysis.ID}); err != nil {
-		t.Fatalf("GetAnalysisByFilter() error = %v", err)
+	if _, err := repo.GetPoseAnalysisByFilter(ctx, model.PoseAnalysisFilter{ID: &analysis.ID}); err != nil {
+		t.Fatalf("GetPoseAnalysisByFilter() error = %v", err)
 	}
 
 	standaloneVideo := db.CreateVideo(t, userID, nil)
-	standalone, err := repo.CreateAnalysis(ctx, model.Analysis{VideoID: standaloneVideo, Type: model.AnalysisType2D, Visibility: model.VisibilityPrivate})
+	standalone, err := repo.CreatePoseAnalysis(ctx, model.PoseAnalysis{VideoID: standaloneVideo, Type: model.AnalysisType2D, Visibility: model.VisibilityPrivate})
 	if err != nil {
-		t.Fatalf("CreateAnalysis() standalone error = %v", err)
+		t.Fatalf("CreatePoseAnalysis() standalone error = %v", err)
 	}
-	if _, err := repo.CreateAnalysis(ctx, model.Analysis{VideoID: db.CreateVideo(t, otherID, nil), Type: model.AnalysisType2D, Visibility: model.VisibilityPrivate}); err != nil {
-		t.Fatalf("CreateAnalysis() for another user error = %v", err)
+	if _, err := repo.CreatePoseAnalysis(ctx, model.PoseAnalysis{VideoID: db.CreateVideo(t, otherID, nil), Type: model.AnalysisType2D, Visibility: model.VisibilityPrivate}); err != nil {
+		t.Fatalf("CreatePoseAnalysis() for another user error = %v", err)
 	}
 
-	summaries, err := repo.ListAnalysisSummariesByClimbingSessionID(ctx, session.ID)
+	summaries, err := repo.ListPoseAnalysisSummariesByClimbingSessionID(ctx, session.ID)
 	if err != nil {
-		t.Fatalf("ListAnalysisSummariesByClimbingSessionID() error = %v", err)
+		t.Fatalf("ListPoseAnalysisSummariesByClimbingSessionID() error = %v", err)
 	}
 	if len(summaries) != 1 || summaries[0].ID != analysis.ID || summaries[0].VideoID != videoID || summaries[0].Status != model.JobStatus("pending") ||
 		summaries[0].ClimbingSessionID == nil || *summaries[0].ClimbingSessionID != session.ID {
 		t.Fatalf("session summaries = %+v, want the pending analysis of the session video", summaries)
 	}
 
-	userSummaries, total, err := repo.ListAnalysisSummariesByUserID(ctx, userID, model.Pagination{Limit: 10})
+	userSummaries, total, err := repo.ListPoseAnalysisSummariesByUserID(ctx, userID, model.Pagination{Limit: 10})
 	if err != nil {
-		t.Fatalf("ListAnalysisSummariesByUserID() error = %v", err)
+		t.Fatalf("ListPoseAnalysisSummariesByUserID() error = %v", err)
 	}
 	if total != 2 || len(userSummaries) != 2 || userSummaries[0].ID != standalone.ID || userSummaries[0].ClimbingSessionID != nil || userSummaries[1].ID != analysis.ID {
 		t.Fatalf("user summaries = %+v (total %d), want the standalone analysis then the session one", userSummaries, total)
 	}
-	if page, total, err := repo.ListAnalysisSummariesByUserID(ctx, userID, model.Pagination{Limit: 1, Offset: 1}); err != nil || total != 2 || len(page) != 1 || page[0].ID != analysis.ID {
+	if page, total, err := repo.ListPoseAnalysisSummariesByUserID(ctx, userID, model.Pagination{Limit: 1, Offset: 1}); err != nil || total != 2 || len(page) != 1 || page[0].ID != analysis.ID {
 		t.Fatalf("second page = %+v (total %d), %v", page, total, err)
 	}
 
@@ -225,7 +225,7 @@ func TestClimbingSessionForeignKeys(t *testing.T) {
 	if _, err := repo.UpdateVideo(ctx, model.VideoPartial{ID: standaloneVideo, UserID: userID, ClimbingSessionID: &sessionID}); err != nil {
 		t.Fatalf("UpdateVideo() error = %v", err)
 	}
-	if summaries, err = repo.ListAnalysisSummariesByClimbingSessionID(ctx, session.ID); err != nil || len(summaries) != 2 {
+	if summaries, err = repo.ListPoseAnalysisSummariesByClimbingSessionID(ctx, session.ID); err != nil || len(summaries) != 2 {
 		t.Fatalf("session summaries after linking = %+v, %v; want 2", summaries, err)
 	}
 
@@ -240,7 +240,7 @@ func TestClimbingSessionForeignKeys(t *testing.T) {
 	if linked != 0 {
 		t.Errorf("%d videos still linked after delete, want 0 (ON DELETE SET NULL)", linked)
 	}
-	if _, total, err := repo.ListAnalysisSummariesByUserID(ctx, userID, model.Pagination{Limit: 10}); err != nil || total != 2 {
+	if _, total, err := repo.ListPoseAnalysisSummariesByUserID(ctx, userID, model.Pagination{Limit: 10}); err != nil || total != 2 {
 		t.Errorf("analyses after delete: total = %d, %v; want both kept", total, err)
 	}
 }

@@ -1,5 +1,5 @@
 // @date 2026-11-13
-// @file analysis.go
+// @file pose_analysis.go
 // @brief File description.
 // @project Ascension
 // @author Christophe Vandevoir <christophe.vandevoir@epitech.eu>, DimitriLaPoudre <lou.pellegrino@epitech.eu>, Nicolas TORO <nicolas.toro@epitech.eu>
@@ -16,7 +16,7 @@ import (
 	"github.com/Ascension-EIP/Ascension/apps/server/internal/shared"
 )
 
-type Analysis struct {
+type PoseAnalysis struct {
 	ID               uuid.UUID              `db:"id"`
 	VideoID          uuid.UUID              `db:"video_id"`
 	Type             model.AnalysisType     `db:"type"`
@@ -32,8 +32,8 @@ type Analysis struct {
 	UpdatedAt        time.Time              `db:"updated_at"`
 }
 
-func (a Analysis) ToAnalysis() model.Analysis {
-	return model.Analysis{
+func (a PoseAnalysis) ToPoseAnalysis() model.PoseAnalysis {
+	return model.PoseAnalysis{
 		ID:               a.ID,
 		VideoID:          a.VideoID,
 		Type:             a.Type,
@@ -50,18 +50,18 @@ func (a Analysis) ToAnalysis() model.Analysis {
 	}
 }
 
-func AnalysesToAnalyses(dto []Analysis) []model.Analysis {
-	list := []model.Analysis{}
+func PoseAnalysesToPoseAnalyses(dto []PoseAnalysis) []model.PoseAnalysis {
+	list := []model.PoseAnalysis{}
 	for _, item := range dto {
-		list = append(list, item.ToAnalysis())
+		list = append(list, item.ToPoseAnalysis())
 	}
 
 	return list
 }
 
-// AnalysisSummary is the subset of analyses columns used in lists, with the climbing
+// PoseAnalysisSummary is the subset of analyses columns used in lists, with the climbing
 // session of the video.
-type AnalysisSummary struct {
+type PoseAnalysisSummary struct {
 	ID                uuid.UUID          `db:"id"`
 	VideoID           uuid.UUID          `db:"video_id"`
 	ClimbingSessionID *uuid.UUID         `db:"climbing_session_id"`
@@ -74,9 +74,9 @@ type AnalysisSummary struct {
 	CreatedAt         time.Time          `db:"created_at"`
 }
 
-// ToAnalysisSummary converts the row to the domain model.
-func (a AnalysisSummary) ToAnalysisSummary() model.AnalysisSummary {
-	return model.AnalysisSummary{
+// ToPoseAnalysisSummary converts the row to the domain model.
+func (a PoseAnalysisSummary) ToPoseAnalysisSummary() model.PoseAnalysisSummary {
+	return model.PoseAnalysisSummary{
 		ID:                a.ID,
 		VideoID:           a.VideoID,
 		ClimbingSessionID: a.ClimbingSessionID,
@@ -90,11 +90,11 @@ func (a AnalysisSummary) ToAnalysisSummary() model.AnalysisSummary {
 	}
 }
 
-// AnalysisSummariesToAnalysisSummaries converts rows to domain models.
-func AnalysisSummariesToAnalysisSummaries(rows []AnalysisSummary) []model.AnalysisSummary {
-	summaries := make([]model.AnalysisSummary, 0, len(rows))
+// PoseAnalysisSummariesToPoseAnalysisSummaries converts rows to domain models.
+func PoseAnalysisSummariesToPoseAnalysisSummaries(rows []PoseAnalysisSummary) []model.PoseAnalysisSummary {
+	summaries := make([]model.PoseAnalysisSummary, 0, len(rows))
 	for _, row := range rows {
-		summaries = append(summaries, row.ToAnalysisSummary())
+		summaries = append(summaries, row.ToPoseAnalysisSummary())
 	}
 
 	return summaries

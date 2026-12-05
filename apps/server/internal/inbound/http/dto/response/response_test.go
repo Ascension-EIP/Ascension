@@ -57,11 +57,11 @@ func TestNewError(t *testing.T) {
 	checkKeys(t, got, "error")
 }
 
-func TestAnalysisToResponse(t *testing.T) {
-	var analysis model.Analysis
+func TestPoseAnalysisToResponse(t *testing.T) {
+	var analysis model.PoseAnalysis
 	fillDistinct(&analysis)
 
-	got := AnalysisToResponse(analysis)
+	got := PoseAnalysisToResponse(analysis)
 	checkFields(t, analysis, got, nil)
 	checkKeys(t, got, "id", "video_id", "type", "status", "visibility", "progress", "result", "error",
 		"processing_time_ms", "started_at", "completed_at", "created_at", "updated_at")
@@ -145,7 +145,7 @@ func TestUserProfileToResponse(t *testing.T) {
 func TestClimbingSessionResponses(t *testing.T) {
 	var session model.ClimbingSession
 	fillDistinct(&session)
-	var summary model.AnalysisSummary
+	var summary model.PoseAnalysisSummary
 	fillDistinct(&summary)
 
 	t.Run("session", func(t *testing.T) {
@@ -159,7 +159,7 @@ func TestClimbingSessionResponses(t *testing.T) {
 	})
 
 	t.Run("details", func(t *testing.T) {
-		got := ClimbingSessionDetailsToResponse(model.ClimbingSessionDetails{Session: session, Analyses: []model.AnalysisSummary{summary}})
+		got := ClimbingSessionDetailsToResponse(model.ClimbingSessionDetails{Session: session, Analyses: []model.PoseAnalysisSummary{summary}})
 		checkFields(t, session, got.ClimbingSession, nil)
 		if len(got.Analyses) != 1 {
 			t.Fatalf("len(Analyses) = %d, want 1", len(got.Analyses))
@@ -181,16 +181,16 @@ func TestClimbingSessionResponses(t *testing.T) {
 		}
 		checkKeys(t, sessions, "sessions", "total", "limit", "offset")
 
-		analyses := AnalysisSummaryPageToResponse(model.AnalysisSummaryPage{Analyses: []model.AnalysisSummary{summary}, Total: 11, Pagination: pagination})
+		analyses := PoseAnalysisSummaryPageToResponse(model.PoseAnalysisSummaryPage{Analyses: []model.PoseAnalysisSummary{summary}, Total: 11, Pagination: pagination})
 		if len(analyses.Analyses) != 1 || analyses.Total != 11 || analyses.Limit != 5 || analyses.Offset != 10 {
-			t.Errorf("AnalysisSummaryPageToResponse() = %+v", analyses)
+			t.Errorf("PoseAnalysisSummaryPageToResponse() = %+v", analyses)
 		}
 		checkKeys(t, analyses, "analyses", "total", "limit", "offset")
 
 		if got := ClimbingSessionPageToResponse(model.ClimbingSessionPage{}); got.Sessions == nil {
 			t.Error("Sessions = nil, want []")
 		}
-		if got := AnalysisSummaryPageToResponse(model.AnalysisSummaryPage{}); got.Analyses == nil {
+		if got := PoseAnalysisSummaryPageToResponse(model.PoseAnalysisSummaryPage{}); got.Analyses == nil {
 			t.Error("Analyses = nil, want []")
 		}
 	})

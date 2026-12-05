@@ -1,5 +1,5 @@
 // @date 2026-11-13
-// @file analysis.go
+// @file pose_analysis.go
 // @brief File description.
 // @project Ascension
 // @author Christophe Vandevoir <christophe.vandevoir@epitech.eu>, DimitriLaPoudre <lou.pellegrino@epitech.eu>, Nicolas TORO <nicolas.toro@epitech.eu>
@@ -53,7 +53,7 @@ func (s JobStatus) Validate() error {
 	}
 }
 
-type Analysis struct {
+type PoseAnalysis struct {
 	ID               uuid.UUID
 	VideoID          uuid.UUID
 	Type             AnalysisType
@@ -69,9 +69,9 @@ type Analysis struct {
 	UpdatedAt        time.Time
 }
 
-// AnalysisSummary is the light view of an analysis used in lists: it leaves out the
+// PoseAnalysisSummary is the light view of an analysis used in lists: it leaves out the
 // result, advice and error payloads. ClimbingSessionID is the session of its video.
-type AnalysisSummary struct {
+type PoseAnalysisSummary struct {
 	ID                uuid.UUID
 	VideoID           uuid.UUID
 	ClimbingSessionID *uuid.UUID
@@ -84,14 +84,14 @@ type AnalysisSummary struct {
 	CreatedAt         time.Time
 }
 
-// AnalysisSummaryPage is one page of a user's analyses.
-type AnalysisSummaryPage struct {
-	Analyses   []AnalysisSummary
+// PoseAnalysisSummaryPage is one page of a user's analyses.
+type PoseAnalysisSummaryPage struct {
+	Analyses   []PoseAnalysisSummary
 	Total      int
 	Pagination Pagination
 }
 
-type AnalysisFilter struct {
+type PoseAnalysisFilter struct {
 	ID      *uuid.UUID
 	VideoID *uuid.UUID
 	Type    *AnalysisType
@@ -99,7 +99,7 @@ type AnalysisFilter struct {
 	Error   **string
 }
 
-type AnalysisPartial struct {
+type PoseAnalysisPartial struct {
 	ID               uuid.UUID
 	Status           *JobStatus
 	Visibility       *Visibility
@@ -113,13 +113,13 @@ type AnalysisPartial struct {
 	UpdatedAt        *time.Time
 }
 
-type AnalysisConfig struct {
+type PoseAnalysisConfig struct {
 	VideoID    uuid.UUID
 	Type       AnalysisType
 	Visibility Visibility
 }
 
-func (c AnalysisConfig) Validate() error {
+func (c PoseAnalysisConfig) Validate() error {
 	if err := c.Type.Validate(); err != nil {
 		return fmt.Errorf("type: %w", err)
 	}
