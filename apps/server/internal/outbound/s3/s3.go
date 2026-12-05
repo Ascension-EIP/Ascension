@@ -1,11 +1,11 @@
 // @date 2026-11-06
-// @file rustfs.go
+// @file s3.go
 // @brief File description.
 // @project Ascension
 // @author DimitriLaPoudre <lou.pellegrino@epitech.eu>
 // @copyright (c) 2026 Ascension
 // @status done
-package rustfs
+package s3
 
 import (
 	"context"
@@ -21,13 +21,13 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 )
 
-type RustFSStorage struct {
+type S3Storage struct {
 	client    *s3.Client
 	presigner *s3.PresignClient
 	cfg       config.StorageConfig
 }
 
-func New(cfg config.StorageConfig) (RustFSStorage, error) {
+func New(cfg config.StorageConfig) (S3Storage, error) {
 	httpClient := &http.Client{
 		Timeout: 5 * time.Second,
 	}
@@ -43,16 +43,16 @@ func New(cfg config.StorageConfig) (RustFSStorage, error) {
 
 	presigner := s3.NewPresignClient(client)
 
-	storage := RustFSStorage{client: client, presigner: presigner, cfg: cfg}
+	storage := S3Storage{client: client, presigner: presigner, cfg: cfg}
 
 	if err := storage.initBucket(); err != nil {
-		return RustFSStorage{}, fmt.Errorf("init storage bucket: %w", err)
+		return S3Storage{}, fmt.Errorf("init storage bucket: %w", err)
 	}
 
 	return storage, nil
 }
 
-func (s *RustFSStorage) initBucket() error {
+func (s *S3Storage) initBucket() error {
 	ctx := context.Background()
 
 	if _, err := s.client.HeadBucket(ctx, &s3.HeadBucketInput{

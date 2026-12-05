@@ -5,7 +5,7 @@
 // @author Christophe Vandevoir <christophe.vandevoir@epitech.eu>, DimitriLaPoudre <lou.pellegrino@epitech.eu>
 // @copyright (c) 2026 Ascension
 // @status done
-package rustfs
+package s3
 
 import (
 	"context"
@@ -17,7 +17,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 )
 
-func (s *RustFSStorage) PresignedUploadURL(ctx context.Context, objectKey string) (*url.URL, time.Time, error) {
+func (s *S3Storage) PresignedUploadURL(ctx context.Context, objectKey string) (*url.URL, time.Time, error) {
 	result, err := s.presigner.PresignPutObject(ctx, &s3.PutObjectInput{Bucket: &s.cfg.BucketName, Key: &objectKey}, func(opts *s3.PresignOptions) {
 		opts.Expires = s.cfg.UploadExp
 	})
@@ -33,7 +33,7 @@ func (s *RustFSStorage) PresignedUploadURL(ctx context.Context, objectKey string
 	return url, time.Now().Add(s.cfg.UploadExp), nil
 }
 
-func (s *RustFSStorage) PresignedDownloadURL(ctx context.Context, objectKey string) (*url.URL, time.Time, error) {
+func (s *S3Storage) PresignedDownloadURL(ctx context.Context, objectKey string) (*url.URL, time.Time, error) {
 	result, err := s.presigner.PresignGetObject(ctx, &s3.GetObjectInput{Bucket: &s.cfg.BucketName, Key: &objectKey}, func(opts *s3.PresignOptions) {
 		opts.Expires = s.cfg.UploadExp
 	})
@@ -49,7 +49,7 @@ func (s *RustFSStorage) PresignedDownloadURL(ctx context.Context, objectKey stri
 	return url, time.Now().Add(s.cfg.DownloadExp), nil
 }
 
-func (s *RustFSStorage) Delete(ctx context.Context, objectKey string) error {
+func (s *S3Storage) Delete(ctx context.Context, objectKey string) error {
 	_, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: &s.cfg.BucketName, Key: &objectKey})
 	if err != nil {
 		return err
@@ -57,7 +57,7 @@ func (s *RustFSStorage) Delete(ctx context.Context, objectKey string) error {
 	return nil
 }
 
-func (s *RustFSStorage) FileExist(ctx context.Context, objectKey string) (bool, error) {
+func (s *S3Storage) FileExist(ctx context.Context, objectKey string) (bool, error) {
 	_, err := s.client.HeadObject(ctx, &s3.HeadObjectInput{
 		Bucket: &s.cfg.BucketName,
 		Key:    &objectKey,

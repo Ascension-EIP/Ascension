@@ -1,11 +1,11 @@
 // @date 2026-11-14
-// @file rustfs_test.go
+// @file s3_test.go
 // @brief Unit tests of the S3 storage adapter against a local fake S3 server.
 // @project Ascension
 // @author Christophe Vandevoir <christophe.vandevoir@epitech.eu>
 // @copyright (c) 2026 Ascension
 // @status done
-package rustfs
+package s3
 
 import (
 	"context"
@@ -78,7 +78,7 @@ func testConfig(endpoint string) config.StorageConfig {
 }
 
 // newTestStorage starts a fake S3 server with the statuses and connects the storage to it.
-func newTestStorage(t *testing.T, statuses map[string]int) (RustFSStorage, *fakeS3) {
+func newTestStorage(t *testing.T, statuses map[string]int) (S3Storage, *fakeS3) {
 	t.Helper()
 
 	fake := &fakeS3{statuses: statuses}
