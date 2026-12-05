@@ -233,7 +233,7 @@ func TestActiveClimbingSession(t *testing.T) {
 	expect(t, api.do(http.MethodGet, "/v1/sessions/active", token, nil), http.StatusNoContent, nil)
 }
 
-func TestAddAnalysisToClimbingSessionEndpoint(t *testing.T) {
+func TestAddPoseAnalysisToClimbingSessionEndpoint(t *testing.T) {
 	repo := memrepo.New()
 	api := newTestAPI(t, repo)
 	userID := uuid.NewV7()
@@ -322,9 +322,9 @@ func putAnalysis(t *testing.T, repo *memrepo.Repo, userID uuid.UUID, climbingSes
 	video := model.Video{ID: uuid.NewV7(), UserID: userID, ClimbingSessionID: climbingSessionID, ObjectKey: uuid.NewV7().String() + ".mp4", Status: model.VideoStatusCompleted}
 	repo.PutVideo(video)
 
-	analysis, err := repo.CreateAnalysis(t.Context(), model.Analysis{VideoID: video.ID, Type: model.AnalysisType2D, Visibility: model.VisibilityPrivate})
+	analysis, err := repo.CreatePoseAnalysis(t.Context(), model.PoseAnalysis{VideoID: video.ID, Type: model.AnalysisType2D, Visibility: model.VisibilityPrivate})
 	if err != nil {
-		t.Fatalf("CreateAnalysis() error = %v", err)
+		t.Fatalf("CreatePoseAnalysis() error = %v", err)
 	}
 
 	return analysis.ID

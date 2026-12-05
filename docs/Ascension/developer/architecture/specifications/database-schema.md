@@ -3,7 +3,7 @@ id: 2f73e756-4920-4208-ae1e-6928976f81ec
 ---
 
 :::success
-**Version:** 2.9
+**Version:** 2.10
 :::
 
 ---
@@ -18,37 +18,37 @@ id: 2f73e756-4920-4208-ae1e-6928976f81ec
 
 This document is the single source of truth for the PostgreSQL 18 data model of Ascension. It covers every feature of the [feature catalogue](../../../administrative/features-catalog.md) (F01 to F16), including the ATP-phase features, so that the schema is complete from the start. Tables that are not needed yet are still specified here and will be created by migrations when their feature is implemented.
 
-The migrations in `apps/server/internal/outbound/postgres/migrations/` (migrations 20260918172358 through 20260918222653) implement the complete schema specified in this document. Section 13 summarizes the applied schema evolution.
+The migrations in `apps/server/internal/outbound/postgres/migrations/` (from `20260918172358` to the latest applied migration, summarized in section 13) implement the complete schema specified in this document. Section 13 summarizes the applied schema evolution.
 
 ### 1.2 Conventions
 
-| Rule                | Convention                                                                                                                                                                          |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Primary keys        | `UUID` generated with `uuidv7()` (time-ordered, native in PostgreSQL 18).                                                                                                           |
-| Timestamps          | Always `TIMESTAMPTZ`. Every mutable table has `created_at` and `updated_at`, the latter maintained by the shared trigger.                                                           |
-| Naming              | `snake_case` for tables and columns. Tables are plural. Join tables are named after both sides (`pathfinding_holds`).                                                                     |
-| Closed value sets   | PostgreSQL `ENUM` types (never free `TEXT`). New values are added with `ALTER TYPE ... ADD VALUE`.                                                                                  |
-| Units               | Encoded in the column name: `_ms`, `_cm`, `_kg`, `_bytes`, `_cents`, `_min`.                                                                                                        |
-| Object storage      | Only the `object_key` is stored. The bucket comes from the server configuration. The storage backend is S3-compatible (RustFS in local/dev, OVHcloud Object Storage in production). |
-| Large AI payloads   | Stored as `JSONB` in PostgreSQL (`analyses.result`, `pathfindings.result`). No secondary object storage for results.                                                                        |
-| Deletion            | Hard delete with `ON DELETE CASCADE`. Account deactivation is a status, not a deletion.                                                                                             |
-| Async job lifecycle | Every AI-processed entity (`analyses`, `routes` for the hold detection, `pathfindings`, `comparisons`) shares the `job_status` enum and the same columns (`status`, `progress`, `error`). |
-| Visibility          | Shareable content (`videos`, `analyses`, `routes`, `climbing_sessions`) carries a `visibility` column using the `visibility` enum.                                                  |
+| Rule                | Convention                                                                                                                                                                                                |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Primary keys        | `UUID` generated with `uuidv7()` (time-ordered, native in PostgreSQL 18).                                                                                                                                 |
+| Timestamps          | Always `TIMESTAMPTZ`. Every mutable table has `created_at` and `updated_at`, the latter maintained by the shared trigger.                                                                                 |
+| Naming              | `snake_case` for tables and columns. Tables are plural. Join tables are named after both sides (`pathfinding_holds`).                                                                                     |
+| Closed value sets   | PostgreSQL `ENUM` types (never free `TEXT`). New values are added with `ALTER TYPE ... ADD VALUE`.                                                                                                        |
+| Units               | Encoded in the column name: `_ms`, `_cm`, `_kg`, `_bytes`, `_cents`, `_min`.                                                                                                                              |
+| Object storage      | Only the `object_key` is stored. The bucket comes from the server configuration. The storage backend is S3-compatible (RustFS in local/dev, OVHcloud Object Storage in production).                       |
+| Large AI payloads   | Stored as `JSONB` in PostgreSQL (`pose_analyses.result`, `pathfindings.result`). No secondary object storage for results.                                                                                 |
+| Deletion            | Hard delete with `ON DELETE CASCADE`. Account deactivation is a status, not a deletion.                                                                                                                   |
+| Async job lifecycle | Every AI-processed entity (`pose_analyses`, `routes` for the hold detection, `pathfindings`, `comparisons`, `advices`) shares the `job_status` enum and the same columns (`status`, `progress`, `error`). |
+| Visibility          | Shareable content (`videos`, `pose_analyses`, `routes`, `climbing_sessions`) carries a `visibility` column using the `visibility` enum.                                                                   |
 
 ### 1.3 Feature Coverage
 
 | Feature                               | Tables                                                                                  |
 | ------------------------------------- | --------------------------------------------------------------------------------------- |
 | F01 Morphological profile             | `user_profiles`, `user_body_constraints`                                                |
-| F02 / F03 Video analysis and skeleton | `videos`, `analyses`                                                                    |
-| F04 Score and progression             | `climbing_sessions`, `analysis_scores`                                                  |
+| F02 / F03 Video analysis and skeleton | `videos`, `pose_analyses`                                                               |
+| F04 Score and progression             | `climbing_sessions`, `climbing_session_participants`, `analysis_scores`                 |
 | F05 Video analysis comparison         | `comparisons`                                                                           |
 | F06 Hold analysis                     | `routes`, `holds`                                                                       |
 | F07 Ghost Mode                        | `routes`, `holds`, `pathfindings`, `pathfinding_holds`                                  |
-| F08 3D mobile experience              | `analyses` (type `3d`)                                                                  |
-| F09 Personalised advice               | `analyses.hints`                                                                        |
+| F08 3D mobile experience              | `pose_analyses` (type `3d`)                                                             |
+| F09 Personalised advice               | `advices`                                                                               |
 | F10 Coach and training programs       | `goals`, `training_programs`, `training_program_sessions`, `exercises`, `training_logs` |
-| F11 Community and sharing             | `friendships`, `follows`, `visibility` columns                                          |
+| F11 Community and sharing             | `friendships`, `follows`, `climbing_session_participants`, `visibility` columns         |
 | F12 Assisted climbing (AR)            | Real-time only, no persistence beyond `climbing_sessions`                               |
 | F13 Subscriptions and quotas          | `subscription_plans`, `subscriptions`, `subscription_events`, `quota_usages`            |
 | F14 Onboarding and tutorials          | `tutorial_progress`                                                                     |
@@ -84,10 +84,12 @@ erDiagram
 
     CLIMBING_SESSIONS ||--o{ VIDEOS : groups
     CLIMBING_SESSIONS ||--o{ TRAINING_LOGS : links
+    CLIMBING_SESSIONS ||--o{ CLIMBING_SESSION_PARTICIPANTS : includes
+    USERS ||--o{ CLIMBING_SESSION_PARTICIPANTS : tagged_in
 
-    VIDEOS ||--o{ ANALYSES : analyzed_by
-    ANALYSES ||--o| ANALYSIS_SCORES : scored_by
-    ANALYSES ||--o{ COMPARISONS : compared_in
+    VIDEOS ||--o{ POSE_ANALYSES : analyzed_by
+    POSE_ANALYSES ||--o| ANALYSIS_SCORES : scored_by
+    POSE_ANALYSES ||--o{ COMPARISONS : compared_in
 
     ROUTES ||--o{ HOLDS : contains
     ROUTES ||--o{ PATHFINDINGS : generates
@@ -104,7 +106,7 @@ erDiagram
 
 ```
 
-Summary: `users` is the root of every branch. The video branch (`climbing_sessions` → `videos` → `analyses` → `analysis_scores`) holds the biomechanical analysis and user-to-user same-wall `comparisons`. The route branch (`routes` → `holds` → `pathfindings`) holds the Ghost Mode without climbing, strictly decoupled from video analyses and comparisons. The coaching branch (`goals` → `training_programs` → `training_program_sessions` → `exercises`, with `training_logs` for what was actually done) and the business branch (`subscription_plans` → `subscriptions` → `subscription_events`, `quota_usages`) are independent of the AI branches.
+Summary: `users` is the root of every branch. The video branch (`climbing_sessions` → `videos` → `pose_analyses` → `analysis_scores`) holds the biomechanical analysis and user-to-user same-wall `comparisons`; `climbing_session_participants` tags the friends taking part in a session. The route branch (`routes` → `holds` → `pathfindings`) holds the Ghost Mode without climbing, strictly decoupled from video analyses and comparisons. The coaching branch (`goals` → `training_programs` → `training_program_sessions` → `exercises`, with `training_logs` for what was actually done) and the business branch (`subscription_plans` → `subscriptions` → `subscription_events`, `quota_usages`) are independent of the AI branches.
 
 ---
 
@@ -124,21 +126,21 @@ The volumetry calculations rely on the business model quotas and observed climbi
 
 #### 2.1.2 Database Entity Sizing & Growth Projections
 
-| Entity / Table                                               | Avg. Row Size      | 100 Users (MVP)         | 1,000 Users (Growth)   | 10,000 Users (Scale)    | Notes & Storage Characteristics                                                                                    |
-| :----------------------------------------------------------- | :----------------- | :---------------------- | :--------------------- | :---------------------- | :----------------------------------------------------------------------------------------------------------------- |
-| **`users` + `user_profiles` + `user_body_constraints`**      | ~1.2 KB / user     | ~120 KB                 | ~1.2 MB                | ~12 MB                  | Core user credentials, morphology, and injury zones. Very low growth.                                              |
-| **`sessions`**                                               | ~300 B             | ~30 KB                  | ~300 KB                | ~3 MB                   | Active JWT sessions with user agent & IP hash. Pruned periodically.                                                |
-| **`climbing_sessions`**                                      | ~250 B             | ~3.6K rows/yr (~900 KB) | ~36K rows/yr (~9 MB)   | ~360K rows/yr (~90 MB)  | Climber session logs (~3 sessions/user/month).                                                                     |
-| **`videos`**                                                 | ~500 B             | ~18K rows/yr (~9 MB)    | ~180K rows/yr (~90 MB) | ~1.8M rows/yr (~900 MB) | Metadata only (`object_key`, resolution, duration). Binary stored in S3.                                           |
-| **`analyses`**                                               | **~55 KB** (JSONB) | ~18K rows/yr (~1 GB)    | ~180K rows/yr (~10 GB) | ~1.8M rows/yr (~100 GB) | Contains `result` (33 2D keypoints + angles + speeds, ~50 KB) and `hints` (~5 KB). Primary database volume driver. |
-| **`analysis_scores`**                                        | ~150 B             | ~18K rows/yr (~2.7 MB)  | ~180K rows/yr (~27 MB) | ~1.8M rows/yr (~270 MB) | Synthetic numerical scoring derived from analysis.                                                                 |
-| **`routes`**                                                 | ~350 B             | ~600 rows (~210 KB)     | ~6K rows (~2.1 MB)     | ~60K rows (~21 MB)      | Boulders / walls photographed. Photos stored in S3.                                                                |
-| **`holds`**                                                  | ~350 B             | ~24K rows (~8.4 MB)     | ~240K rows (~84 MB)    | ~2.4M rows (~840 MB)    | 30 to 50 holds per route (coordinates + polygon points).                                                           |
-| **`pathfindings` + `pathfinding_holds`**                     | ~8 KB              | ~3.6K rows (~29 MB)     | ~36K rows (~290 MB)    | ~360K rows (~2.9 GB)    | Contains `pathfindings.result` JSONB (beta steps, hold sequences, body center).                                            |
-| **`training_programs` + `sessions` + `exercises`**           | ~400 B             | ~1.2K rows (~480 KB)    | ~12K rows (~4.8 MB)    | ~120K rows (~48 MB)     | Personalized programs and planned routines.                                                                        |
-| **`training_logs`**                                          | ~250 B             | ~6K rows (~1.5 MB)      | ~60K rows (~15 MB)     | ~600K rows (~150 MB)    | Drills and completed exercises.                                                                                    |
-| **`subscriptions` + `subscription_events` + `quota_usages`** | ~300 B             | ~2.4K rows (~720 KB)    | ~24K rows (~7.2 MB)    | ~240K rows (~72 MB)     | Billing lifecycle, webhook events, and monthly quota counters.                                                     |
-| **Total PostgreSQL Data Disk**                               | —                  | **~1.1 GB / year**      | **~10.5 GB / year**    | **~105 GB / year**      | Sized for standard NVMe disk on the OVHcloud VPS-4 (200 GB available).                                             |
+| Entity / Table                                               | Avg. Row Size      | 100 Users (MVP)         | 1,000 Users (Growth)   | 10,000 Users (Scale)    | Notes & Storage Characteristics                                                                |
+| :----------------------------------------------------------- | :----------------- | :---------------------- | :--------------------- | :---------------------- | :--------------------------------------------------------------------------------------------- |
+| **`users` + `user_profiles` + `user_body_constraints`**      | ~1.2 KB / user     | ~120 KB                 | ~1.2 MB                | ~12 MB                  | Core user credentials, morphology, and injury zones. Very low growth.                          |
+| **`sessions`**                                               | ~300 B             | ~30 KB                  | ~300 KB                | ~3 MB                   | Active JWT sessions with user agent & IP hash. Pruned periodically.                            |
+| **`climbing_sessions`**                                      | ~250 B             | ~3.6K rows/yr (~900 KB) | ~36K rows/yr (~9 MB)   | ~360K rows/yr (~90 MB)  | Climber session logs (~3 sessions/user/month).                                                 |
+| **`videos`**                                                 | ~500 B             | ~18K rows/yr (~9 MB)    | ~180K rows/yr (~90 MB) | ~1.8M rows/yr (~900 MB) | Metadata only (`object_key`, resolution, duration). Binary stored in S3.                       |
+| **`pose_analyses`**                                          | **~55 KB** (JSONB) | ~18K rows/yr (~1 GB)    | ~180K rows/yr (~10 GB) | ~1.8M rows/yr (~100 GB) | Contains `result` (33 2D keypoints + angles + speeds, ~50 KB). Primary database volume driver. |
+| **`analysis_scores`**                                        | ~150 B             | ~18K rows/yr (~2.7 MB)  | ~180K rows/yr (~27 MB) | ~1.8M rows/yr (~270 MB) | Synthetic numerical scoring derived from analysis.                                             |
+| **`routes`**                                                 | ~350 B             | ~600 rows (~210 KB)     | ~6K rows (~2.1 MB)     | ~60K rows (~21 MB)      | Boulders / walls photographed. Photos stored in S3.                                            |
+| **`holds`**                                                  | ~350 B             | ~24K rows (~8.4 MB)     | ~240K rows (~84 MB)    | ~2.4M rows (~840 MB)    | 30 to 50 holds per route (coordinates + polygon points).                                       |
+| **`pathfindings` + `pathfinding_holds`**                     | ~8 KB              | ~3.6K rows (~29 MB)     | ~36K rows (~290 MB)    | ~360K rows (~2.9 GB)    | Contains `pathfindings.result` JSONB (beta steps, hold sequences, body center).                |
+| **`training_programs` + `sessions` + `exercises`**           | ~400 B             | ~1.2K rows (~480 KB)    | ~12K rows (~4.8 MB)    | ~120K rows (~48 MB)     | Personalized programs and planned routines.                                                    |
+| **`training_logs`**                                          | ~250 B             | ~6K rows (~1.5 MB)      | ~60K rows (~15 MB)     | ~600K rows (~150 MB)    | Drills and completed exercises.                                                                |
+| **`subscriptions` + `subscription_events` + `quota_usages`** | ~300 B             | ~2.4K rows (~720 KB)    | ~24K rows (~7.2 MB)    | ~240K rows (~72 MB)     | Billing lifecycle, webhook events, and monthly quota counters.                                 |
+| **Total PostgreSQL Data Disk**                               | —                  | **~1.1 GB / year**      | **~10.5 GB / year**    | **~105 GB / year**      | Sized for standard NVMe disk on the OVHcloud VPS-4 (200 GB available).                         |
 
 #### 2.1.3 Binary Media Volumetry (Object Storage — RustFS / OVHcloud S3)
 
@@ -153,8 +155,8 @@ The volumetry calculations rely on the business model quotas and observed climbi
 #### 2.1.4 Scaling & Database Performance Strategies
 
 1. **Sequential UUIDv7**: Primary keys use `uuidv7()` (native in PostgreSQL 18), providing temporal ordering. This completely eliminates random-insertion page splits and prevents B-Tree index fragmentation as tables reach millions of rows.
-2. **Table Partitioning**: As the `analyses` table approaches 1 million rows (~50 GB), range partitioning by `created_at` (monthly partitions) will be activated to maintain constant index depth and allow rapid dropping of expired historical data if required.
-3. **JSONB Compaction**: The `analyses.result` column stores only filtered landmarks and metrics; uncompressed frame bitmaps and raw video bytes never enter the database engine.
+2. **Table Partitioning**: As the `pose_analyses` table approaches 1 million rows (~50 GB), range partitioning by `created_at` (monthly partitions) will be activated to maintain constant index depth and allow rapid dropping of expired historical data if required.
+3. **JSONB Compaction**: The `pose_analyses.result` column stores only filtered landmarks and metrics; uncompressed frame bitmaps and raw video bytes never enter the database engine.
 
 ---
 
@@ -207,7 +209,7 @@ CREATE TYPE tutorial_status AS ENUM ('not_started', 'in_progress', 'completed');
 Notes:
 
 - `hold_type` `unknown` is a hold whose grip type is not known: the hold detector finds holds and volumes but does not classify grips yet.
-- `job_status` is shared by `analyses`, `routes` (hold detection), `pathfindings` and `comparisons`, and its values are identical to the statuses published on RabbitMQ (`schemas/job_status.schema.json`): `pending` is set by the server when it creates the row, `started` when the worker picks the job, `running` while it processes it, then `success` or `failed`. There is no separate `generating_hints` value: the advice step is part of `running`.
+- `job_status` is shared by `pose_analyses`, `routes` (hold detection), `pathfindings`, `comparisons` and `advices`, and its values are identical to the statuses published on RabbitMQ (`schemas/job_status.schema.json`): `pending` is set by the server when it creates the row, `started` when the worker picks the job, `running` while it processes it, then `success` or `failed`. There is no separate `generating_hints` value: the advice step is part of `running`.
 - `grading_system` distinguishes bouldering (`font`, `v_scale`) from route climbing (`french`, `yds`). The grade itself is stored as `TEXT` (`6a+`, `V4`, `7A`).
 - `body_zone` follows the MediaPipe segment layout so that constraints can be mapped directly onto skeleton landmarks.
 
@@ -451,6 +453,7 @@ CREATE TABLE climbing_sessions (
     user_id          UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     gym_id           UUID REFERENCES gyms(id) ON DELETE SET NULL,
     title            TEXT,
+    description      TEXT,
     started_at       TIMESTAMPTZ NOT NULL,
     ended_at         TIMESTAMPTZ,
     overall_score    NUMERIC(5, 2),
@@ -481,10 +484,34 @@ CREATE INDEX idx_climbing_sessions_gym_id ON climbing_sessions(gym_id);
 Business rules:
 
 - The mobile app creates a session implicitly when the user uploads a video with no open session for the day, or explicitly from the session screen.
+- `description` is a free-text summary of the outing (same length limit as `notes`, 5000 characters), set at creation and updatable with `PUT /v1/sessions/:id`.
 - Scores are recomputed each time an analysis of the session completes, then `scored_at` is set. Weekly and monthly progression curves are aggregated at query time from these columns (see section 12).
 - Scores are on a 0 to 100 scale. The three indicators fixed for the BTP phase are technique, power and endurance; new indicators are added as columns, not as JSON, so that they remain queryable.
 
-### 6.2 `videos`
+### 6.2 `climbing_session_participants`
+
+The users tagged in a climbing session (F11). One row per (session, user) pair; the session owner is not stored as a participant.
+
+```sql
+CREATE TABLE climbing_session_participants (
+    session_id UUID NOT NULL REFERENCES climbing_sessions(id) ON DELETE CASCADE,
+    user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (session_id, user_id)
+);
+
+CREATE INDEX idx_climbing_session_participants_user_id ON climbing_session_participants(user_id);
+
+```
+
+Business rules:
+
+- Only accepted friends of the session owner can be tagged: the server verifies every `participant_ids` value against `friendships` (status `accepted`) before writing, and rejects the request otherwise.
+- The composite primary key makes the pair unique and covers the lookups by session; the extra index covers the reverse lookups ("sessions I take part in").
+- `POST /v1/sessions` sets the initial participants and `PUT /v1/sessions/:id` replaces the whole list (an empty list or `null` clears it). Both write the session row and the participants in a single transaction.
+- Deleting a session deletes its participants (`ON DELETE CASCADE`).
+
+### 6.3 `videos`
 
 A climbing video uploaded directly to object storage through a presigned URL.
 
@@ -520,22 +547,20 @@ Business rules:
 - **Upload lifecycle.** The row is created with `status = 'pending'` and `expires_at` set to the presigned URL deadline. When the client confirms the upload (`PUT /videos/upload-done/:id`), the server verifies the object, fills `size_bytes`, `content_type`, `duration_ms`, `width`, `height`, `fps`, sets `status = 'completed'` and resets `expires_at` to `NOW() + legal retention period` (a server configuration value).
 - **Retention.** A video is purged when `expires_at < NOW()` unless `retained = TRUE`. The user can toggle `retained` from the app (premium option). The purge job deletes both the database row and the storage object.
 - `object_key` is unique. The bucket is not stored: it is a server configuration value.
-- A video can be analysed several times (see `analyses`).
+- A video can be analysed several times (see `pose_analyses`).
 
-### 6.3 `analyses`
+### 6.4 `pose_analyses`
 
-One AI processing run on a video (F02, F03, F08, F09). Several analyses may exist for the same video, for instance a `2d` and a `3d` run, or a retry after a failure.
+One AI pose processing run on a video (F02, F03, F08). Several analyses may exist for the same video, for instance a `2d` and a `3d` run, or a retry after a failure. The table was named `analyses` until migration `20261204201427` renamed it to `pose_analyses`.
 
 ```sql
-CREATE TABLE analyses (
+CREATE TABLE pose_analyses (
     id                  UUID PRIMARY KEY DEFAULT uuidv7(),
     video_id            UUID NOT NULL UNIQUE REFERENCES videos(id) ON DELETE CASCADE,
     type                analysis_type NOT NULL DEFAULT '2d',
     status              job_status NOT NULL DEFAULT 'pending',
     progress            SMALLINT NOT NULL DEFAULT 0,
     result              JSONB,
-    advice              TEXT,
-    hints               JSONB,
     error               TEXT,
     processing_time_ms  INTERVAL,
     started_at          TIMESTAMPTZ,
@@ -544,27 +569,27 @@ CREATE TABLE analyses (
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
-    CONSTRAINT chk_analyses_progress CHECK (progress BETWEEN 0 AND 100),
-    CONSTRAINT chk_analyses_completed
+    CONSTRAINT chk_pose_analyses_progress CHECK (progress BETWEEN 0 AND 100),
+    CONSTRAINT chk_pose_analyses_completed
         CHECK (status <> 'success' OR (result IS NOT NULL AND completed_at IS NOT NULL)),
-    CONSTRAINT chk_analyses_failed
+    CONSTRAINT chk_pose_analyses_failed
         CHECK (status <> 'failed' OR error IS NOT NULL)
 );
 
-CREATE INDEX idx_analyses_video_created ON analyses(video_id, created_at DESC);
-CREATE INDEX idx_analyses_status ON analyses(status) WHERE status IN ('pending', 'started', 'running');
+CREATE INDEX idx_pose_analyses_video_created ON pose_analyses(video_id, created_at DESC);
+CREATE INDEX idx_pose_analyses_status ON pose_analyses(status) WHERE status IN ('pending', 'started', 'running');
 
 ```
 
 Business rules:
 
 - The status flow is `pending` → `started` → `running` → `success`, or `failed` from any state. The server creates the row as `pending`. The worker sets `started` and `started_at` when it picks the job (`progress` 0), `running` while it processes it (`progress` up to 90), then `success` and `progress` 100.
-- `success` is set only after the advice step, so `result` and `completed_at` are always present on a `success` row (enforced by `chk_analyses_completed`). `hints` may stay `NULL` on a `success` row if the LLM call failed: the advice step then publishes `failed` on `pose.advice.status` and can be relaunched with `pose.advice.requested`.
+- `success` is set only after the advice step, so `result` and `completed_at` are always present on a `success` row (enforced by `chk_pose_analyses_completed`). The structured advice is not stored here: it lives in the `advices` table (F09, one row per video with its own `job_status` lifecycle and `result` JSONB).
 - `video_id` is currently `UNIQUE` in the real database (migration `20260918172427`): a video can have only one analysis, so a `2d` and a `3d` run, or a retry after a failure, cannot coexist. The intended model is several analyses per video, with no uniqueness on `(video_id, type)`. The constraint is not changed yet (see `task/handoff-server-go.md`); the worker does not depend on it.
 - An analysis has no `climbing_session_id`: it belongs to the climbing session of its video (`videos.climbing_session_id`), and an analysis outside any session is allowed. The server links a video only to a session of the same user (`GET /v1/videos/upload-url`, `POST /v1/sessions/:id/analyses`). Deleting the session sets `videos.climbing_session_id` to `NULL` and keeps the videos and their analyses.
 - `processing_time_ms` is an `INTERVAL` (the Go server reads it as a `time.Duration`), despite its name. The worker writes `NOW() - started_at` when it completes the job. `pathfindings` and `comparisons` use an `INTEGER` of milliseconds.
-- `advice` (`TEXT`) is the legacy free-text advice, still read by the Go server. The worker writes the structured `hints` instead. `advice` will be dropped once the server exposes `hints`.
-- The worker writes `status`, `progress`, `result`, `hints`, `error`, `started_at`, `completed_at` and `processing_time_ms`: the migrations must be applied before it starts.
+- The `advice` and `hints` columns were dropped by migration `20261115175922`: the Go server no longer reads free-text advice, and the worker writes the structured advice into `advices.result` instead.
+- The worker writes `status`, `progress`, `result`, `error`, `started_at`, `completed_at` and `processing_time_ms`: the migrations must be applied before it starts.
 - The partial index on `status` keeps the "in-flight jobs" lookup cheap without indexing millions of completed rows.
 
 `result` **structure** (written by the AI worker, consumed by the mobile app for client-side rendering):
@@ -621,13 +646,13 @@ For `type = '3d'`, `landmarks` values are metric 3D coordinates and the object c
 
 `category` uses the values of the `focus_area` enum. `priority` is 1 (highest) to 5.
 
-### 6.4 `analysis_scores`
+### 6.5 `analysis_scores`
 
 Per-analysis metrics (F04). One row per completed analysis, written by the worker. The climbing session aggregates these rows.
 
 ```sql
 CREATE TABLE analysis_scores (
-    analysis_id      UUID PRIMARY KEY REFERENCES analyses(id) ON DELETE CASCADE,
+    analysis_id      UUID PRIMARY KEY REFERENCES pose_analyses(id) ON DELETE CASCADE,
     overall_score    NUMERIC(5, 2) NOT NULL,
     technique_score  NUMERIC(5, 2) NOT NULL,
     power_score      NUMERIC(5, 2) NOT NULL,
@@ -650,7 +675,7 @@ Business rules:
 - `details` holds the intermediate metrics that produced the scores (average joint angles, time on wall, number of pauses, and so on). Anything that must be charted over time gets promoted to a column.
 - Scores are immutable once written; a new analysis produces a new row.
 
-### 6.5 `video_contexts`
+### 6.6 `video_contexts`
 
 A placeholder for the context of a video, created ahead of its feature (migration `20261114003000_create_video_contexts_table`). It holds an identifier only, has no relation yet, and no code reads or writes it.
 
@@ -782,7 +807,7 @@ Business rules:
 
 ### 7.3 `pathfindings`
 
-Feasible movement path computed from a route photo, selected holds, and user morphology (F07). Same job lifecycle as `analyses`.
+Feasible movement path computed from a route photo, selected holds, and user morphology (F07). Same job lifecycle as `pose_analyses`.
 
 ```sql
 CREATE TABLE pathfindings (
@@ -841,13 +866,13 @@ Business rules:
 
 ### 7.5 `comparisons`
 
-Comparison of two climbing video analyses between climbers or sessions (F05). Same job lifecycle as `analyses`.
+Comparison of two climbing video analyses between climbers or sessions (F05). Same job lifecycle as `pose_analyses`.
 
 ```sql
 CREATE TABLE comparisons (
     id                   UUID PRIMARY KEY DEFAULT uuidv7(),
-    base_analysis_id     UUID NOT NULL REFERENCES analyses(id) ON DELETE CASCADE,
-    compared_analysis_id UUID NOT NULL REFERENCES analyses(id) ON DELETE CASCADE,
+    base_analysis_id     UUID NOT NULL REFERENCES pose_analyses(id) ON DELETE CASCADE,
+    compared_analysis_id UUID NOT NULL REFERENCES pose_analyses(id) ON DELETE CASCADE,
     status               job_status NOT NULL DEFAULT 'pending',
     progress             SMALLINT NOT NULL DEFAULT 0,
     similarity_score     NUMERIC(5, 2),
@@ -1101,7 +1126,7 @@ Business rules:
 
 ### 9.3 Visibility Rules
 
-`videos`, `analyses`, `routes` and `climbing_sessions` carry a `visibility` column. Access is resolved as follows:
+`videos`, `pose_analyses`, `routes` and `climbing_sessions` carry a `visibility` column. Access is resolved as follows:
 
 | Visibility | Owner | Accepted friend | Follower | Anyone |
 | ---------- | ----- | --------------- | -------- | ------ |
@@ -1236,7 +1261,7 @@ CREATE TABLE quota_usages (
 
 Business rules:
 
-- The API increments the counter in the same transaction that creates the `analyses` or `pathfindings` row (`INSERT ... ON CONFLICT DO UPDATE`). A failed job does not refund the quota.
+- The API increments the counter in the same transaction that creates the `pose_analyses` or `pathfindings` row (`INSERT ... ON CONFLICT DO UPDATE`). A failed job does not refund the quota.
 - The quota limit comes from the current plan (`subscription_plans.monthly_analysis_quota`); the remaining count is `limit - analyses_count`.
 - Periods are calendar months. No cron reset is needed: a new month simply creates a new row.
 
@@ -1290,7 +1315,7 @@ Latest successful analysis of each type for a video:
 
 ```sql
 SELECT DISTINCT ON (type) *
-  FROM analyses
+  FROM pose_analyses
  WHERE video_id = $1 AND status = 'success'
  ORDER BY type, created_at DESC;
 
@@ -1371,24 +1396,28 @@ The full data model specified in this document has been partitioned and applied 
 
 The migration history evolved from the initial prototype schema (`20260905000001` to `20260905000005`) to the complete modular suite implemented on 2026-09-18 (`20260918172358` through `20260918222653`):
 
-| Migration File Prefix               | Feature / Domain        | Content & Changes Applied                                                                                                                                                                                                                                                                                                                                                  |
-| ----------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `20260918172358`                    | Base Enums & Extensions | Core PostgreSQL extensions (`uuid-ossp`, `pgcrypto`) and enum types (`user_role`, `job_status`, `visibility`, `video_status`, `body_zone`, `hold_type`, etc.).                                                                                                                                                                                                             |
-| `20260918174541`                    | Shared Trigger          | `trigger_set_updated_at` function for automatic `updated_at` timestamp management across all tables.                                                                                                                                                                                                                                                                       |
-| `20260918174719` – `20260918175402` | Core Auth & Users       | Tables `users` (with `first_name`, `last_name`, `username`, `password_hash`, `role`), `sessions` (with `token_hash`, `user_agent`, `ip_address`, `revoked_at`), `user_profiles`, and `user_body_constraints`.                                                                                                                                                              |
-| `20260918182744` – `20260918183049` | Onboarding & Gyms       | Tables `tutorial_progress` and `gyms`.                                                                                                                                                                                                                                                                                                                                     |
-| `20260918183204` – `20260918183601` | Sessions & Videos       | Tables `climbing_sessions` and `videos` (with `object_key`, `size_bytes`, `duration_ms`, `content_type`, `fps`, `visibility`, `retained`).                                                                                                                                                                                                                                 |
-| `20260918183756` – `20260918184024` | Analyses & Scores       | Tables `analyses` (with `status` enum, `processing_time_ms` INTERVAL, `result` JSONB, `advice` TEXT) and `analysis_scores`. `hints` JSONB is added by `20261030200100`.                                                                                                                                                                                                    |
-| `20260918184203` – `20260918184715` | Routes & Holds          | Tables `routes` and `holds` (with classification, coordinates, polygon points).                                                                                                                                                                                                                                                                                            |
-| `20260918184918` – `20260918185521` | Ghosts & Comparisons    | Tables `ghosts`, `ghost_holds`, and `comparisons` (with metrics and trajectory comparison data), renamed by `20261126120000`. *Note:* the historical `20260918214857_create_comparaisons_table.up.sql` migration still references a legacy `ghost_id` (now `pathfinding_id`, see `20261126120000`) and must be superseded by a follow-up migration matching section 7.5 (`base_analysis_id` / `compared_analysis_id`). |
-| `20260918221841` – `20260918222129` | Coaching & Training     | Tables `goals`, `training_programs`, `training_program_sessions`, `exercises`, and `training_logs`.                                                                                                                                                                                                                                                                        |
-| `20260918222236` – `20260918222340` | Social & Community      | Tables `friendships` and `follows`.                                                                                                                                                                                                                                                                                                                                        |
-| `20260918222453` – `20260918222653` | Subscriptions & Quotas  | Tables `subscription_plans`, `subscriptions`, `subscription_events`, and `quota_usages`.                                                                                                                                                                                                                                                                                   |
-| `20261030200000`                    | Job status alignment    | `job_status` becomes `pending, started, running, success, failed` (same values as the RabbitMQ statuses). `processing` and `generating_hints` become `running`, `completed` becomes `success`. The `chk_*_completed` checks and `idx_analyses_status` are recreated. The `down` migration maps `started`/`running` back to `processing` and `success` back to `completed`. |
-| `20261030200100`                    | Analyses hints          | Adds `analyses.hints JSONB` (nullable), written by the AI worker (`schemas/hints.schema.json`). `advice TEXT` is kept for the Go server.                                                                                                                                                                                                                                   |
-| `20261112120000`                    | Video session link      | `videos.climbing_session_id` now references `climbing_sessions(id)` instead of `users(id)` (`ON DELETE SET NULL`), since the `videos` migration runs before `climbing_sessions` exists. Values that are not climbing session IDs become `NULL`.                                                                                                                            |
-| `20261125120000`                    | Pathfinding             | Adds `holds.start_limbs` and `holds.finish_limbs` (start and finish marks), `routes.feet_free`, `routes.wall_angle_deg` and `routes.wall_plane` (wall plane estimated by the hold detection job), with the `chk_holds_start_limbs`, `chk_holds_finish_limbs` and `chk_routes_wall_angle` checks. The `down` migration drops them. |
-| `20261126120000`                    | Pathfinding rename      | Renames `ghosts` to `pathfindings` (column `path` becomes `result`), `ghost_holds` to `pathfinding_holds` (column `ghost_id` becomes `pathfinding_id`) and `comparisons.ghost_id` to `pathfinding_id`, with their indexes, constraints, foreign keys and trigger. `quota_usages.ghosts_count`, `subscription_plans.monthly_ghost_quota` and `subscription_plans.ghost_mode_enabled` (commercial Ghost Mode quota) are unchanged. The `down` migration restores the old names. |
+| Migration File Prefix               | Feature / Domain            | Content & Changes Applied                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `20260918172358`                    | Base Enums & Extensions     | Core PostgreSQL extensions (`uuid-ossp`, `pgcrypto`) and enum types (`user_role`, `job_status`, `visibility`, `video_status`, `body_zone`, `hold_type`, etc.).                                                                                                                                                                                                                                                                                                                |
+| `20260918174541`                    | Shared Trigger              | `trigger_set_updated_at` function for automatic `updated_at` timestamp management across all tables.                                                                                                                                                                                                                                                                                                                                                                          |
+| `20260918174719` – `20260918175402` | Core Auth & Users           | Tables `users` (with `first_name`, `last_name`, `username`, `password_hash`, `role`), `sessions` (with `token_hash`, `user_agent`, `ip_address`, `revoked_at`), `user_profiles`, and `user_body_constraints`.                                                                                                                                                                                                                                                                 |
+| `20260918182744` – `20260918183049` | Onboarding & Gyms           | Tables `tutorial_progress` and `gyms`.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `20260918183204` – `20260918183601` | Sessions & Videos           | Tables `climbing_sessions` and `videos` (with `object_key`, `size_bytes`, `duration_ms`, `content_type`, `fps`, `visibility`, `retained`).                                                                                                                                                                                                                                                                                                                                    |
+| `20260918183756` – `20260918184024` | Analyses & Scores           | Tables `analyses` (with `status` enum, `processing_time_ms` INTERVAL, `result` JSONB, `advice` TEXT) and `analysis_scores`. `hints` JSONB is added by `20261030200100`.                                                                                                                                                                                                                                                                                                       |
+| `20260918184203` – `20260918184715` | Routes & Holds              | Tables `routes` and `holds` (with classification, coordinates, polygon points).                                                                                                                                                                                                                                                                                                                                                                                               |
+| `20260918184918` – `20260918185521` | Ghosts & Comparisons        | Tables `ghosts`, `ghost_holds`, and `comparisons` (with metrics and trajectory comparison data), renamed by `20261126120000`. _Note:_ the historical `20260918214857_create_comparaisons_table.up.sql` migration still references a legacy `ghost_id` (now `pathfinding_id`, see `20261126120000`) and must be superseded by a follow-up migration matching section 7.5 (`base_analysis_id` / `compared_analysis_id`).                                                        |
+| `20260918221841` – `20260918222129` | Coaching & Training         | Tables `goals`, `training_programs`, `training_program_sessions`, `exercises`, and `training_logs`.                                                                                                                                                                                                                                                                                                                                                                           |
+| `20260918222236` – `20260918222340` | Social & Community          | Tables `friendships` and `follows`.                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `20260918222453` – `20260918222653` | Subscriptions & Quotas      | Tables `subscription_plans`, `subscriptions`, `subscription_events`, and `quota_usages`.                                                                                                                                                                                                                                                                                                                                                                                      |
+| `20261030200000`                    | Job status alignment        | `job_status` becomes `pending, started, running, success, failed` (same values as the RabbitMQ statuses). `processing` and `generating_hints` become `running`, `completed` becomes `success`. The `chk_*_completed` checks and `idx_analyses_status` are recreated. The `down` migration maps `started`/`running` back to `processing` and `success` back to `completed`.                                                                                                    |
+| `20261030200100`                    | Analyses hints              | Adds `analyses.hints JSONB` (nullable), written by the AI worker (`schemas/hints.schema.json`). `advice TEXT` is kept for the Go server. Dropped again by `20261115175922`.                                                                                                                                                                                                                                                                                                   |
+| `20261112120000`                    | Video session link          | `videos.climbing_session_id` now references `climbing_sessions(id)` instead of `users(id)` (`ON DELETE SET NULL`), since the `videos` migration runs before `climbing_sessions` exists. Values that are not climbing session IDs become `NULL`.                                                                                                                                                                                                                               |
+| `20261115140214`                    | Advices                     | Table `advices` (one row per video, `id REFERENCES videos(id)`): the structured advice job (F09) with its own `job_status` lifecycle and `result` JSONB, replacing the `hints` column of `analyses`.                                                                                                                                                                                                                                                                          |
+| `20261115175922`                    | Analyses cleanup            | Drops `analyses.advice` and `analyses.hints`: the Go server no longer reads free-text advice and the worker writes into `advices.result` instead.                                                                                                                                                                                                                                                                                                                             |
+| `20261204201427`                    | Pose analyses rename        | Renames `analyses` to `pose_analyses` with its constraints (`pose_analyses_pkey`, `pose_analyses_video_id_fkey`, `pose_analyses_video_id_key`, `chk_pose_analyses_*`, `pose_analyses_*_not_null`), its indexes (`idx_pose_analyses_video_created`, `idx_pose_analyses_status`) and its trigger (`update_pose_analyses_updated_at`). The foreign keys from `analysis_scores` and `comparisons` follow the rename automatically. The `down` migration restores the old names.   |
+| `20261205025926`                    | Climbing sessions extension | Adds `climbing_sessions.description TEXT` and the join table `climbing_session_participants` (`session_id`, `user_id`, composite primary key, index on `user_id`): the users tagged in a session, verified to be accepted friends of the owner by the server. The `down` migration drops them.                                                                                                                                                                                |
+| `20261125120000`                    | Pathfinding                 | Adds `holds.start_limbs` and `holds.finish_limbs` (start and finish marks), `routes.feet_free`, `routes.wall_angle_deg` and `routes.wall_plane` (wall plane estimated by the hold detection job), with the `chk_holds_start_limbs`, `chk_holds_finish_limbs` and `chk_routes_wall_angle` checks. The `down` migration drops them.                                                                                                                                             |
+| `20261126120000`                    | Pathfinding rename          | Renames `ghosts` to `pathfindings` (column `path` becomes `result`), `ghost_holds` to `pathfinding_holds` (column `ghost_id` becomes `pathfinding_id`) and `comparisons.ghost_id` to `pathfinding_id`, with their indexes, constraints, foreign keys and trigger. `quota_usages.ghosts_count`, `subscription_plans.monthly_ghost_quota` and `subscription_plans.ghost_mode_enabled` (commercial Ghost Mode quota) are unchanged. The `down` migration restores the old names. |
 
 All tables conform to the foreign key constraints, indexes, and check constraints detailed in sections 3 through 10.
 

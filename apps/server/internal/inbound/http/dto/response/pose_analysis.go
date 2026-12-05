@@ -1,5 +1,5 @@
 // @date 2026-11-13
-// @file analysis.go
+// @file pose_analysis.go
 // @brief File description.
 // @project Ascension
 // @author Christophe Vandevoir <christophe.vandevoir@epitech.eu>, DimitriLaPoudre <lou.pellegrino@epitech.eu>, Nicolas TORO <nicolas.toro@epitech.eu>
@@ -15,7 +15,7 @@ import (
 	"github.com/Ascension-EIP/Ascension/apps/server/internal/shared"
 )
 
-type AnalysisResponse struct {
+type PoseAnalysisResponse struct {
 	ID               uuid.UUID              `json:"id"`
 	VideoID          uuid.UUID              `json:"video_id"`
 	Type             model.AnalysisType     `json:"type"`
@@ -31,8 +31,8 @@ type AnalysisResponse struct {
 	UpdatedAt        time.Time              `json:"updated_at"`
 }
 
-func AnalysisToResponse(analysis model.Analysis) AnalysisResponse {
-	return AnalysisResponse{
+func PoseAnalysisToResponse(analysis model.PoseAnalysis) PoseAnalysisResponse {
+	return PoseAnalysisResponse{
 		ID:               analysis.ID,
 		VideoID:          analysis.VideoID,
 		Type:             analysis.Type,

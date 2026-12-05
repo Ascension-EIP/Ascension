@@ -40,7 +40,7 @@ var (
 	// -- Climbing session -- //
 	ErrClimbingSessionNotFound = errors.New("climbing session not found")
 
-	// -- Analysis -- //
+	// -- PoseAnalysis -- //
 	ErrAnalysisNotFound = errors.New("analysis not found")
 
 	// -- User body constraint -- //

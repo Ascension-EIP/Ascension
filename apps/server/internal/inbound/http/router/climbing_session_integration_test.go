@@ -113,9 +113,9 @@ func TestClimbingSessionEndpointsWithPostgres(t *testing.T) {
 func createAnalysis(t *testing.T, db pgtest.DB, videoID uuid.UUID) uuid.UUID {
 	t.Helper()
 
-	analysis, err := db.Repo.CreateAnalysis(context.Background(), model.Analysis{VideoID: videoID, Type: model.AnalysisType2D, Visibility: model.VisibilityPrivate})
+	analysis, err := db.Repo.CreatePoseAnalysis(context.Background(), model.PoseAnalysis{VideoID: videoID, Type: model.AnalysisType2D, Visibility: model.VisibilityPrivate})
 	if err != nil {
-		t.Fatalf("CreateAnalysis() error = %v", err)
+		t.Fatalf("CreatePoseAnalysis() error = %v", err)
 	}
 
 	return analysis.ID

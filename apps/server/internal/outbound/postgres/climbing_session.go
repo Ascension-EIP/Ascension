@@ -23,10 +23,11 @@ func (r *PostgresRepository) CreateClimbingSession(ctx context.Context, climbing
 	tx := r.getTx(ctx)
 
 	rows, err := tx.Query(ctx,
-		"INSERT INTO climbing_sessions (user_id, gym_id, title, started_at, notes, visibility) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *",
+		"INSERT INTO climbing_sessions (user_id, gym_id, title, description, started_at, notes, visibility) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *",
 		climbingSession.UserID,
 		climbingSession.GymID,
 		climbingSession.Title,
+		climbingSession.Description,
 		climbingSession.StartedAt,
 		climbingSession.Notes,
 		climbingSession.Visibility,
@@ -128,6 +129,7 @@ func (r *PostgresRepository) UpdateClimbingSession(ctx context.Context, partial 
 	args := []any{}
 
 	setArg(&setParts, &args, "title", partial.Title)
+	setArg(&setParts, &args, "description", partial.Description)
 	setArg(&setParts, &args, "notes", partial.Notes)
 	setArg(&setParts, &args, "ended_at", partial.EndedAt)
 
@@ -176,4 +178,69 @@ func (r *PostgresRepository) DeleteClimbingSession(ctx context.Context, id uuid.
 	}
 
 	return nil
+}
+
+// SetClimbingSessionParticipants replaces the participants of a session inside one
+// transaction. It returns model.ErrNotFound when the session does not exist.
+func (r *PostgresRepository) SetClimbingSessionParticipants(ctx context.Context, sessionID uuid.UUID, userIDs []uuid.UUID) error {
+	tx := r.getTx(ctx)
+
+	var exists bool
+	if err := tx.QueryRow(ctx,
+		"SELECT EXISTS(SELECT 1 FROM climbing_sessions WHERE id = $1)",
+		sessionID,
+	).Scan(&exists); err != nil {
+		return dto.Error(err)
+	}
+	if !exists {
+		return model.ErrNotFound
+	}
+
+	if _, err := tx.Exec(ctx,
+		"DELETE FROM climbing_session_participants WHERE session_id = $1",
+		sessionID,
+	); err != nil {
+		return dto.Error(err)
+	}
+
+	if len(userIDs) == 0 {
+		return nil
+	}
+
+	// One multi-row insert instead of one round trip per participant.
+	values := make([]string, len(userIDs))
+	args := []any{sessionID}
+	for i, userID := range userIDs {
+		values[i] = fmt.Sprintf("($1, $%d)", i+2)
+		args = append(args, userID)
+	}
+
+	if _, err := tx.Exec(ctx,
+		"INSERT INTO climbing_session_participants (session_id, user_id) VALUES "+strings.Join(values, ", ")+" ON CONFLICT DO NOTHING",
+		args...,
+	); err != nil {
+		return dto.Error(err)
+	}
+
+	return nil
+}
+
+// ListClimbingSessionParticipants returns the participants of a session, oldest first.
+func (r *PostgresRepository) ListClimbingSessionParticipants(ctx context.Context, sessionID uuid.UUID) ([]model.SessionParticipant, error) {
+	tx := r.getTx(ctx)
+
+	rows, err := tx.Query(ctx,
+		"SELECT p.user_id AS id, u.username FROM climbing_session_participants p JOIN users u ON u.id = p.user_id WHERE p.session_id = $1 ORDER BY p.created_at, p.user_id",
+		sessionID,
+	)
+	if err != nil {
+		return nil, dto.Error(err)
+	}
+
+	participants, err := pgx.CollectRows(rows, pgx.RowToStructByName[model.SessionParticipant])
+	if err != nil {
+		return nil, dto.Error(err)
+	}
+
+	return participants, nil
 }

@@ -21,40 +21,40 @@ import (
 	"github.com/Ascension-EIP/Ascension/apps/server/internal/testutil/pgtest"
 )
 
-func createAnalysis(t *testing.T, db pgtest.DB, videoID uuid.UUID) model.Analysis {
+func createAnalysis(t *testing.T, db pgtest.DB, videoID uuid.UUID) model.PoseAnalysis {
 	t.Helper()
 
-	analysis, err := db.Repo.CreateAnalysis(context.Background(), model.Analysis{
+	analysis, err := db.Repo.CreatePoseAnalysis(context.Background(), model.PoseAnalysis{
 		VideoID: videoID, Type: model.AnalysisType2D, Visibility: model.VisibilityPrivate,
 	})
 	if err != nil {
-		t.Fatalf("CreateAnalysis() error = %v", err)
+		t.Fatalf("CreatePoseAnalysis() error = %v", err)
 	}
 
 	return analysis
 }
 
-func TestAnalysisRepositoryListUpdateDelete(t *testing.T) {
+func TestPoseAnalysisRepositoryListUpdateDelete(t *testing.T) {
 	ctx := context.Background()
 	db := pgtest.Open(t)
 	repo := db.Repo
 	userID := db.CreateUser(t)
 
-	pending := []model.Analysis{
+	pending := []model.PoseAnalysis{
 		createAnalysis(t, db, db.CreateVideo(t, userID, nil)),
 		createAnalysis(t, db, db.CreateVideo(t, userID, nil)),
 	}
 	running := createAnalysis(t, db, db.CreateVideo(t, userID, nil))
-	if _, err := repo.UpdateAnalysis(ctx, model.AnalysisPartial{ID: running.ID, Status: new(model.JobStatusRunning)}); err != nil {
-		t.Fatalf("UpdateAnalysis(running) error = %v", err)
+	if _, err := repo.UpdatePoseAnalysis(ctx, model.PoseAnalysisPartial{ID: running.ID, Status: new(model.JobStatusRunning)}); err != nil {
+		t.Fatalf("UpdatePoseAnalysis(running) error = %v", err)
 	}
 
-	listed, err := repo.ListAnalysisByFilter(ctx, model.AnalysisFilter{Status: new(model.JobStatusPending)}, model.Pagination{})
+	listed, err := repo.ListPoseAnalysisByFilter(ctx, model.PoseAnalysisFilter{Status: new(model.JobStatusPending)}, model.Pagination{})
 	if err != nil {
-		t.Fatalf("ListAnalysisByFilter(pending) error = %v", err)
+		t.Fatalf("ListPoseAnalysisByFilter(pending) error = %v", err)
 	}
 	if len(listed) != len(pending) {
-		t.Fatalf("ListAnalysisByFilter(pending) = %d analyses, want %d", len(listed), len(pending))
+		t.Fatalf("ListPoseAnalysisByFilter(pending) = %d analyses, want %d", len(listed), len(pending))
 	}
 	for _, analysis := range listed {
 		if analysis.Status != model.JobStatusPending {
@@ -62,43 +62,43 @@ func TestAnalysisRepositoryListUpdateDelete(t *testing.T) {
 		}
 	}
 
-	page, err := repo.ListAnalysisByFilter(ctx, model.AnalysisFilter{}, model.Pagination{Limit: 2, Offset: 1})
+	page, err := repo.ListPoseAnalysisByFilter(ctx, model.PoseAnalysisFilter{}, model.Pagination{Limit: 2, Offset: 1})
 	if err != nil {
-		t.Fatalf("ListAnalysisByFilter(limit 2, offset 1) error = %v", err)
+		t.Fatalf("ListPoseAnalysisByFilter(limit 2, offset 1) error = %v", err)
 	}
 	if len(page) != 2 {
-		t.Errorf("ListAnalysisByFilter(limit 2, offset 1) = %d analyses, want 2 of 3", len(page))
+		t.Errorf("ListPoseAnalysisByFilter(limit 2, offset 1) = %d analyses, want 2 of 3", len(page))
 	}
 
-	failed, err := repo.UpdateAnalysis(ctx, model.AnalysisPartial{
+	failed, err := repo.UpdatePoseAnalysis(ctx, model.PoseAnalysisPartial{
 		ID: pending[0].ID, Status: new(model.JobStatusFailed), Error: new(new("Job processing timed out")),
 	})
 	if err != nil {
-		t.Fatalf("UpdateAnalysis(failed) error = %v", err)
+		t.Fatalf("UpdatePoseAnalysis(failed) error = %v", err)
 	}
 	if failed.Status != model.JobStatusFailed || failed.Error == nil || *failed.Error != "Job processing timed out" {
-		t.Errorf("UpdateAnalysis(failed) = status %q, error %v", failed.Status, failed.Error)
+		t.Errorf("UpdatePoseAnalysis(failed) = status %q, error %v", failed.Status, failed.Error)
 	}
 
-	if _, err := repo.UpdateAnalysis(ctx, model.AnalysisPartial{ID: pending[1].ID}); !errors.Is(err, model.ErrNotFound) {
-		t.Errorf("UpdateAnalysis(no field) error = %v, want ErrNotFound", err)
+	if _, err := repo.UpdatePoseAnalysis(ctx, model.PoseAnalysisPartial{ID: pending[1].ID}); !errors.Is(err, model.ErrNotFound) {
+		t.Errorf("UpdatePoseAnalysis(no field) error = %v, want ErrNotFound", err)
 	}
-	if _, err := repo.UpdateAnalysis(ctx, model.AnalysisPartial{ID: uuid.NewV7(), Progress: new(int16(10))}); !errors.Is(err, model.ErrNotFound) {
-		t.Errorf("UpdateAnalysis(unknown) error = %v, want ErrNotFound", err)
+	if _, err := repo.UpdatePoseAnalysis(ctx, model.PoseAnalysisPartial{ID: uuid.NewV7(), Progress: new(int16(10))}); !errors.Is(err, model.ErrNotFound) {
+		t.Errorf("UpdatePoseAnalysis(unknown) error = %v, want ErrNotFound", err)
 	}
 
-	if err := repo.DeleteAnalysis(ctx, pending[1].ID); err != nil {
-		t.Fatalf("DeleteAnalysis() error = %v", err)
+	if err := repo.DeletePoseAnalysis(ctx, pending[1].ID); err != nil {
+		t.Fatalf("DeletePoseAnalysis() error = %v", err)
 	}
-	if _, err := repo.GetAnalysisByFilter(ctx, model.AnalysisFilter{ID: &pending[1].ID}); !errors.Is(err, model.ErrNotFound) {
-		t.Errorf("GetAnalysisByFilter(deleted) error = %v, want ErrNotFound", err)
+	if _, err := repo.GetPoseAnalysisByFilter(ctx, model.PoseAnalysisFilter{ID: &pending[1].ID}); !errors.Is(err, model.ErrNotFound) {
+		t.Errorf("GetPoseAnalysisByFilter(deleted) error = %v, want ErrNotFound", err)
 	}
-	if err := repo.DeleteAnalysis(ctx, uuid.NewV7()); err != nil {
-		t.Errorf("DeleteAnalysis(unknown) error = %v, want nil", err)
+	if err := repo.DeletePoseAnalysis(ctx, uuid.NewV7()); err != nil {
+		t.Errorf("DeletePoseAnalysis(unknown) error = %v, want nil", err)
 	}
 }
 
-func TestAnalysisStaleDetectionOnPostgres(t *testing.T) {
+func TestPoseAnalysisStaleDetectionOnPostgres(t *testing.T) {
 	ctx := context.Background()
 	db := pgtest.Open(t)
 	repo := db.Repo
@@ -108,16 +108,16 @@ func TestAnalysisStaleDetectionOnPostgres(t *testing.T) {
 	recent := createAnalysis(t, db, db.CreateVideo(t, userID, nil))
 	staleRunning := createAnalysis(t, db, db.CreateVideo(t, userID, nil))
 	old := time.Now().Add(-20 * time.Minute)
-	if _, err := repo.UpdateAnalysis(ctx, model.AnalysisPartial{ID: stale.ID, CreatedAt: &old}); err != nil {
+	if _, err := repo.UpdatePoseAnalysis(ctx, model.PoseAnalysisPartial{ID: stale.ID, CreatedAt: &old}); err != nil {
 		t.Fatalf("backdate stale analysis: %v", err)
 	}
-	if _, err := repo.UpdateAnalysis(ctx, model.AnalysisPartial{ID: staleRunning.ID, Status: new(model.JobStatusRunning), CreatedAt: &old}); err != nil {
+	if _, err := repo.UpdatePoseAnalysis(ctx, model.PoseAnalysisPartial{ID: staleRunning.ID, Status: new(model.JobStatusRunning), CreatedAt: &old}); err != nil {
 		t.Fatalf("backdate running analysis: %v", err)
 	}
 
-	analysisS := service.NewAnalysisService(config.StorageConfig{}, repo, repo, nil)
-	if err := analysisS.AnalysisStaleDetection(ctx); err != nil {
-		t.Fatalf("AnalysisStaleDetection() error = %v", err)
+	poseAnalysisS := service.NewPoseAnalysisService(config.StorageConfig{}, repo, repo, nil)
+	if err := poseAnalysisS.PoseAnalysisStaleDetection(ctx); err != nil {
+		t.Fatalf("PoseAnalysisStaleDetection() error = %v", err)
 	}
 
 	want := map[uuid.UUID]model.JobStatus{
@@ -126,16 +126,16 @@ func TestAnalysisStaleDetectionOnPostgres(t *testing.T) {
 		staleRunning.ID: model.JobStatusRunning,
 	}
 	for id, status := range want {
-		got, err := repo.GetAnalysisByFilter(ctx, model.AnalysisFilter{ID: &id})
+		got, err := repo.GetPoseAnalysisByFilter(ctx, model.PoseAnalysisFilter{ID: &id})
 		if err != nil {
-			t.Fatalf("GetAnalysisByFilter(%v) error = %v", id, err)
+			t.Fatalf("GetPoseAnalysisByFilter(%v) error = %v", id, err)
 		}
 		if got.Status != status {
 			t.Errorf("analysis %v status = %q, want %q", id, got.Status, status)
 		}
 	}
 
-	timedOut, err := repo.GetAnalysisByFilter(ctx, model.AnalysisFilter{ID: &stale.ID})
+	timedOut, err := repo.GetPoseAnalysisByFilter(ctx, model.PoseAnalysisFilter{ID: &stale.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
