@@ -8,6 +8,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/core/l10n/locale_provider.dart';
 import 'package:mobile/core/utils/result.dart';
 import 'package:mobile/features/climb_session/data/repositories/climb_session_repository_impl.dart';
 import 'package:mobile/features/climb_session/domain/entities/climb_session.dart';
@@ -124,7 +125,11 @@ class ClimbSessionController extends Notifier<ClimbSessionState> {
         _startTicker();
         return true;
       case Error(:final failure):
-        state = state.copyWith(isLoading: false, errorMessage: failure.message);
+        final l10n = ref.read(appLocalizationsProvider);
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: failure.localizedMessage(l10n),
+        );
         return false;
     }
   }
@@ -156,7 +161,11 @@ class ClimbSessionController extends Notifier<ClimbSessionState> {
         );
         return true;
       case Error(:final failure):
-        state = state.copyWith(isLoading: false, errorMessage: failure.message);
+        final l10n = ref.read(appLocalizationsProvider);
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: failure.localizedMessage(l10n),
+        );
         return false;
     }
   }
@@ -186,7 +195,11 @@ class ClimbSessionController extends Notifier<ClimbSessionState> {
         );
         return true;
       case Error(:final failure):
-        state = state.copyWith(isLoading: false, errorMessage: failure.message);
+        final l10n = ref.read(appLocalizationsProvider);
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: failure.localizedMessage(l10n),
+        );
         return false;
     }
   }

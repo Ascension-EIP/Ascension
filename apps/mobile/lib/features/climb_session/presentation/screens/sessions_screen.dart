@@ -391,7 +391,7 @@ class _ActiveSessionCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                session.name,
+                context.tr(session.name),
                 style: context.theme.typography.body.md.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -474,7 +474,7 @@ class _PreviousSessionCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              session.name,
+              context.tr(session.name),
               style: context.theme.typography.body.md.copyWith(
                 fontWeight: FontWeight.bold,
               ),
@@ -562,7 +562,7 @@ class _PreviousAnalysisCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    analysis.title,
+                    context.tr(analysis.title),
                     style: context.theme.typography.body.sm.copyWith(
                       fontWeight: FontWeight.bold,
                     ),

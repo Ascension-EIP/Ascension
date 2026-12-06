@@ -125,15 +125,11 @@ class ApiClient {
         if (null is T) {
           return Success(null as T);
         }
-        return const Error(
-          ServerFailure('Received empty response from server.'),
-        );
+        return const Error(ServerFailure('errors.emptyResponse'));
       }
       final data = response.data;
       if (data == null && null is! T) {
-        return const Error(
-          ServerFailure('Received empty response from server.'),
-        );
+        return const Error(ServerFailure('errors.emptyResponse'));
       }
       return Success(data as T);
     } on DioException catch (e) {
@@ -153,23 +149,21 @@ class ApiClient {
         return const NetworkFailure();
       case DioExceptionType.badResponse:
         final status = e.response?.statusCode;
+        final extracted = _extractErrorMessage(e.response?.data);
         if (status == 401 || status == 403) {
-          final msg =
-              _extractErrorMessage(e.response?.data) ??
-              'Invalid credentials or unauthorized.';
-          return AuthFailure(msg);
+          return AuthFailure(extracted ?? 'errors.unauthorized');
         }
-        final msg =
-            _extractErrorMessage(e.response?.data) ??
-            'Server returned error status $status.';
-        return ServerFailure(msg);
+        if (extracted != null) {
+          return ServerFailure(extracted);
+        }
+        return ServerFailure('errors.serverStatus', {
+          'status': '${status ?? ''}',
+        });
       case DioExceptionType.cancel:
-        return const UnexpectedFailure('Request was cancelled.');
+        return const UnexpectedFailure('errors.requestCancelled');
       case DioExceptionType.badCertificate:
       case DioExceptionType.unknown:
-        return UnexpectedFailure(
-          e.message ?? 'An unexpected network error occurred.',
-        );
+        return UnexpectedFailure(e.message ?? 'errors.unexpectedNetwork');
     }
   }
 

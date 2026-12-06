@@ -132,6 +132,10 @@ const Map<String, String> frTranslations = {
   'sessions.status.inProgress': 'En cours',
   'sessions.status.completed': 'Terminée',
   'sessions.status.failed': 'Échouée',
+  'sessions.defaultName': 'Session',
+  'sessions.defaultSessionName': 'Session du {date}',
+  'sessions.defaultClimbSessionName': 'Session de grimpe',
+  'sessions.inProgressDetail': 'En cours {progress}%, encore {seconds}s',
 
   // Training
   'training.title': 'Programmes d\'entraînement',
@@ -150,6 +154,7 @@ const Map<String, String> frTranslations = {
   'profile.painOrInjury': 'Notes sur les douleurs & membres manquants',
 
   // Pose Analysis & Video Recording
+  'analysis.defaultClimbTitle': 'Analyse de grimpe',
   'analysis.recordHeaderTitle': 'Analyse de pose',
   'analysis.recordTitle': 'Filmer sa grimpe',
   'analysis.recordSubtitle': 'Enregistrez votre montée pour analyser votre posture, vos mouvements et obtenir un coaching personnalisé par l\'IA.',
@@ -228,18 +233,71 @@ const Map<String, String> frTranslations = {
   'analysis.categoryEndurance': 'Endurance',
   'analysis.categoryMental': 'Mental',
   'analysis.statPoseRate': 'Taux de détection',
+  'analysis.statFramesCaptured': '{count} images capturées',
   'analysis.statDuration': 'Durée de la grimpe',
+  'analysis.statFpsStandard': '{fps} FPS standard',
+  'analysis.statArmPostureTitle': 'Extension & Posture des bras',
   'analysis.statAvgArmExt': 'Extension moyenne des bras',
   'analysis.statBentArmRatio': 'Ratio bras fléchis',
+  'analysis.statLowerIsBetter': 'Moins = Mieux',
+  'analysis.statBentArmDesc': 'Pourcentage du temps où les bras sont restés fléchis au lieu d\'être verrouillés en suspension squelettique.',
   'analysis.statArmLeft': 'Gauche',
   'analysis.statArmRight': 'Droit',
   'analysis.statLimbSpeeds': 'Vitesse moyenne des membres',
+  'analysis.statLimbSpeedsUnitDesc':
+      'Mesurée en longueurs de buste par seconde (buste/s)',
+  'analysis.statSpeedUnit': '{value} buste/s',
   'analysis.statMovementsAndPauses': 'Dynamique de grimpe',
   'analysis.statMovementsCount': 'Mouvements détectés',
   'analysis.statPausesCount': 'Pauses / Temps de repos',
+  'analysis.statDetectedPauses': 'Temps d\'arrêt détectés :',
+  'analysis.statPauseItem': 'Pause #{index} ({duration}s)',
   'analysis.retry': 'Réessayer',
   'analysis.backToPreview': 'Revoir la vidéo',
   'analysis.errorTitle': 'Une erreur est survenue lors de l\'analyse',
+  'analysis.errorCameraOpen': 'Impossible d\'ouvrir la caméra : {error}',
+  'analysis.errorSelectVideo': 'Impossible de sélectionner la vidéo : {error}',
+  'analysis.errorFailed': 'Échec de l\'analyse : {error}',
+  'analysis.errorCancelled': 'Analyse annulée',
+  'analysis.errorMissingResult': 'Le résultat de l\'analyse est manquant',
+  'analysis.errorGenericFailed': 'L\'analyse a échoué',
+  'analysis.errorTimedOut': 'Le délai d\'attente de l\'analyse a expiré',
+  'analysis.errorAdviceFailed': 'La génération des conseils a échoué',
+  'analysis.errorAdviceTimedOut':
+      'Le délai d\'attente pour les conseils a expiré',
+  'analysis.errorAdviceUnavailable': 'Génération des conseils indisponible',
+
+  // Errors
+  'errors.network':
+      'Erreur réseau. Veuillez vérifier votre connexion internet.',
+  'errors.server':
+      'Une erreur serveur est survenue. Veuillez réessayer plus tard.',
+  'errors.auth': 'Échec de l\'authentification. Veuillez vous reconnecter.',
+  'errors.cache': 'Impossible de charger les données locales.',
+  'errors.unexpected': 'Une erreur inattendue est survenue.',
+  'errors.emptyResponse': 'Réponse vide reçue du serveur.',
+  'errors.unauthorized': 'Identifiants invalides ou accès non autorisé.',
+  'errors.serverStatus': 'Le serveur a renvoyé une erreur (statut {status}).',
+  'errors.requestCancelled': 'La requête a été annulée.',
+  'errors.unexpectedNetwork': 'Une erreur réseau inattendue est survenue.',
+  'errors.noActiveSessionForAnalysis':
+      'Aucune session active à laquelle rattacher l\'analyse.',
+  'errors.invalidUploadUrlResponse':
+      'Réponse d\'URL de téléversement invalide.',
+  'errors.s3UploadStatus':
+      'Échec du téléversement vidéo vers S3 (statut {status}).',
+  'errors.s3UploadNetwork': 'Erreur réseau lors du téléversement S3 : {error}',
+  'errors.invalidAnalysisResponse': 'Réponse d\'analyse invalide.',
+  'errors.invalidAnalysisDetailsResponse':
+      'Réponse de détails d\'analyse invalide.',
+  'errors.invalidAdviceTriggerResponse':
+      'Réponse de lancement des conseils invalide.',
+  'errors.invalidAdviceRetryResponse':
+      'Réponse de relance des conseils invalide.',
+  'errors.invalidAdviceResponse': 'Réponse de conseils invalide.',
+  'errors.invalidDownloadUrlResponse':
+      'Réponse d\'URL de téléchargement invalide.',
+
   'bodyZone.head': 'Tête',
   'bodyZone.neck': 'Cou',
   'bodyZone.torso': 'Buste',

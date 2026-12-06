@@ -10,6 +10,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:mobile/core/l10n/app_localizations.dart';
+import 'package:mobile/core/l10n/locale_provider.dart';
 import 'package:mobile/core/utils/result.dart';
 import 'package:mobile/features/analysis/data/models/analysis_model.dart';
 import 'package:mobile/features/analysis/data/repositories/analysis_repository_impl.dart';
@@ -39,6 +41,19 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
 
   AnalysisRepository get _repo => ref.read(analysisRepositoryProvider);
 
+  AppLocalizations get _l10n => ref.read(appLocalizationsProvider);
+
+  String _formatException(Object error) {
+    if (error is FormatException) {
+      return _l10n.tr(error.message);
+    }
+    if (error is TimeoutException && error.message != null) {
+      return _l10n.tr(error.message!);
+    }
+    final raw = error.toString().replaceFirst('Exception: ', '');
+    return _l10n.tr(raw);
+  }
+
   /// Opens the native device camera to film a climbing session.
   Future<void> recordVideo() async {
     try {
@@ -61,7 +76,9 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
       if (_isDisposed) return;
       state = state.copyWith(
         flowStep: PoseAnalysisFlowStep.error,
-        errorMessage: 'Impossible d\'ouvrir la caméra : $e',
+        errorMessage: _l10n.tr('analysis.errorCameraOpen', {
+          'error': _formatException(e),
+        }),
       );
     }
   }
@@ -87,7 +104,9 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
       if (_isDisposed) return;
       state = state.copyWith(
         flowStep: PoseAnalysisFlowStep.error,
-        errorMessage: 'Impossible de sélectionner la vidéo : $e',
+        errorMessage: _l10n.tr('analysis.errorSelectVideo', {
+          'error': _formatException(e),
+        }),
       );
     }
   }
@@ -148,12 +167,12 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
         contentType: contentType,
         size: size,
         climbingSessionId: climbingSessionId,
-        title: title ?? 'Session de grimpe',
+        title: title ?? _l10n.tr('sessions.defaultClimbSessionName'),
         visibility: visibility,
       );
 
       if (uploadUrlResult case Error(:final failure)) {
-        throw Exception(failure.message);
+        throw Exception(failure.localizedMessage(_l10n));
       }
 
       final uploadData = (uploadUrlResult as Success<VideoUploadUrlModel>).data;
@@ -221,7 +240,7 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
       );
 
       if (s3Result case Error(:final failure)) {
-        throw Exception(failure.message);
+        throw Exception(failure.localizedMessage(_l10n));
       }
 
       if (!_isActiveRun(runId)) return;
@@ -235,7 +254,7 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
       // 3. Notify backend upload is complete
       final completeResult = await _repo.notifyUploadDone(videoId);
       if (completeResult case Error(:final failure)) {
-        throw Exception(failure.message);
+        throw Exception(failure.localizedMessage(_l10n));
       }
 
       if (!_isActiveRun(runId)) return;
@@ -252,7 +271,7 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
       );
 
       if (triggerResult case Error(:final failure)) {
-        throw Exception(failure.message);
+        throw Exception(failure.localizedMessage(_l10n));
       }
 
       final analysisData =
@@ -296,7 +315,7 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
         if (activeSession != null) {
           final summary = ClimbAnalysisSummary(
             id: analysisId,
-            title: title ?? 'Analyse de pose 2D',
+            title: title ?? AnalysisType.pose2d.translationKey,
             type: AnalysisType.pose2d,
             status: AnalysisStatus.completed,
             createdAt: DateTime.now(),
@@ -336,7 +355,9 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
       if (!_isActiveRun(runId)) return;
       state = state.copyWith(
         flowStep: PoseAnalysisFlowStep.error,
-        errorMessage: 'Échec de l\'analyse : $e',
+        errorMessage: _l10n.tr('analysis.errorFailed', {
+          'error': _formatException(e),
+        }),
         clearUploadSpeed: true,
         clearEta: true,
       );
@@ -357,10 +378,14 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
     DateTime? baselineTime;
 
     for (int attempt = 0; attempt < maxAttempts; attempt++) {
-      if (!_isActiveRun(runId)) throw Exception('Analysis cancelled');
+      if (!_isActiveRun(runId)) {
+        throw Exception(_l10n.tr('analysis.errorCancelled'));
+      }
 
       await Future.delayed(const Duration(milliseconds: 1500));
-      if (!_isActiveRun(runId)) throw Exception('Analysis cancelled');
+      if (!_isActiveRun(runId)) {
+        throw Exception(_l10n.tr('analysis.errorCancelled'));
+      }
 
       final checkResult = await _repo.getAnalysis(analysisId);
       if (checkResult is Success<AnalysisResponseModel>) {
@@ -432,22 +457,26 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
               clearEta: true,
             );
             await Future.delayed(const Duration(milliseconds: 350));
-            if (!_isActiveRun(runId)) throw Exception('Analysis cancelled');
+            if (!_isActiveRun(runId)) {
+              throw Exception(_l10n.tr('analysis.errorCancelled'));
+            }
           }
 
           if (resp.result == null) {
-            throw Exception('Le résultat de l\'analyse est manquant');
+            throw Exception(_l10n.tr('analysis.errorMissingResult'));
           }
           return resp.result!;
         }
 
         if (resp.isFailed) {
-          throw Exception(resp.error ?? 'L\'analyse a échoué');
+          throw Exception(
+            resp.error ?? _l10n.tr('analysis.errorGenericFailed'),
+          );
         }
       }
     }
 
-    throw TimeoutException('Le délai d\'attente de l\'analyse a expiré');
+    throw TimeoutException(_l10n.tr('analysis.errorTimedOut'));
   }
 
   /// Triggers AI coaching advice generation (POST /v1/advices/:videoId) and polls
@@ -475,7 +504,7 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
           return triggered.advice;
         }
         if (triggered.isFailed) {
-          final err = triggered.error ?? 'Advice generation failed';
+          final err = triggered.error ?? _l10n.tr('analysis.errorAdviceFailed');
           debugPrint('Trigger advice failed: $err');
           state = state.copyWith(adviceError: err);
           return null;
@@ -493,7 +522,7 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
           state = state.copyWith(adviceProgress: 100);
           return existingResult.data.advice;
         }
-        state = state.copyWith(adviceError: failure.message);
+        state = state.copyWith(adviceError: failure.localizedMessage(_l10n));
         return null;
       }
 
@@ -505,7 +534,7 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
     } catch (e) {
       debugPrint('Advice generation unavailable: $e');
       if (_isActiveRun(runId)) {
-        state = state.copyWith(adviceError: e.toString());
+        state = state.copyWith(adviceError: _formatException(e));
       }
       return null;
     }
@@ -536,7 +565,7 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
         }
 
         if (resp.isFailed) {
-          final err = resp.error ?? 'Advice generation failed';
+          final err = resp.error ?? _l10n.tr('analysis.errorAdviceFailed');
           debugPrint('Advice generation failed: $err');
           return (advice: null, error: err);
         }
@@ -551,7 +580,7 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
       }
     }
 
-    return (advice: null, error: 'Advice generation timed out');
+    return (advice: null, error: _l10n.tr('analysis.errorAdviceTimedOut'));
   }
 
   /// Retries or fetches AI coaching advice from the results screen when
@@ -582,7 +611,7 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
           final retryRes = await _repo.retryAdvice(videoId);
           if (!_isActiveRun(runId)) return;
           if (retryRes is Error<AdviceResponseModel>) {
-            error = retryRes.failure.message;
+            error = retryRes.failure.localizedMessage(_l10n);
           } else {
             final poll = await _pollAdviceStatus(
               videoId,
@@ -603,7 +632,7 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
           error = poll.error;
         }
       } else if (currentStatus case Error(:final failure)) {
-        error = failure.message;
+        error = failure.localizedMessage(_l10n);
       }
 
       if (!_isActiveRun(runId)) return;
@@ -626,14 +655,14 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
       } else {
         state = state.copyWith(
           isRetryingAdvice: false,
-          adviceError: error ?? 'Advice generation unavailable',
+          adviceError: error ?? _l10n.tr('analysis.errorAdviceUnavailable'),
         );
       }
     } catch (e) {
       if (!_isActiveRun(runId)) return;
       state = state.copyWith(
         isRetryingAdvice: false,
-        adviceError: e.toString(),
+        adviceError: _formatException(e),
       );
     }
   }

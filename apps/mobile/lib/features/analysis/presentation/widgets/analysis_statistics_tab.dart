@@ -41,7 +41,9 @@ class AnalysisStatisticsTab extends StatelessWidget {
                   value: detectionRate != null
                       ? '${(detectionRate * 100).toStringAsFixed(1)}%'
                       : '—',
-                  subtitle: '${analysisResult.frames.length} images capturées',
+                  subtitle: context.tr('analysis.statFramesCaptured', {
+                    'count': '${analysisResult.frames.length}',
+                  }),
                   accentColor: const Color(0xFF00E5FF),
                 ),
               ),
@@ -54,8 +56,9 @@ class AnalysisStatisticsTab extends StatelessWidget {
                   value: durationMs != null
                       ? '${(durationMs / 1000.0).toStringAsFixed(1)}s'
                       : '—',
-                  subtitle:
-                      '${analysisResult.fps.toStringAsFixed(0)} FPS standard',
+                  subtitle: context.tr('analysis.statFpsStandard', {
+                    'fps': analysisResult.fps.toStringAsFixed(0),
+                  }),
                   accentColor: const Color(0xFFFFD600),
                 ),
               ),
@@ -81,7 +84,7 @@ class AnalysisStatisticsTab extends StatelessWidget {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              'Extension & Posture des bras',
+                              context.tr('analysis.statArmPostureTitle'),
                               style: context.theme.typography.body.md.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
@@ -123,13 +126,15 @@ class AnalysisStatisticsTab extends StatelessWidget {
                               const Spacer(),
                               FBadge(
                                 variant: FBadgeVariant.secondary,
-                                child: const Text('Moins = Mieux'),
+                                child: Text(
+                                  context.tr('analysis.statLowerIsBetter'),
+                                ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Pourcentage du temps où les bras sont restés fléchis au lieu d\'être verrouillés en suspension squelettique.',
+                            context.tr('analysis.statBentArmDesc'),
                             style: context.theme.typography.body.xs.copyWith(
                               color: context.theme.colors.mutedForeground,
                               height: 1.4,
@@ -179,7 +184,7 @@ class AnalysisStatisticsTab extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Mesurée en longueurs de buste par seconde (torso/s)',
+                          context.tr('analysis.statLimbSpeedsUnitDesc'),
                           style: context.theme.typography.body.xs.copyWith(
                             color: context.theme.colors.mutedForeground,
                           ),
@@ -189,13 +194,15 @@ class AnalysisStatisticsTab extends StatelessWidget {
                           Row(
                             children: [
                               Text(
-                                _translateLimbName(entry.key),
+                                _translateLimbName(context, entry.key),
                                 style: context.theme.typography.body.sm
                                     .copyWith(fontWeight: FontWeight.w500),
                               ),
                               const Spacer(),
                               Text(
-                                '${entry.value.toStringAsFixed(2)} buste/s',
+                                context.tr('analysis.statSpeedUnit', {
+                                  'value': entry.value.toStringAsFixed(2),
+                                }),
                                 style: context.theme.typography.body.sm
                                     .copyWith(fontWeight: FontWeight.bold),
                               ),
@@ -320,7 +327,7 @@ class AnalysisStatisticsTab extends StatelessWidget {
                   if (analysisResult.pauses.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     Text(
-                      'Temps d\'arrêt détectés :',
+                      context.tr('analysis.statDetectedPauses'),
                       style: context.theme.typography.body.xs.copyWith(
                         fontWeight: FontWeight.bold,
                         color: context.theme.colors.mutedForeground,
@@ -342,7 +349,13 @@ class AnalysisStatisticsTab extends StatelessWidget {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              'Pause #${i + 1} (${(analysisResult.pauses[i].durationMs / 1000.0).toStringAsFixed(1)}s)',
+                              context.tr('analysis.statPauseItem', {
+                                'index': '${i + 1}',
+                                'duration':
+                                    (analysisResult.pauses[i].durationMs /
+                                            1000.0)
+                                        .toStringAsFixed(1),
+                              }),
                               style: context.theme.typography.body.xs.copyWith(
                                 fontWeight: FontWeight.w500,
                               ),
@@ -523,22 +536,23 @@ class AnalysisStatisticsTab extends StatelessWidget {
     );
   }
 
-  String _translateLimbName(String limb) {
+  String _translateLimbName(BuildContext context, String limb) {
     switch (limb.toLowerCase()) {
       case 'left_wrist':
       case 'left_hand':
-        return 'Main gauche';
+        return context.tr('bodyZone.left_hand');
       case 'right_wrist':
       case 'right_hand':
-        return 'Main droite';
+        return context.tr('bodyZone.right_hand');
       case 'left_ankle':
       case 'left_foot':
-        return 'Pied gauche';
+        return context.tr('bodyZone.left_foot');
       case 'right_ankle':
       case 'right_foot':
-        return 'Pied droit';
+        return context.tr('bodyZone.right_foot');
       default:
-        return limb.replaceAll('_', ' ');
+        return context.trOrNull('bodyZone.${limb.toLowerCase()}') ??
+            limb.replaceAll('_', ' ');
     }
   }
 }

@@ -240,7 +240,7 @@ class ActiveSessionScreen extends ConsumerWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              session.name,
+                              context.tr(session.name),
                               style: context.theme.typography.body.md.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
@@ -368,7 +368,7 @@ class _ActiveSessionAnalysisCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              analysis.title,
+              context.tr(analysis.title),
               style: context.theme.typography.body.md.copyWith(
                 fontWeight: FontWeight.bold,
               ),
@@ -376,7 +376,10 @@ class _ActiveSessionAnalysisCard extends StatelessWidget {
             if (analysis.isInProgress) ...[
               const SizedBox(height: 10),
               Text(
-                'En cours ${analysis.progressPercentage ?? 0}%, encore ${analysis.remainingSeconds ?? 0}s',
+                context.tr('sessions.inProgressDetail', {
+                  'progress': '${analysis.progressPercentage ?? 0}',
+                  'seconds': '${analysis.remainingSeconds ?? 0}',
+                }),
                 style: context.theme.typography.body.xs.copyWith(
                   color: context.theme.colors.mutedForeground,
                 ),

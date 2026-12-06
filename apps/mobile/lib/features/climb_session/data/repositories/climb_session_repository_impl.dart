@@ -166,7 +166,7 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
       return Success(
         ClimbSession(
           id: sessionId,
-          name: 'Session',
+          name: 'sessions.defaultName',
           startedAt: DateTime.now(),
           endedAt: endedAt ?? DateTime.now(),
           visibility: ClimbSessionVisibility.private,
@@ -190,6 +190,7 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
         return Success(data.toEntity());
       case Error(:final failure):
         final isNotFound =
+            failure.params['status'] == '404' ||
             failure.message.contains('404') ||
             failure.message.toLowerCase().contains('not found');
         if (isNotFound) {
@@ -197,7 +198,7 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
           return Success(
             ClimbSession(
               id: sessionId,
-              name: 'Session',
+              name: 'sessions.defaultName',
               startedAt: DateTime.now(),
               endedAt: endedAt ?? DateTime.now(),
               visibility: ClimbSessionVisibility.private,
@@ -234,9 +235,7 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
     final activeResult = await getActiveSession();
     if (activeResult is! Success<ClimbSession?> || activeResult.data == null) {
       return const Error(
-        UnexpectedFailure(
-          'Aucune session active à laquelle rattacher l\'analyse.',
-        ),
+        UnexpectedFailure('errors.noActiveSessionForAnalysis'),
       );
     }
 
@@ -290,7 +289,8 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
 
     final isNotFound =
         result is Error &&
-        (result.failure.message.contains('404') ||
+        (result.failure.params['status'] == '404' ||
+            result.failure.message.contains('404') ||
             result.failure.message.toLowerCase().contains('not found'));
 
     if (result is Success || isNotFound) {
