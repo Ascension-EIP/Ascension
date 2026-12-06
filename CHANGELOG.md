@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.5] - 2026-12-06
+
+### 🏗️ Build System
+
+- *(ci)* Downgrade python version in dockerfile and dependabot
+- *(deps)* Bump alpine
+- *(deps)* Bump alpine from 3.24 to 3.25 in /apps/server in the docker-dependencies group across 1 directory
+- *(deps)* Bump the go-dependencies group
+- *(deps)* Bump the go-dependencies group in /apps/server with 5 updates
+
+### 📚 Documentation
+
+- *(guides)* Update github actions and hooks documentation for version 1.5
+
+### 🔀 Merges
+
+- "dev" into "dev"
+- `dev` into `staging`
+- `staging` into `main`
+
 ## [0.3.4] - 2026-12-06
 
 ### ➕ Additions
@@ -88,6 +108,7 @@ All notable changes to this project will be documented in this file.
 - Sync pages
 - Sync pages
 - Sync pages
+- *(release)* Update changelog for v0.3.4
 
 ## [0.3.3] - 2026-11-27
 
