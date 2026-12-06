@@ -5,9 +5,8 @@
 // @author Nicolas TORO <nicolas.toro@epitech.eu>
 // @copyright (c) 2026 Ascension
 // @status done
-import 'dart:io';
-
 import 'package:equatable/equatable.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile/features/analysis/domain/entities/pose_landmarks.dart';
 
 enum PoseAnalysisFlowStep {
@@ -61,11 +60,13 @@ class PoseAnalysisState extends Equatable {
     this.videoId,
     this.analysisId,
     this.errorMessage,
+    this.adviceError,
+    this.isRetryingAdvice = false,
   });
 
   final PoseAnalysisFlowStep flowStep;
   final AnalysisProcessingStage processingStage;
-  final File? selectedVideoFile;
+  final XFile? selectedVideoFile;
   final Duration? videoDuration;
   final int? videoSizeBytes;
   final double uploadProgress;
@@ -78,6 +79,8 @@ class PoseAnalysisState extends Equatable {
   final String? videoId;
   final String? analysisId;
   final String? errorMessage;
+  final String? adviceError;
+  final bool isRetryingAdvice;
 
   bool get isSelection => flowStep == PoseAnalysisFlowStep.selection;
   bool get isPreview => flowStep == PoseAnalysisFlowStep.preview;
@@ -88,7 +91,7 @@ class PoseAnalysisState extends Equatable {
   PoseAnalysisState copyWith({
     PoseAnalysisFlowStep? flowStep,
     AnalysisProcessingStage? processingStage,
-    File? selectedVideoFile,
+    XFile? selectedVideoFile,
     Duration? videoDuration,
     int? videoSizeBytes,
     double? uploadProgress,
@@ -101,7 +104,10 @@ class PoseAnalysisState extends Equatable {
     String? videoId,
     String? analysisId,
     String? errorMessage,
+    String? adviceError,
+    bool? isRetryingAdvice,
     bool clearError = false,
+    bool clearAdviceError = false,
     bool clearUploadSpeed = false,
     bool clearEta = false,
   }) {
@@ -126,6 +132,8 @@ class PoseAnalysisState extends Equatable {
       videoId: videoId ?? this.videoId,
       analysisId: analysisId ?? this.analysisId,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      adviceError: clearAdviceError ? null : (adviceError ?? this.adviceError),
+      isRetryingAdvice: isRetryingAdvice ?? this.isRetryingAdvice,
     );
   }
 
@@ -146,5 +154,7 @@ class PoseAnalysisState extends Equatable {
     videoId,
     analysisId,
     errorMessage,
+    adviceError,
+    isRetryingAdvice,
   ];
 }

@@ -38,6 +38,7 @@ func New(
 	app.Use(middleware.RequestID())
 	app.Use(middleware.Logger())
 	app.Use(middleware.Recovery())
+	app.Use(middleware.CORS(cfg.HTTP.CORSOrigins))
 
 	app.GET("/healthz", Healthz)
 	app.HEAD("/healthz", Healthz)

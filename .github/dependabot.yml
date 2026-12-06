@@ -45,7 +45,7 @@ updates:
         patterns:
           - "*"
 
-  - package-ecosystem: "pip"
+  - package-ecosystem: "uv"
     directory: "/apps/ai"
     schedule:
       interval: "monthly"
