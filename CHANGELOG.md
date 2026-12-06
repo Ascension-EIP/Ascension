@@ -2,6 +2,93 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.4] - 2026-12-06
+
+### ➕ Additions
+
+- *(docs)* Add epitech logo image
+- *(docs)* Add ascension billing documents for november and december
+
+### ➖ Removals
+
+- *(old_mobile)* Delete legacy mobile application directory and workspace reference
+- *(docs)* Remove pitch deck presentation files and references
+
+### 🏗️ Build System
+
+- *(deps)* Bump the docker-compose-dependencies group with 3 updates
+- *(deps)* Bump the docker-compose-dependencies group with 3 updates
+- *(deps)* Bump python
+- *(deps)* Bump python from 3.11-slim to 3.15-slim in /apps/ai in the docker-dependencies group across 1 directory
+- *(deps)* Bump the go-dependencies group
+- *(deps)* Bump the go-dependencies group in /apps/server with 4 updates
+- *(ci)* Migrate pip ecosystem to uv in dependabot config
+
+### 🐛 Bug Fixes
+
+- *(ci)* Update git commit standards guide path and prompt instructions
+- *(core)* Apply parameter interpolation to fallback localization keys
+
+### 👷 Continuous Integration
+
+- *(workflows)* Enable toolchain caching in ci pipeline
+- *(github)* Improve issue validation scripts and token handling
+
+### 💼 Other
+
+- Merge branch 'dev' of github.com:Ascension-EIP/Ascension into dev
+
+### 📚 Documentation
+
+- Update pathfinding documentation to reflect version 0.4 and enhance algorithm explanation
+- Update "Untitled"
+- Update "Point d'avancement suivi n°5 - Ascension"
+- Update "Point d'avancement suivi n°5 - Ascension"
+- *(architecture)* Add architecture decision records for mandatory-2 objectives
+- *(admin)* Add administrative memo for the 23rd november 2026
+- Update "adr"
+- *(core)* Update architectural decision records for mandatory-2 delivery
+- *(admin)* Add axis and indicators document for EIP objectives delivery
+- Update "axis-and-indicators"
+- *(developer)* Update github issue standards guide with project fields and lifecycle rules
+- Update "architecture-and-data-diagrams"
+- Update "SLIDE FEATURES STATES"
+- Trash "SLIDE FEATURES STATES"
+
+### 🔀 Merges
+
+- "dev" into "dev"
+- "dev" into "dev"
+- "dev" into "dev"
+- `dev` into `staging`
+- `staging` into `main`
+
+### 🚀 Features
+
+- Update version numbers and enhance rendering functionality to output one picture per step
+- *(docs)* Update diagrams and descriptions for Ascension project
+- *(analysis)* Add improve interface for pose analysis result
+- *(core)* Add prefix-based localization resolution and caching
+- *(server)* Add CORS middleware and configuration
+- *(analysis)* Handle ai coaching advice failures and add retry capability
+
+### 🚜 Refactoring
+
+- *(utils)* Update stand-up date range calculation to weekly intervals
+- *(analysis)* Replace dart:io File with image_picker XFile for web
+- *(analysis)* Simplify body zone localization and remove prefix lookup
+
+### 🧹 Maintenance
+
+- Sync pages
+- Sync pages
+- Sync pages
+- Sync pages
+- Sync pages
+- Sync pages
+- Sync pages
+- Sync pages
+
 ## [0.3.3] - 2026-11-27
 
 ### 🐛 Bug Fixes
@@ -16,6 +103,10 @@ All notable changes to this project will be documented in this file.
 ### 🧪 Testing
 
 - Ensure find_beta is deterministic
+
+### 🧹 Maintenance
+
+- *(release)* Update changelog for v0.3.3
 
 ## [0.3.2] - 2026-11-26
 
