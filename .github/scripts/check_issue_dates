@@ -65,22 +65,24 @@ def query_graphql(token: str, query: str, variables: dict) -> tuple[int, dict]:
     return send_api_request(url, method="POST", data={"query": query, "variables": variables}, token=token)
 
 
-def reopen_issue(token: str, repo: str, issue_number: int):
+def reopen_issue(token: str, repo: str, issue_number: int) -> bool:
     url = f"https://api.github.com/repos/{repo}/issues/{issue_number}"
     status, res = send_api_request(url, method="PATCH", data={"state": "open"}, token=token)
     if status in (200, 201):
         log_notice(f"Issue #{issue_number} successfully reopened.")
-    else:
-        log_error(f"Failed to reopen issue #{issue_number} (HTTP {status}): {res}")
+        return True
+    log_error(f"Failed to reopen issue #{issue_number} (HTTP {status}): {res}")
+    return False
 
 
-def post_comment(token: str, repo: str, issue_number: int, comment: str):
+def post_comment(token: str, repo: str, issue_number: int, comment: str) -> bool:
     url = f"https://api.github.com/repos/{repo}/issues/{issue_number}/comments"
     status, res = send_api_request(url, method="POST", data={"body": comment}, token=token)
     if status in (200, 201):
         log_notice(f"Comment successfully posted on issue #{issue_number}.")
-    else:
-        log_error(f"Failed to post comment on issue #{issue_number} (HTTP {status}): {res}")
+        return True
+    log_error(f"Failed to post comment on issue #{issue_number} (HTTP {status}): {res}")
+    return False
 
 
 def normalize_text(text: str) -> str:
@@ -164,8 +166,9 @@ def evaluate_project_dates(project_items: list) -> dict:
 
 
 def main():
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if not token:
+    issue_token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    project_token = os.environ.get("PROJECT_TOKEN") or issue_token
+    if not issue_token:
         log_error("Missing GITHUB_TOKEN or GH_TOKEN environment variable.")
         sys.exit(1)
 
@@ -255,7 +258,7 @@ def main():
     }
     """
 
-    status, gql_response = query_graphql(token, graphql_query, {
+    status, gql_response = query_graphql(project_token, graphql_query, {
         "owner": owner,
         "repo": repo,
         "issue_number": issue_number,
@@ -267,11 +270,9 @@ def main():
         # Check if error is due to scope
         if any("read:project" in m or "INSUFFICIENT_SCOPES" in m for m in error_messages):
             log_warning(
-                "GITHUB_TOKEN lacks 'read:project' scope to query GitHub Projects v2. "
-                "Ensure APP_ID/APP_PRIVATE_KEY or a token with 'read:project' is configured."
+                "PROJECT_TOKEN lacks 'read:project' scope to query GitHub Projects v2. "
+                "Ensure APP_ID/APP_PRIVATE_KEY (with Organization Projects: Read) or a PROJECT_TOKEN secret is configured."
             )
-            # In case of missing scopes on runner token, we cannot determine project dates.
-            # Do not block workflow with crash, but warn visibly.
             sys.exit(0)
         else:
             log_error(f"GraphQL request failed (HTTP {status}): {gql_response}")
@@ -283,6 +284,22 @@ def main():
         sys.exit(1)
 
     project_items = issue_data.get("projectItems", {}).get("nodes", [])
+    log_notice(f"Found {len(project_items)} GitHub Project item(s) for issue #{issue_number}.")
+    if not project_items:
+        log_warning(
+            "No projectItems returned by GraphQL. If this issue IS linked to an Organization GitHub Project, "
+            "make sure the GitHub App (APP_ID) has Organization 'Projects: Read' permission or configure a PROJECT_TOKEN secret."
+        )
+    else:
+        for item in project_items:
+            proj_title = item.get("project", {}).get("title") or "Unknown"
+            fields_summary = [
+                f"{n.get('field', {}).get('name', '?')}={n.get('date') or n.get('startDate') or n.get('text') or n.get('name')}"
+                for n in item.get("fieldValues", {}).get("nodes", [])
+                if n.get("field", {}).get("name")
+            ]
+            log_notice(f"Project '{proj_title}' fields: {', '.join(fields_summary) or '(none)'}")
+
     eval_result = evaluate_project_dates(project_items)
 
     # Success: both dates are present in project
@@ -294,7 +311,10 @@ def main():
         sys.exit(0)
 
     # Failure: Not in project or missing date(s)
-    log_warning(f"Issue #{issue_number} closed without complete GitHub Project dates.")
+    log_warning(
+        f"Issue #{issue_number} closed without complete GitHub Project dates "
+        f"(in_project={eval_result['in_project']}, start={eval_result['start_date']}, end={eval_result['end_date']})."
+    )
 
     if not eval_result["in_project"]:
         details = (
@@ -319,9 +339,9 @@ def main():
         "(paramètres du GitHub Project) avant de pouvoir clore cette issue."
     )
 
-    reopen_issue(token, repo_full, issue_number)
-    post_comment(token, repo_full, issue_number, comment)
-    sys.exit(1)
+    reopened = reopen_issue(issue_token, repo_full, issue_number)
+    commented = post_comment(issue_token, repo_full, issue_number, comment)
+    sys.exit(0 if (reopened and commented) else 1)
 
 
 if __name__ == "__main__":

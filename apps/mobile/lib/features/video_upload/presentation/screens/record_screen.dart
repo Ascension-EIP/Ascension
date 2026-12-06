@@ -137,6 +137,11 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
         return AnalysisResultsView(
           videoFile: state.selectedVideoFile,
           analysisResult: state.analysisResult!,
+          adviceError: state.adviceError,
+          isRetryingAdvice: state.isRetryingAdvice,
+          onRetryAdvice: () {
+            ref.read(poseAnalysisControllerProvider.notifier).retryAdvice();
+          },
         );
 
       case PoseAnalysisFlowStep.error:

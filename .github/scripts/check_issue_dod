@@ -82,22 +82,24 @@ def extract_dod_section(body: str) -> tuple[bool, str]:
     return True, section_body
 
 
-def reopen_issue(token: str, repo: str, issue_number: int):
+def reopen_issue(token: str, repo: str, issue_number: int) -> bool:
     url = f"https://api.github.com/repos/{repo}/issues/{issue_number}"
     status, res = send_api_request(url, method="PATCH", data={"state": "open"}, token=token)
     if status in (200, 201):
         log_notice(f"Issue #{issue_number} successfully reopened.")
-    else:
-        log_error(f"Failed to reopen issue #{issue_number} (HTTP {status}): {res}")
+        return True
+    log_error(f"Failed to reopen issue #{issue_number} (HTTP {status}): {res}")
+    return False
 
 
-def post_comment(token: str, repo: str, issue_number: int, comment: str):
+def post_comment(token: str, repo: str, issue_number: int, comment: str) -> bool:
     url = f"https://api.github.com/repos/{repo}/issues/{issue_number}/comments"
     status, res = send_api_request(url, method="POST", data={"body": comment}, token=token)
     if status in (200, 201):
         log_notice(f"Comment successfully posted on issue #{issue_number}.")
-    else:
-        log_error(f"Failed to post comment on issue #{issue_number} (HTTP {status}): {res}")
+        return True
+    log_error(f"Failed to post comment on issue #{issue_number} (HTTP {status}): {res}")
+    return False
 
 
 def main():
@@ -162,9 +164,9 @@ def main():
             f"### 📋 Tâches restantes non complétées ({len(unchecked_items)}/{total}) :\n"
             f"{bullet_list}"
         )
-        reopen_issue(token, repo, issue_number)
-        post_comment(token, repo, issue_number, comment)
-        sys.exit(1)
+        reopened = reopen_issue(token, repo, issue_number)
+        commented = post_comment(token, repo, issue_number, comment)
+        sys.exit(0 if (reopened and commented) else 1)
 
     # Case 3: All items are checked
     log_notice(f"All {total} Definition of Done criteria are validated on issue #{issue_number}.")

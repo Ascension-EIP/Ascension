@@ -37,7 +37,6 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v7
         with:
-          token: ${{ steps.generate_token.outputs.token || secrets.GITHUB_TOKEN }}
           fetch-depth: 1
 
       - name: Setup Python
@@ -48,7 +47,7 @@ jobs:
       - name: Verify Definition of Done
         run: .github/scripts/check_issue_dod
         env:
-          GITHUB_TOKEN: ${{ steps.generate_token.outputs.token || secrets.PROJECT_TOKEN || secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.generate_token.outputs.token || secrets.GITHUB_TOKEN }}
           GITHUB_ACTIONS: true
   #############################################################################
 
@@ -68,11 +67,11 @@ jobs:
         with:
           client-id: ${{ secrets.APP_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
 
       - name: Checkout repo
         uses: actions/checkout@v7
         with:
-          token: ${{ steps.generate_token.outputs.token || secrets.GITHUB_TOKEN }}
           fetch-depth: 1
 
       - name: Setup Python
@@ -83,7 +82,8 @@ jobs:
       - name: Verify GitHub Project Dates
         run: .github/scripts/check_issue_dates
         env:
-          GITHUB_TOKEN: ${{ steps.generate_token.outputs.token || secrets.PROJECT_TOKEN || secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.generate_token.outputs.token || secrets.GITHUB_TOKEN }}
+          PROJECT_TOKEN: ${{ steps.generate_token.outputs.token || secrets.GITHUB_TOKEN }}
           GITHUB_ACTIONS: true
   #############################################################################
 

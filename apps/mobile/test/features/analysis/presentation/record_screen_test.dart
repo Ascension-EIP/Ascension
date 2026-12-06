@@ -5,12 +5,11 @@
 // @author Nicolas TORO <nicolas.toro@epitech.eu>
 // @copyright (c) 2026 Ascension
 // @status done
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile/app/app_theme.dart';
 import 'package:mobile/core/l10n/app_localizations.dart';
 import 'package:mobile/core/storage/local_storage_service.dart';
@@ -31,7 +30,7 @@ class FakeErrorPoseAnalysisController extends PoseAnalysisController {
     return initialState ??
         PoseAnalysisState(
           flowStep: PoseAnalysisFlowStep.error,
-          selectedVideoFile: File('/dummy/path/climb.mp4'),
+          selectedVideoFile: XFile('/dummy/path/climb.mp4'),
           errorMessage: 'Erreur réseau simulée',
         );
   }

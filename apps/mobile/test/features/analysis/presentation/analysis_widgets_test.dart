@@ -152,29 +152,44 @@ void main() {
 
   group('AnalysisAdviceTab Widget Tests', () {
     testWidgets(
-      'renders friendly pending placeholder when advice is null or empty',
+      'renders unavailable state and retry button when advice is null or empty',
       (tester) async {
+        var retried = false;
         await tester.pumpWidget(
-          _buildTestableWidget(child: const AnalysisAdviceTab(advice: null)),
+          _buildTestableWidget(
+            child: AnalysisAdviceTab(
+              advice: null,
+              onRetry: () => retried = true,
+            ),
+          ),
         );
         await tester.pumpAndSettle();
 
-        expect(
-          find.text('Génération des conseils par l\'IA en cours'),
-          findsOneWidget,
-        );
+        expect(find.text('Conseils IA indisponibles'), findsOneWidget);
         expect(
           find.text(
-            'Notre modèle analyse actuellement les séquences de vos mouvements. Les conseils personnalisés seront disponibles très prochainement !',
+            'Les conseils de coaching n\'ont pas pu être générés pour cette grimpe (le service d\'IA est peut-être temporairement indisponible ou a mis trop de temps à répondre).',
           ),
           findsOneWidget,
         );
+        final retryButton = find.text('Réessayer la génération');
+        expect(retryButton, findsOneWidget);
+        await tester.tap(retryButton);
+        await tester.pumpAndSettle();
+        expect(retried, isTrue);
       },
     );
 
     testWidgets(
-      'renders advice items, categories, and summary when populated',
+      'renders advice items, categories, explicit priorities, timecodes, and deduplicated body zones',
       (tester) async {
+        Duration? tappedTimecode;
+        const analysisResult = PoseAnalysisResult(
+          fps: 30.0,
+          width: 1080,
+          height: 1920,
+          frames: [],
+        );
         const advice = AnalysisAdvice(
           id: 'adv-123',
           summary:
@@ -185,28 +200,34 @@ void main() {
               title: 'Verrouillage squelettique des bras',
               description: 'Gardez les bras tendus pour économiser l\'énergie.',
               category: 'technique',
-              priority: 1,
-              bodyZones: ['left_elbow', 'right_elbow'],
-              frameStart: 10,
-              frameEnd: 45,
+              priority: 5,
+              bodyZones: ['left_elbow', 'right_elbow', 'left_shoulder'],
+              frameStart: 900,
+              frameEnd: 1350,
             ),
             AdviceItem(
               title: 'Renforcement avant-bras',
               description: 'Augmentez la force de préhension.',
-              category: 'force',
-              priority: 2,
-              bodyZones: ['left_wrist'],
+              category: 'strength',
+              priority: 1,
+              bodyZones: ['left_wrist', 'left_forearm'],
             ),
           ],
         );
 
         await tester.pumpWidget(
-          _buildTestableWidget(child: const AnalysisAdviceTab(advice: advice)),
+          _buildTestableWidget(
+            child: AnalysisAdviceTab(
+              advice: advice,
+              analysisResult: analysisResult,
+              onTimecodeTap: (d) => tappedTimecode = d,
+            ),
+          ),
         );
         await tester.pumpAndSettle();
 
         expect(find.text('Résumé du coach'), findsOneWidget);
-        expect(find.text('Modèle : gemini-1.5-pro'), findsOneWidget);
+        expect(find.text('Modèle : gemini-1.5-pro'), findsNothing);
         expect(find.text('2 conseils'), findsOneWidget);
         expect(
           find.text(
@@ -216,11 +237,90 @@ void main() {
         );
         expect(find.text('Verrouillage squelettique des bras'), findsOneWidget);
         expect(find.text('Technique'), findsOneWidget);
-        expect(find.text('Priorité 1'), findsOneWidget);
+        expect(find.text('Priorité très élevée'), findsOneWidget);
+        expect(find.text('Priorité très faible'), findsOneWidget);
         expect(find.text('Coude gauche'), findsOneWidget);
         expect(find.text('Coude droit'), findsOneWidget);
+        expect(find.text('Épaule gauche'), findsOneWidget);
+        expect(find.text('Avant-bras gauche'), findsOneWidget);
         expect(find.text('Renforcement avant-bras'), findsOneWidget);
         expect(find.text('Force'), findsOneWidget);
+
+        // Timecode chip replaces "Frames ..." and triggers callback on tap
+        final timecodeFinder = find.text('0:30 - 0:45');
+        expect(timecodeFinder, findsOneWidget);
+        await tester.tap(timecodeFinder);
+        await tester.pump();
+        expect(tappedTimecode, const Duration(seconds: 30));
+      },
+    );
+
+    testWidgets(
+      'sorts advice items chronologically by default and supports priority/category sorting',
+      (tester) async {
+        const analysisResult = PoseAnalysisResult(
+          fps: 30.0,
+          width: 1080,
+          height: 1920,
+          frames: [],
+        );
+        const advice = AnalysisAdvice(
+          id: 'adv-sort',
+          summary: 'Résumé',
+          model: 'gemini',
+          items: [
+            AdviceItem(
+              title: 'Conseil tardif prioritaire',
+              description: 'Desc 1',
+              category: 'technique',
+              priority: 5,
+              frameStart: 600,
+              frameEnd: 900,
+            ),
+            AdviceItem(
+              title: 'Conseil précoce faible',
+              description: 'Desc 2',
+              category: 'endurance',
+              priority: 1,
+              frameStart: 90,
+              frameEnd: 180,
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          _buildTestableWidget(
+            child: const AnalysisAdviceTab(
+              advice: advice,
+              analysisResult: analysisResult,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Default: chronological (frame 90 before frame 600)
+        final earlyY = tester
+            .getTopLeft(find.text('Conseil précoce faible'))
+            .dy;
+        final lateY = tester
+            .getTopLeft(find.text('Conseil tardif prioritaire'))
+            .dy;
+        expect(earlyY, lessThan(lateY));
+
+        // Open sort menu and select Priority
+        await tester.tap(find.text('Chronologique'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Priorité').last);
+        await tester.pumpAndSettle();
+
+        // Priority: 5 before 1
+        final highPrioY = tester
+            .getTopLeft(find.text('Conseil tardif prioritaire'))
+            .dy;
+        final lowPrioY = tester
+            .getTopLeft(find.text('Conseil précoce faible'))
+            .dy;
+        expect(highPrioY, lessThan(lowPrioY));
       },
     );
   });

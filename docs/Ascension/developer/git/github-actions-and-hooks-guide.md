@@ -409,8 +409,8 @@ The following secrets and variables must be configured in the GitHub repository 
 | Name | Type | Used in | Description |
 | --- | --- | --- | --- |
 | `GITHUB_TOKEN` | Secret | `deploy.yml` | Built-in GitHub token for GHCR auth and GitHub releases |
-| `APP_ID` | Secret | `dev-to-staging.yml`, `staging-to-main.yml`, `gemini-pr-review.yml` | GitHub App ID for scoped token generation |
-| `APP_PRIVATE_KEY` | Secret | `dev-to-staging.yml`, `staging-to-main.yml`, `gemini-pr-review.yml` | GitHub App private key for token generation |
+| `APP_ID` | Secret | `dev-to-staging.yml`, `staging-to-main.yml`, `gemini-pr-review.yml`, `check-closed-issue.yml` | GitHub App Client ID (`Ascension EIP Bot`) for scoped token generation |
+| `APP_PRIVATE_KEY` | Secret | `dev-to-staging.yml`, `staging-to-main.yml`, `gemini-pr-review.yml`, `check-closed-issue.yml` | GitHub App private key for token generation |
 | `MIRROR_SSH_KEY` | Secret | `mirror.yml` | SSH private key for external mirror repositories |
 | `MIRROR_REPOSITORY_URL` | Variable | `mirror.yml` | Comma-separated list of target repositories to mirror to |
 | `GEMINI_API_KEY` | Secret | `gemini-pr-review.yml` | API Key for Google Gemini model access |

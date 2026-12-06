@@ -5,11 +5,10 @@
 // @author Nicolas TORO <nicolas.toro@epitech.eu>
 // @copyright (c) 2026 Ascension
 // @status done
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:forui/forui.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile/core/l10n/app_localizations.dart';
 import 'package:mobile/features/analysis/presentation/widgets/video_analysis_player.dart';
 
@@ -22,7 +21,7 @@ class VideoPreviewView extends StatelessWidget {
     required this.onCancel,
   });
 
-  final File videoFile;
+  final XFile videoFile;
   final int? videoSizeBytes;
   final VoidCallback onConfirm;
   final VoidCallback onCancel;

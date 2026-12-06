@@ -5,9 +5,8 @@
 // @author Nicolas TORO <nicolas.toro@epitech.eu>
 // @copyright (c) 2026 Ascension
 // @status done
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile/core/utils/result.dart';
 import 'package:mobile/features/analysis/data/datasources/analysis_remote_data_source.dart';
 import 'package:mobile/features/analysis/data/models/analysis_model.dart';
@@ -39,7 +38,7 @@ class AnalysisRepositoryImpl implements AnalysisRepository {
   @override
   Future<Result<void>> uploadVideoToS3({
     required String uploadUrl,
-    required File videoFile,
+    required XFile videoFile,
     required String contentType,
     void Function(int sent, int total)? onProgress,
   }) {
@@ -77,6 +76,11 @@ class AnalysisRepositoryImpl implements AnalysisRepository {
   @override
   Future<Result<AdviceResponseModel>> triggerAdvice(String videoId) {
     return _remoteDataSource.triggerAdvice(videoId);
+  }
+
+  @override
+  Future<Result<AdviceResponseModel>> retryAdvice(String videoId) {
+    return _remoteDataSource.retryAdvice(videoId);
   }
 
   @override
