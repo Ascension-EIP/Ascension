@@ -16,12 +16,14 @@ class AnalysisSummaryCard extends StatelessWidget {
     super.key,
     required this.analysis,
     this.onTap,
+    this.onLongPress,
     this.timeOnly = false,
     this.showProgressBar = true,
   });
 
   final ClimbAnalysisSummary analysis;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final bool timeOnly;
   final bool showProgressBar;
 
@@ -58,6 +60,7 @@ class AnalysisSummaryCard extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
+      onLongPress: onLongPress,
       child: FCard(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -89,13 +92,24 @@ class AnalysisSummaryCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   FBadge(
                     variant: _badgeVariant(analysis.status),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(_statusIcon(analysis.status), size: 12),
-                        const SizedBox(width: 4),
-                        Text(context.tr(analysis.status.translationKey)),
-                      ],
+                    child: Builder(
+                      builder: (badgeContext) {
+                        final fgColor = DefaultTextStyle.of(badgeContext)
+                            .style
+                            .color;
+                        return Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _statusIcon(analysis.status),
+                              size: 12,
+                              color: fgColor,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(context.tr(analysis.status.translationKey)),
+                          ],
+                        );
+                      },
                     ),
                   ),
                   if (onTap != null) ...[

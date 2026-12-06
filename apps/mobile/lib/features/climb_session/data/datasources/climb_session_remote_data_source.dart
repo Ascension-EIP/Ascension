@@ -49,11 +49,12 @@ abstract class ClimbSessionRemoteDataSource {
     DateTime? endedAt,
   });
 
-  /// Updates session title, notes, or end time (PUT /v1/sessions/:id).
+  /// Updates session title, notes, visibility, or end time (PUT /v1/sessions/:id).
   Future<Result<ClimbSessionModel>> updateSession(
     String sessionId, {
     String? title,
     String? notes,
+    ClimbSessionVisibility? visibility,
     DateTime? endedAt,
   });
 
@@ -61,7 +62,10 @@ abstract class ClimbSessionRemoteDataSource {
   Future<Result<void>> addAnalysis(String sessionId, String analysisId);
 
   /// Deletes a climbing session (DELETE /v1/sessions/:id).
-  Future<Result<void>> deleteSession(String sessionId);
+  Future<Result<void>> deleteSession(
+    String sessionId, {
+    bool deleteAnalyses = false,
+  });
 }
 
 /// Implementation of [ClimbSessionRemoteDataSource] using [ApiClient].
@@ -165,11 +169,13 @@ class ClimbSessionRemoteDataSourceImpl implements ClimbSessionRemoteDataSource {
     String sessionId, {
     String? title,
     String? notes,
+    ClimbSessionVisibility? visibility,
     DateTime? endedAt,
   }) async {
     final payload = <String, dynamic>{
       'title': ?title,
       'notes': ?notes,
+      if (visibility != null) 'visibility': visibility.name,
       'ended_at': ?endedAt?.toUtc().toIso8601String(),
     };
 
@@ -192,9 +198,13 @@ class ClimbSessionRemoteDataSourceImpl implements ClimbSessionRemoteDataSource {
   }
 
   @override
-  Future<Result<void>> deleteSession(String sessionId) async {
+  Future<Result<void>> deleteSession(
+    String sessionId, {
+    bool deleteAnalyses = false,
+  }) async {
     final result = await _apiClient.delete<dynamic>(
       ApiEndpoints.climbSessionDetails(sessionId),
+      queryParameters: deleteAnalyses ? {'delete_analyses': 'true'} : null,
     );
 
     return result.map((_) {});

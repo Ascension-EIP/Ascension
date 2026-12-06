@@ -157,9 +157,15 @@ class FakeRemoteDataSource implements ClimbSessionRemoteDataSource {
   }
 
   @override
-  Future<Result<void>> deleteSession(String sessionId) async {
+  Future<Result<void>> deleteSession(
+    String sessionId, {
+    bool deleteAnalyses = false,
+  }) async {
     if (simulateError) return const Error(ServerFailure('Simulated failure'));
     remoteSessions.removeWhere((s) => s.id == sessionId);
+    if (deleteAnalyses) {
+      remoteAnalyses.removeWhere((a) => a.climbingSessionId == sessionId);
+    }
     if (activeSession?.id == sessionId) {
       activeSession = null;
     }

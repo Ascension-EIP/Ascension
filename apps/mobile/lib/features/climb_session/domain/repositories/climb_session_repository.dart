@@ -44,11 +44,12 @@ abstract class ClimbSessionRepository {
     DateTime? endedAt,
   });
 
-  /// Updates title, notes or end time of a session.
+  /// Updates title, notes, visibility or end time of a session.
   Future<Result<ClimbSession>> updateSession(
     String sessionId, {
     String? title,
     String? notes,
+    ClimbSessionVisibility? visibility,
     DateTime? endedAt,
   });
 
@@ -63,8 +64,11 @@ abstract class ClimbSessionRepository {
     required String analysisId,
   });
 
-  /// Deletes a climbing session.
-  Future<Result<void>> deleteSession(String sessionId);
+  /// Deletes a climbing session (optionally cascading its analyses).
+  Future<Result<void>> deleteSession(
+    String sessionId, {
+    bool deleteAnalyses = false,
+  });
 
   /// Synchronizes the local cache with the latest in-memory session/analysis state.
   Future<void> syncLocalCache({

@@ -12,10 +12,16 @@ import 'package:mobile/features/climb_session/domain/entities/climb_session.dart
 
 /// Clickable summary card for a completed climbing session.
 class SessionSummaryCard extends StatelessWidget {
-  const SessionSummaryCard({super.key, required this.session, this.onTap});
+  const SessionSummaryCard({
+    super.key,
+    required this.session,
+    this.onTap,
+    this.onLongPress,
+  });
 
   final ClimbSession session;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
   String _formatDuration(Duration duration) {
     final safeDuration = duration.isNegative ? Duration.zero : duration;
@@ -42,6 +48,7 @@ class SessionSummaryCard extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
+      onLongPress: onLongPress,
       child: FCard(
         child: Padding(
           padding: const EdgeInsets.all(16),

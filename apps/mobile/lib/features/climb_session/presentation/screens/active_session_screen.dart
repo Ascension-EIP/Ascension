@@ -15,6 +15,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile/core/l10n/app_localizations.dart';
 import 'package:mobile/features/climb_session/presentation/controllers/climb_session_controller.dart';
 import 'package:mobile/features/climb_session/presentation/widgets/analysis_summary_card.dart';
+import 'package:mobile/features/climb_session/presentation/widgets/history_action_sheets.dart';
 import 'package:mobile/routing/routes.dart';
 
 class ActiveSessionScreen extends ConsumerWidget {
@@ -342,6 +343,13 @@ class ActiveSessionScreen extends ConsumerWidget {
                                           );
                                         }
                                       }()),
+                                      onLongPress: () => unawaited(
+                                        showAnalysisActionsSheet(
+                                          context: context,
+                                          ref: ref,
+                                          analysis: analyses[i],
+                                        ),
+                                      ),
                                     )
                                     .animate()
                                     .fadeIn(

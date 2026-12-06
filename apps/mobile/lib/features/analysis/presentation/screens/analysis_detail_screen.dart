@@ -18,12 +18,12 @@ import 'package:mobile/features/analysis/data/models/analysis_model.dart';
 import 'package:mobile/features/analysis/data/repositories/analysis_repository_impl.dart';
 import 'package:mobile/features/analysis/domain/entities/pose_landmarks.dart';
 import 'package:mobile/features/analysis/domain/repositories/analysis_repository.dart';
+import 'package:mobile/features/analysis/presentation/controllers/pose_analysis_controller.dart';
 import 'package:mobile/features/analysis/presentation/controllers/pose_analysis_state.dart';
 import 'package:mobile/features/analysis/presentation/widgets/analysis_processing_view.dart';
 import 'package:mobile/features/analysis/presentation/widgets/analysis_results_view.dart';
 import 'package:mobile/features/climb_session/domain/entities/climb_session.dart';
 import 'package:mobile/features/climb_session/presentation/controllers/climb_session_controller.dart';
-import 'package:skeletonizer/skeletonizer.dart';
 
 enum _AnalysisDetailViewMode { loading, processing, completed, failed }
 
@@ -67,17 +67,60 @@ class _AnalysisDetailScreenState extends ConsumerState<AnalysisDetailScreen> {
 
   int _runToken = 0;
   bool _isDisposed = false;
+  bool _boundToLivePoseController = false;
 
   AnalysisRepository get _repo => ref.read(analysisRepositoryProvider);
   AppLocalizations get _l10n => ref.read(appLocalizationsProvider);
 
   bool _isActiveRun(int token) => !_isDisposed && mounted && _runToken == token;
 
+  bool _matchesLivePoseState(PoseAnalysisState poseState) {
+    final isRelevantStep =
+        poseState.isProcessing || poseState.isCompleted || poseState.isError;
+    if (!isRelevantStep) return false;
+    return poseState.trackingAnalysisId == _activeAnalysisId ||
+        poseState.analysisId == _activeAnalysisId;
+  }
+
   @override
   void initState() {
     super.initState();
     _activeAnalysisId = widget.analysisId;
     _videoId = widget.initialSummary?.videoId;
+
+    final poseState = ref.read(poseAnalysisControllerProvider);
+    final isPendingUpload = ClimbSessionController.isPendingUploadId(
+      _activeAnalysisId,
+    );
+
+    if (_matchesLivePoseState(poseState)) {
+      _boundToLivePoseController = true;
+      _activeAnalysisId =
+          poseState.trackingAnalysisId ??
+          poseState.analysisId ??
+          _activeAnalysisId;
+      _mode = _AnalysisDetailViewMode.processing;
+      return;
+    }
+
+    if (isPendingUpload) {
+      // Handle the brief window where the pending ID was swapped to a real server ID
+      // right before this screen opened.
+      if (poseState.trackingAnalysisId != null &&
+          (poseState.isProcessing ||
+              poseState.isCompleted ||
+              poseState.isError)) {
+        _boundToLivePoseController = true;
+        _activeAnalysisId = poseState.trackingAnalysisId!;
+        _mode = _AnalysisDetailViewMode.processing;
+        return;
+      }
+
+      // Pending upload no longer exists in memory
+      _mode = _AnalysisDetailViewMode.failed;
+      _errorMessage = null;
+      return;
+    }
 
     final initialStatus = widget.initialSummary?.status;
     if (initialStatus == AnalysisStatus.inProgress) {
@@ -89,8 +132,6 @@ class _AnalysisDetailScreenState extends ConsumerState<AnalysisDetailScreen> {
       _currentProcessingStep = _analysisProgress >= _skeletonEndProgress
           ? 'analysis.statusComputingData'
           : 'analysis.statusExtractingSkeleton';
-    } else if (initialStatus == AnalysisStatus.failed) {
-      _mode = _AnalysisDetailViewMode.loading;
     } else {
       _mode = _AnalysisDetailViewMode.loading;
     }
@@ -666,7 +707,17 @@ class _AnalysisDetailScreenState extends ConsumerState<AnalysisDetailScreen> {
     }
   }
 
-  String _headerTitle(BuildContext context) {
+  String _headerTitle(BuildContext context, PoseAnalysisState? livePoseState) {
+    if (livePoseState != null) {
+      if (livePoseState.isProcessing) {
+        return context.tr('analysis.processingHeader');
+      }
+      if (livePoseState.isError) {
+        return context.tr('analysis.errorHeader');
+      }
+      return context.tr('analysis.resultsTitle');
+    }
+
     switch (_mode) {
       case _AnalysisDetailViewMode.loading:
       case _AnalysisDetailViewMode.completed:
@@ -680,19 +731,92 @@ class _AnalysisDetailScreenState extends ConsumerState<AnalysisDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<PoseAnalysisState>(poseAnalysisControllerProvider, (prev, next) {
+      if (_boundToLivePoseController) {
+        if (next.trackingAnalysisId != null &&
+            next.trackingAnalysisId != _activeAnalysisId) {
+          _activeAnalysisId = next.trackingAnalysisId!;
+        }
+        if (next.videoId != null && next.videoId!.isNotEmpty) {
+          _videoId = next.videoId;
+        }
+        if (next.isSelection || next.isPreview) {
+          _boundToLivePoseController = false;
+          if (!ClimbSessionController.isPendingUploadId(_activeAnalysisId)) {
+            unawaited(_loadAnalysis());
+          } else if (mounted) {
+            context.pop();
+          }
+        }
+      }
+    });
+
+    final poseState = ref.watch(poseAnalysisControllerProvider);
+    final isLive =
+        (_boundToLivePoseController || _matchesLivePoseState(poseState)) &&
+        (poseState.isProcessing || poseState.isCompleted || poseState.isError);
+    final livePoseState = isLive ? poseState : null;
+
     return FScaffold(
       header: FHeader.nested(
-        title: Text(_headerTitle(context)),
+        title: Text(_headerTitle(context, livePoseState)),
         prefixes: [FHeaderAction.back(onPress: () => context.pop())],
       ),
-      child: SafeArea(top: false, child: _buildBody(context)),
+      child: SafeArea(top: false, child: _buildBody(context, livePoseState)),
     );
   }
 
-  Widget _buildBody(BuildContext context) {
+  Widget _buildBody(BuildContext context, PoseAnalysisState? livePoseState) {
+    if (livePoseState != null) {
+      if (livePoseState.isProcessing) {
+        return AnalysisProcessingView(
+          uploadProgress: livePoseState.uploadProgress,
+          analysisProgress: livePoseState.analysisProgress,
+          adviceProgress: livePoseState.adviceProgress,
+          processingStage: livePoseState.processingStage,
+          uploadSpeedBytesPerSec: livePoseState.uploadSpeedBytesPerSec,
+          estimatedRemainingSeconds: livePoseState.estimatedRemainingSeconds,
+          currentStep: livePoseState.currentProcessingStep.isNotEmpty
+              ? livePoseState.currentProcessingStep
+              : 'analysis.statusExtractingSkeleton',
+          cancelLabel: context.tr('analysis.backToHistory'),
+          onCancel: () => context.pop(),
+        );
+      }
+
+      if (livePoseState.isCompleted && livePoseState.analysisResult != null) {
+        return AnalysisResultsView(
+          videoFile: livePoseState.selectedVideoFile,
+          videoUrl: _videoUrl,
+          analysisResult: livePoseState.analysisResult!,
+          adviceError: livePoseState.adviceError,
+          isRetryingAdvice: livePoseState.isRetryingAdvice,
+          onRetryAdvice: () =>
+              ref.read(poseAnalysisControllerProvider.notifier).retryAdvice(),
+        );
+      }
+
+      if (livePoseState.isError) {
+        return _buildErrorView(
+          context,
+          errorMessage: livePoseState.errorMessage,
+          onRetry: livePoseState.selectedVideoFile != null
+              ? () => unawaited(
+                  ref
+                      .read(poseAnalysisControllerProvider.notifier)
+                      .confirmAndStartAnalysis(
+                        climbingSessionId:
+                            widget.initialSummary?.climbingSessionId,
+                      ),
+                )
+              : null,
+        );
+      }
+    }
+
     switch (_mode) {
       case _AnalysisDetailViewMode.loading:
-        return _buildLoadingSkeleton(context);
+        return _buildLoadingView(context);
 
       case _AnalysisDetailViewMode.processing:
         return AnalysisProcessingView(
@@ -722,57 +846,42 @@ class _AnalysisDetailScreenState extends ConsumerState<AnalysisDetailScreen> {
     }
   }
 
-  Widget _buildLoadingSkeleton(BuildContext context) {
-    return Skeletonizer(
-      enabled: true,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+  Widget _buildLoadingView(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              height: 40,
-              decoration: BoxDecoration(
-                color: context.theme.colors.muted,
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
+            const FCircularProgress(size: FCircularProgressSizeVariant.lg),
             const SizedBox(height: 16),
-            Container(
-              height: 280,
-              decoration: BoxDecoration(
-                color: context.theme.colors.muted,
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            const SizedBox(height: 16),
-            FCard(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Chargement des résultats de l\'analyse',
-                      style: context.theme.typography.body.md,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Récupération du squelette, de la vidéo et des conseils personnalisés...',
-                      style: context.theme.typography.body.sm,
-                    ),
-                  ],
-                ),
+            Text(
+              context.tr('analysis.loadingAnalysis'),
+              textAlign: TextAlign.center,
+              style: context.theme.typography.body.sm.copyWith(
+                color: context.theme.colors.mutedForeground,
               ),
             ),
           ],
-        ),
+        ).animate().fadeIn(duration: 200.ms),
       ),
     );
   }
 
-  Widget _buildErrorView(BuildContext context) {
+  Widget _buildErrorView(
+    BuildContext context, {
+    String? errorMessage,
+    VoidCallback? onRetry,
+  }) {
     final canRetryRemote = _videoId != null && _videoId!.isNotEmpty;
+    final retryHandler =
+        onRetry ??
+        (canRetryRemote
+            ? _retryFailedAnalysis
+            : (ClimbSessionController.isPendingUploadId(_activeAnalysisId)
+                  ? null
+                  : _loadAnalysis));
 
     return Center(
       child: SingleChildScrollView(
@@ -806,7 +915,9 @@ class _AnalysisDetailScreenState extends ConsumerState<AnalysisDetailScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                _errorMessage ?? context.tr('analysis.errorGenericFailed'),
+                errorMessage ??
+                    _errorMessage ??
+                    context.tr('analysis.errorGenericFailed'),
                 textAlign: TextAlign.center,
                 style: context.theme.typography.body.sm.copyWith(
                   color: context.theme.colors.mutedForeground,
@@ -814,30 +925,30 @@ class _AnalysisDetailScreenState extends ConsumerState<AnalysisDetailScreen> {
                 ),
               ),
               const SizedBox(height: 24),
-              FButton(
-                onPress: _isRetryingAnalysis
-                    ? null
-                    : (canRetryRemote ? _retryFailedAnalysis : _loadAnalysis),
-                prefix: _isRetryingAnalysis
-                    ? const Padding(
-                        padding: EdgeInsets.only(right: 8),
-                        child: FCircularProgress(
-                          size: FCircularProgressSizeVariant.sm,
+              if (retryHandler != null) ...[
+                FButton(
+                  onPress: _isRetryingAnalysis ? null : retryHandler,
+                  prefix: _isRetryingAnalysis
+                      ? const Padding(
+                          padding: EdgeInsets.only(right: 8),
+                          child: FCircularProgress(
+                            size: FCircularProgressSizeVariant.sm,
+                          ),
+                        )
+                      : const Padding(
+                          padding: EdgeInsets.only(right: 8),
+                          child: Icon(FLucideIcons.rotateCcw, size: 16),
                         ),
-                      )
-                    : const Padding(
-                        padding: EdgeInsets.only(right: 8),
-                        child: Icon(FLucideIcons.rotateCcw, size: 16),
-                      ),
-                child: Text(
-                  context.tr(
-                    _isRetryingAnalysis
-                        ? 'analysis.retryingAnalysis'
-                        : 'analysis.retry',
+                  child: Text(
+                    context.tr(
+                      _isRetryingAnalysis
+                          ? 'analysis.retryingAnalysis'
+                          : 'analysis.retry',
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 10),
+                const SizedBox(height: 10),
+              ],
               FButton(
                 variant: FButtonVariant.outline,
                 onPress: () => context.pop(),

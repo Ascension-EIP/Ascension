@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile/core/l10n/app_localizations.dart';
 import 'package:mobile/features/climb_session/domain/entities/climb_session.dart';
 import 'package:mobile/features/climb_session/presentation/controllers/climb_session_controller.dart';
+import 'package:mobile/features/climb_session/presentation/widgets/history_action_sheets.dart';
 import 'package:mobile/features/climb_session/presentation/widgets/session_summary_card.dart';
 import 'package:mobile/routing/routes.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -336,6 +337,13 @@ class _AllSessionsScreenState extends ConsumerState<AllSessionsScreen> {
                                     session: sessions[i],
                                     onTap: () =>
                                         unawaited(_openSession(sessions[i])),
+                                    onLongPress: () => unawaited(
+                                      showSessionActionsSheet(
+                                        context: context,
+                                        ref: ref,
+                                        session: sessions[i],
+                                      ),
+                                    ),
                                   )
                                   .animate()
                                   .fadeIn(

@@ -241,4 +241,114 @@ void main() {
     expect(state.previousSessions.first.analyses.length, 1);
     expect(state.previousSessions.first.analyses.first.id, 'a-1');
   });
+
+  test(
+    'deleteSession with deleteAnalyses removes linked analyses as well',
+    () async {
+      final now = DateTime(2026, 12, 7, 12, 0);
+      final session = ClimbSession(
+        id: 'sess-cascade',
+        name: 'Session Cascade',
+        startedAt: now.subtract(const Duration(hours: 2)),
+        endedAt: now.subtract(const Duration(hours: 1)),
+        visibility: ClimbSessionVisibility.private,
+      );
+      final linked = ClimbAnalysisSummary(
+        id: 'an-linked',
+        title: 'Linked Analysis',
+        type: AnalysisType.pose2d,
+        status: AnalysisStatus.completed,
+        createdAt: now.subtract(const Duration(minutes: 90)),
+        climbingSessionId: 'sess-cascade',
+      );
+      final standalone = ClimbAnalysisSummary(
+        id: 'an-standalone',
+        title: 'Standalone Analysis',
+        type: AnalysisType.pose2d,
+        status: AnalysisStatus.completed,
+        createdAt: now.subtract(const Duration(minutes: 30)),
+      );
+
+      fakeRepo.previousSessions.add(session);
+      fakeRepo.previousAnalyses.addAll([linked, standalone]);
+
+      final notifier = container.read(climbSessionControllerProvider.notifier);
+      await notifier.loadSessions();
+
+      final deleted = await notifier.deleteSession(
+        'sess-cascade',
+        deleteAnalyses: true,
+      );
+      expect(deleted, isTrue);
+
+      final state = container.read(climbSessionControllerProvider);
+      expect(state.previousSessions, isEmpty);
+      expect(state.previousAnalyses.map((a) => a.id), ['an-standalone']);
+    },
+  );
+
+  test(
+    'updateSession updates title and visibility in previousSessions',
+    () async {
+      final now = DateTime(2026, 12, 7, 12, 0);
+      final session = ClimbSession(
+        id: 'sess-edit',
+        name: 'Old Name',
+        startedAt: now.subtract(const Duration(hours: 2)),
+        endedAt: now.subtract(const Duration(hours: 1)),
+        visibility: ClimbSessionVisibility.private,
+      );
+      fakeRepo.previousSessions.add(session);
+
+      final notifier = container.read(climbSessionControllerProvider.notifier);
+      await notifier.loadSessions();
+
+      final updated = await notifier.updateSession(
+        sessionId: 'sess-edit',
+        title: 'Updated Arkose Name',
+        visibility: ClimbSessionVisibility.public,
+      );
+
+      expect(updated, isNotNull);
+      expect(updated!.name, 'Updated Arkose Name');
+      expect(updated.visibility, ClimbSessionVisibility.public);
+
+      final state = container.read(climbSessionControllerProvider);
+      expect(state.previousSessions.first.name, 'Updated Arkose Name');
+      expect(
+        state.previousSessions.first.visibility,
+        ClimbSessionVisibility.public,
+      );
+    },
+  );
+
+  test('pending upload survives loadSessions and swaps cleanly via replaceAnalysisId', () async {
+    final notifier = container.read(climbSessionControllerProvider.notifier);
+    const pendingId = '${ClimbSessionController.pendingUploadIdPrefix}12345';
+    final pending = ClimbAnalysisSummary(
+      id: pendingId,
+      title: 'sessions.analysisPose2dTitle',
+      type: AnalysisType.pose2d,
+      status: AnalysisStatus.inProgress,
+      createdAt: DateTime(2026, 12, 7, 15, 0),
+      progressPercentage: 5,
+    );
+
+    notifier.upsertAnalysis(pending);
+    await notifier.loadSessions(silent: true);
+
+    var state = container.read(climbSessionControllerProvider);
+    expect(state.previousAnalyses.any((a) => a.id == pendingId), isTrue);
+
+    final serverSummary = pending.copyWith(
+      id: 'server-uuid-1',
+      videoId: 'vid-1',
+      progressPercentage: 15,
+    );
+    notifier.replaceAnalysisId(oldId: pendingId, updated: serverSummary);
+
+    state = container.read(climbSessionControllerProvider);
+    expect(state.previousAnalyses.any((a) => a.id == pendingId), isFalse);
+    expect(state.previousAnalyses.any((a) => a.id == 'server-uuid-1'), isTrue);
+  });
 }

@@ -111,9 +111,22 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
     }
   }
 
+  void _cleanupPendingUploadEntry() {
+    final trackedId = state.trackingAnalysisId;
+    if (trackedId != null &&
+        ClimbSessionController.isPendingUploadId(trackedId)) {
+      try {
+        ref
+            .read(climbSessionControllerProvider.notifier)
+            .removeAnalysisLocally(trackedId);
+      } catch (_) {}
+    }
+  }
+
   /// Cancels the current video preview or in-flight analysis and returns to selection.
   void cancelPreview() {
     _runId++;
+    _cleanupPendingUploadEntry();
     state = const PoseAnalysisState(flowStep: PoseAnalysisFlowStep.selection);
   }
 
@@ -140,6 +153,13 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
     if (videoFile == null) return;
 
     final runId = ++_runId;
+    final analysisCreatedAt = DateTime.now();
+    final pendingId =
+        '${ClimbSessionController.pendingUploadIdPrefix}${analysisCreatedAt.microsecondsSinceEpoch}';
+    final resolvedTitle = title ?? AnalysisType.pose2d.translationKey;
+    final resolvedSessionId =
+        climbingSessionId ??
+        ref.read(climbSessionControllerProvider).activeSession?.id;
 
     state = state.copyWith(
       flowStep: PoseAnalysisFlowStep.processing,
@@ -147,15 +167,36 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
       uploadProgress: 0.05,
       analysisProgress: 0,
       adviceProgress: 0,
+      trackingAnalysisId: pendingId,
       currentProcessingStep: 'analysis.statusInit',
       clearError: true,
       clearUploadSpeed: true,
       clearEta: true,
     );
 
+    // Immediately register the in-flight upload in history & active session so
+    // pressing Back at any moment never loses visibility of the running analysis.
+    try {
+      ref
+          .read(climbSessionControllerProvider.notifier)
+          .upsertAnalysis(
+            ClimbAnalysisSummary(
+              id: pendingId,
+              title: resolvedTitle,
+              type: AnalysisType.pose2d,
+              status: AnalysisStatus.inProgress,
+              createdAt: analysisCreatedAt,
+              climbingSessionId: resolvedSessionId,
+              progressPercentage: 2,
+            ),
+          );
+    } catch (e) {
+      debugPrint('Could not register pending upload analysis: $e');
+    }
+
     String? triggeredAnalysisId;
     String? uploadedVideoId;
-    final analysisCreatedAt = DateTime.now();
+    var lastReportedUploadPercent = 2;
 
     try {
       final size = state.videoSizeBytes ?? await videoFile.length();
@@ -170,7 +211,7 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
       final uploadUrlResult = await _repo.requestUploadUrl(
         contentType: contentType,
         size: size,
-        climbingSessionId: climbingSessionId,
+        climbingSessionId: resolvedSessionId,
         title: title ?? _l10n.tr('sessions.defaultClimbSessionName'),
         visibility: visibility,
       );
@@ -234,13 +275,37 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
             etaSeconds = (remainingBytes / smoothedSpeed!).ceil().clamp(1, 600);
           }
 
+          final mappedUploadProgress = 0.1 + (progressRatio * 0.8);
           // S3 binary upload covers 10% -> 90% of the upload phase
           state = state.copyWith(
-            uploadProgress: 0.1 + (progressRatio * 0.8),
+            uploadProgress: mappedUploadProgress,
             uploadSpeedBytesPerSec: smoothedSpeed,
             estimatedRemainingSeconds: etaSeconds,
             clearEta: etaSeconds == null,
           );
+
+          final overallUploadPercent = (mappedUploadProgress * 25).round();
+          if (overallUploadPercent - lastReportedUploadPercent >= 5 ||
+              isComplete) {
+            lastReportedUploadPercent = overallUploadPercent;
+            try {
+              ref
+                  .read(climbSessionControllerProvider.notifier)
+                  .upsertAnalysis(
+                    ClimbAnalysisSummary(
+                      id: pendingId,
+                      title: resolvedTitle,
+                      type: AnalysisType.pose2d,
+                      status: AnalysisStatus.inProgress,
+                      createdAt: analysisCreatedAt,
+                      videoId: videoId,
+                      climbingSessionId: resolvedSessionId,
+                      progressPercentage: overallUploadPercent,
+                      remainingSeconds: etaSeconds,
+                    ),
+                  );
+            } catch (_) {}
+          }
         },
       );
 
@@ -284,40 +349,67 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
       final analysisId = analysisData.id;
       triggeredAnalysisId = analysisId;
 
-      // Immediately register the in-progress analysis in session history & cache
-      final resolvedSessionId =
-          climbingSessionId ??
-          ref.read(climbSessionControllerProvider).activeSession?.id;
+      // Atomically swap temporary upload ID for the real backend analysis UUID
       try {
         ref
             .read(climbSessionControllerProvider.notifier)
-            .upsertAnalysis(
-              ClimbAnalysisSummary(
+            .replaceAnalysisId(
+              oldId: pendingId,
+              updated: ClimbAnalysisSummary(
                 id: analysisId,
-                title: title ?? AnalysisType.pose2d.translationKey,
+                title: resolvedTitle,
                 type: AnalysisType.pose2d,
                 status: AnalysisStatus.inProgress,
                 createdAt: analysisCreatedAt,
                 videoId: videoId,
                 climbingSessionId: resolvedSessionId,
-                progressPercentage: analysisData.progress,
+                progressPercentage: analysisData.progress > 25
+                    ? analysisData.progress
+                    : 25,
                 startedAt: analysisData.startedAt,
               ),
             );
       } catch (e) {
-        debugPrint('Could not register in-progress analysis: $e');
+        debugPrint('Could not register triggered analysis: $e');
       }
 
       if (!_isActiveRun(runId)) return;
       state = state.copyWith(
         analysisId: analysisId,
+        trackingAnalysisId: analysisId,
         uploadProgress: 1.0,
         processingStage: AnalysisProcessingStage.detectingPose,
         currentProcessingStep: 'analysis.statusExtractingSkeleton',
       );
 
       // 5. Poll for 2D pose analysis completion (with ETA extrapolation)
-      var finalResult = await _pollAnalysisUntilFinished(analysisId, runId);
+      var finalResult = await _pollAnalysisUntilFinished(
+        analysisId,
+        runId,
+        onProgressUpdate: (progress, eta) {
+          try {
+            final overallPercent = (25 + (progress * 0.6)).round().clamp(
+              25,
+              85,
+            );
+            ref
+                .read(climbSessionControllerProvider.notifier)
+                .upsertAnalysis(
+                  ClimbAnalysisSummary(
+                    id: analysisId,
+                    title: resolvedTitle,
+                    type: AnalysisType.pose2d,
+                    status: AnalysisStatus.inProgress,
+                    createdAt: analysisCreatedAt,
+                    videoId: videoId,
+                    climbingSessionId: resolvedSessionId,
+                    progressPercentage: overallPercent,
+                    remainingSeconds: eta,
+                  ),
+                );
+          } catch (_) {}
+        },
+      );
       if (!_isActiveRun(runId)) return;
 
       // 6. Trigger & poll AI coaching advice once pose analysis is complete
@@ -341,7 +433,7 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
       try {
         final completedSummary = ClimbAnalysisSummary(
           id: analysisId,
-          title: title ?? AnalysisType.pose2d.translationKey,
+          title: resolvedTitle,
           type: AnalysisType.pose2d,
           status: AnalysisStatus.completed,
           createdAt: analysisCreatedAt,
@@ -382,28 +474,25 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
       );
     } catch (e) {
       if (!_isActiveRun(runId)) return;
-      if (triggeredAnalysisId != null) {
-        try {
-          final resolvedSessionId =
-              climbingSessionId ??
-              ref.read(climbSessionControllerProvider).activeSession?.id;
-          ref
-              .read(climbSessionControllerProvider.notifier)
-              .upsertAnalysis(
-                ClimbAnalysisSummary(
-                  id: triggeredAnalysisId,
-                  title: title ?? AnalysisType.pose2d.translationKey,
-                  type: AnalysisType.pose2d,
-                  status: AnalysisStatus.failed,
-                  createdAt: analysisCreatedAt,
-                  videoId: uploadedVideoId,
-                  climbingSessionId: resolvedSessionId,
-                ),
-              );
-        } catch (_) {}
-      }
+      final failedId = triggeredAnalysisId ?? pendingId;
+      try {
+        ref
+            .read(climbSessionControllerProvider.notifier)
+            .upsertAnalysis(
+              ClimbAnalysisSummary(
+                id: failedId,
+                title: resolvedTitle,
+                type: AnalysisType.pose2d,
+                status: AnalysisStatus.failed,
+                createdAt: analysisCreatedAt,
+                videoId: uploadedVideoId,
+                climbingSessionId: resolvedSessionId,
+              ),
+            );
+      } catch (_) {}
       state = state.copyWith(
         flowStep: PoseAnalysisFlowStep.error,
+        trackingAnalysisId: failedId,
         errorMessage: _l10n.tr('analysis.errorFailed', {
           'error': _formatException(e),
         }),
@@ -417,8 +506,9 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
   /// extrapolating remaining time after the first meaningful progress return.
   Future<PoseAnalysisResult> _pollAnalysisUntilFinished(
     String analysisId,
-    int runId,
-  ) async {
+    int runId, {
+    void Function(int progress, int? etaSeconds)? onProgressUpdate,
+  }) async {
     const maxAttempts = 60; // 90 seconds timeout max
     const skeletonEndProgress = 70; // AI worker runs MediaPipe from 5% to 70%
 
@@ -482,6 +572,7 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
           }
 
           final isMetricsStage = resp.progress >= skeletonEndProgress;
+          final effectiveEta = shouldClearEta ? null : extrapolatedEta;
           state = state.copyWith(
             analysisProgress: resp.progress,
             processingStage: isMetricsStage
@@ -490,9 +581,10 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
             currentProcessingStep: isMetricsStage
                 ? 'analysis.statusComputingData'
                 : 'analysis.statusExtractingSkeleton',
-            estimatedRemainingSeconds: shouldClearEta ? null : extrapolatedEta,
+            estimatedRemainingSeconds: effectiveEta,
             clearEta: shouldClearEta,
           );
+          onProgressUpdate?.call(resp.progress, effectiveEta);
         }
 
         if (resp.isSuccess) {
@@ -719,6 +811,7 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
   /// Reset to initial state for a new climb analysis
   void reset() {
     _runId++;
+    _cleanupPendingUploadEntry();
     state = const PoseAnalysisState(flowStep: PoseAnalysisFlowStep.selection);
   }
 }

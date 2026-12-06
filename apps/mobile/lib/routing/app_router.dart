@@ -21,6 +21,7 @@ import 'package:mobile/features/climb_session/presentation/screens/active_sessio
 import 'package:mobile/features/climb_session/presentation/screens/all_analyses_screen.dart';
 import 'package:mobile/features/climb_session/presentation/screens/all_sessions_screen.dart';
 import 'package:mobile/features/climb_session/presentation/screens/analysis_selection_screen.dart';
+import 'package:mobile/features/climb_session/presentation/screens/edit_session_screen.dart';
 import 'package:mobile/features/climb_session/presentation/screens/home_screen.dart';
 import 'package:mobile/features/climb_session/presentation/screens/new_session_screen.dart';
 import 'package:mobile/features/climb_session/presentation/screens/session_detail_screen.dart';
@@ -132,6 +133,30 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             sessionId: id,
             initialSession: extra is ClimbSession ? extra : null,
           );
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoute.editSession.path,
+        name: AppRoute.editSession.name,
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          final extra = state.extra;
+          ClimbSession? session = extra is ClimbSession ? extra : null;
+          if (session == null) {
+            final sessionState = ref.read(climbSessionControllerProvider);
+            if (sessionState.activeSession?.id == id) {
+              session = sessionState.activeSession;
+            } else {
+              session = sessionState.previousSessions
+                  .where((s) => s.id == id)
+                  .firstOrNull;
+            }
+          }
+          if (session == null) {
+            return SessionDetailScreen(sessionId: id);
+          }
+          return EditSessionScreen(session: session);
         },
       ),
       GoRoute(

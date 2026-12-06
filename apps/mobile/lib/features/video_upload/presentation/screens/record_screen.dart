@@ -38,7 +38,8 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
       ref.read(poseAnalysisControllerProvider.notifier).reset();
       context.pop();
     } else if (state.isProcessing) {
-      ref.read(poseAnalysisControllerProvider.notifier).cancelPreview();
+      // Keep the upload & analysis running in the background so the user can return to it from history.
+      context.pop();
     } else {
       context.pop();
     }

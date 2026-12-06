@@ -19,6 +19,7 @@ import 'package:mobile/features/climb_session/data/repositories/climb_session_re
 import 'package:mobile/features/climb_session/domain/entities/climb_session.dart';
 import 'package:mobile/features/climb_session/presentation/controllers/climb_session_controller.dart';
 import 'package:mobile/features/climb_session/presentation/widgets/analysis_summary_card.dart';
+import 'package:mobile/features/climb_session/presentation/widgets/history_action_sheets.dart';
 import 'package:mobile/routing/routes.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
@@ -97,12 +98,37 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
     }
   }
 
+  Future<void> _editSession(ClimbSession session) async {
+    final updated = await context.pushNamed<ClimbSession>(
+      AppRoute.editSession.name,
+      pathParameters: {'id': session.id},
+      extra: session,
+    );
+    if (updated != null && mounted) {
+      setState(() => _session = updated);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Merge with latest controller state so status updates to analyses appear immediately
+    // Merge with latest controller state so metadata edits and analysis updates appear immediately
     final controllerState = ref.watch(climbSessionControllerProvider);
     ClimbSession? session = _session;
     if (session != null) {
+      final controllerSession = controllerState.activeSession?.id == session.id
+          ? controllerState.activeSession
+          : controllerState.previousSessions
+                .where((s) => s.id == session!.id)
+                .firstOrNull;
+      if (controllerSession != null) {
+        session = session.copyWith(
+          name: controllerSession.name,
+          visibility: controllerSession.visibility,
+          location: controllerSession.location,
+          notes: controllerSession.notes,
+        );
+      }
+
       final analysesById = <String, ClimbAnalysisSummary>{
         for (final a in session.analyses) a.id: a,
       };
@@ -116,10 +142,19 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
       session = session.copyWith(analyses: mergedAnalyses);
     }
 
+    final currentSession = session;
+
     return FScaffold(
       header: FHeader.nested(
         title: Text(context.tr('sessions.sessionDetailsTitle')),
         prefixes: [FHeaderAction.back(onPress: () => context.pop())],
+        suffixes: [
+          if (currentSession != null)
+            FHeaderAction(
+              icon: const Icon(FLucideIcons.pencil, size: 18),
+              onPress: () => unawaited(_editSession(currentSession)),
+            ),
+        ],
       ),
       child: SafeArea(
         top: false,
@@ -378,6 +413,26 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
                       analysis: analyses[i],
                       timeOnly: true,
                       onTap: () => unawaited(_openAnalysis(analyses[i])),
+                      onLongPress: () => unawaited(
+                        showAnalysisActionsSheet(
+                          context: context,
+                          ref: ref,
+                          analysis: analyses[i],
+                          onDeleted: () {
+                            if (mounted && _session != null) {
+                              final deletedId = analyses[i].id;
+                              setState(() {
+                                _session = _session!.copyWith(
+                                  analyses: _session!.analyses
+                                      .where((a) => a.id != deletedId)
+                                      .toList(),
+                                );
+                              });
+                            }
+                            unawaited(_loadSessionDetails());
+                          },
+                        ),
+                      ),
                     )
                     .animate()
                     .fadeIn(

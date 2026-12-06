@@ -16,12 +16,11 @@ import 'package:mobile/core/l10n/app_localizations.dart';
 import 'package:mobile/features/climb_session/domain/entities/climb_session.dart';
 import 'package:mobile/features/climb_session/presentation/controllers/climb_session_controller.dart';
 import 'package:mobile/features/climb_session/presentation/widgets/analysis_summary_card.dart';
+import 'package:mobile/features/climb_session/presentation/widgets/history_action_sheets.dart';
 import 'package:mobile/features/climb_session/presentation/widgets/no_session_dialog.dart';
 import 'package:mobile/features/climb_session/presentation/widgets/session_summary_card.dart';
 import 'package:mobile/routing/routes.dart';
 import 'package:skeletonizer/skeletonizer.dart';
-
-enum _SessionFilter { all, friends, public, private }
 
 class SessionsScreen extends ConsumerStatefulWidget {
   const SessionsScreen({super.key});
@@ -33,8 +32,6 @@ class SessionsScreen extends ConsumerStatefulWidget {
 class _SessionsScreenState extends ConsumerState<SessionsScreen> {
   static const int _previewThreshold = 3;
   static const int _previewLimit = 2;
-
-  _SessionFilter _selectedFilter = _SessionFilter.all;
 
   void _triggerSilentRefresh() {
     if (!mounted) return;
@@ -79,23 +76,13 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
     final hasActive = state.hasActiveSession;
     final activeSession = state.activeSession;
 
-    final filteredSessions = state.previousSessions.where((s) {
-      switch (_selectedFilter) {
-        case _SessionFilter.all:
-          return true;
-        case _SessionFilter.friends:
-          return s.visibility == ClimbSessionVisibility.friends;
-        case _SessionFilter.public:
-          return s.visibility == ClimbSessionVisibility.public;
-        case _SessionFilter.private:
-          return s.visibility == ClimbSessionVisibility.private;
-      }
-    }).toList()..sort((a, b) => b.startedAt.compareTo(a.startedAt));
+    final sortedSessions = List<ClimbSession>.from(state.previousSessions)
+      ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
 
-    final showAllSessionsButton = filteredSessions.length >= _previewThreshold;
+    final showAllSessionsButton = sortedSessions.length >= _previewThreshold;
     final visibleSessions = showAllSessionsButton
-        ? filteredSessions.take(_previewLimit).toList()
-        : filteredSessions;
+        ? sortedSessions.take(_previewLimit).toList()
+        : sortedSessions;
 
     final sortedAnalyses = List<ClimbAnalysisSummary>.from(
       state.previousAnalyses,
@@ -144,107 +131,12 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
 
                   const SizedBox(height: 28),
 
-                  // Section 1: Sessions précédentes with visibility filter
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      Text(
-                        context.tr('sessions.previous'),
-                        style: context.theme.typography.body.md.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Skeleton.ignore(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              context.tr('sessions.sortBy'),
-                              style: context.theme.typography.body.xs.copyWith(
-                                color: context.theme.colors.mutedForeground,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            PopupMenuButton<_SessionFilter>(
-                              initialValue: _selectedFilter,
-                              onSelected: (filter) =>
-                                  setState(() => _selectedFilter = filter),
-                              color: context.theme.colors.background,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                side: BorderSide(
-                                  color: context.theme.colors.border,
-                                ),
-                              ),
-                              itemBuilder: (context) => [
-                                PopupMenuItem(
-                                  value: _SessionFilter.all,
-                                  child: Text(
-                                    context.tr('sessions.sort.all'),
-                                    style: context.theme.typography.body.sm
-                                        .copyWith(
-                                          fontWeight:
-                                              _selectedFilter ==
-                                                  _SessionFilter.all
-                                              ? FontWeight.bold
-                                              : FontWeight.normal,
-                                        ),
-                                  ),
-                                ),
-                                PopupMenuItem(
-                                  value: _SessionFilter.friends,
-                                  child: Text(
-                                    context.tr('sessions.sort.friends'),
-                                    style: context.theme.typography.body.sm
-                                        .copyWith(
-                                          fontWeight:
-                                              _selectedFilter ==
-                                                  _SessionFilter.friends
-                                              ? FontWeight.bold
-                                              : FontWeight.normal,
-                                        ),
-                                  ),
-                                ),
-                                PopupMenuItem(
-                                  value: _SessionFilter.public,
-                                  child: Text(
-                                    context.tr('sessions.sort.public'),
-                                    style: context.theme.typography.body.sm
-                                        .copyWith(
-                                          fontWeight:
-                                              _selectedFilter ==
-                                                  _SessionFilter.public
-                                              ? FontWeight.bold
-                                              : FontWeight.normal,
-                                        ),
-                                  ),
-                                ),
-                                PopupMenuItem(
-                                  value: _SessionFilter.private,
-                                  child: Text(
-                                    context.tr('sessions.sort.private'),
-                                    style: context.theme.typography.body.sm
-                                        .copyWith(
-                                          fontWeight:
-                                              _selectedFilter ==
-                                                  _SessionFilter.private
-                                              ? FontWeight.bold
-                                              : FontWeight.normal,
-                                        ),
-                                  ),
-                                ),
-                              ],
-                              child: _FilterChip(
-                                label: _filterLabel(context, _selectedFilter),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  // Section 1: Sessions précédentes
+                  Text(
+                    context.tr('sessions.previous'),
+                    style: context.theme.typography.body.md.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
 
                   const SizedBox(height: 12),
@@ -280,6 +172,13 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                                       'id': visibleSessions[i].id,
                                     },
                                     extra: visibleSessions[i],
+                                  ),
+                                ),
+                                onLongPress: () => unawaited(
+                                  showSessionActionsSheet(
+                                    context: context,
+                                    ref: ref,
+                                    session: visibleSessions[i],
                                   ),
                                 ),
                               )
@@ -371,6 +270,13 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                                     extra: visibleAnalyses[i],
                                   ),
                                 ),
+                                onLongPress: () => unawaited(
+                                  showAnalysisActionsSheet(
+                                    context: context,
+                                    ref: ref,
+                                    analysis: visibleAnalyses[i],
+                                  ),
+                                ),
                               )
                               .animate()
                               .fadeIn(
@@ -408,19 +314,6 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
         ),
       ),
     );
-  }
-
-  String _filterLabel(BuildContext context, _SessionFilter filter) {
-    switch (filter) {
-      case _SessionFilter.all:
-        return context.tr('sessions.sort.all');
-      case _SessionFilter.friends:
-        return context.tr('sessions.sort.friends');
-      case _SessionFilter.public:
-        return context.tr('sessions.sort.public');
-      case _SessionFilter.private:
-        return context.tr('sessions.sort.private');
-    }
   }
 }
 
@@ -503,36 +396,6 @@ class _ActiveSessionCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: context.theme.colors.muted,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: context.theme.typography.body.xs.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(width: 4),
-          const Icon(FLucideIcons.chevronDown, size: 14),
-        ],
       ),
     );
   }

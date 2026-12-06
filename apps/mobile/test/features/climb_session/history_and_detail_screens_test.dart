@@ -4,6 +4,8 @@
 // @project Ascension
 // @copyright (c) 2026 Ascension
 // @status done
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,27 +20,48 @@ import 'package:mobile/features/analysis/data/models/analysis_model.dart';
 import 'package:mobile/features/analysis/data/repositories/analysis_repository_impl.dart';
 import 'package:mobile/features/analysis/domain/entities/pose_landmarks.dart';
 import 'package:mobile/features/analysis/domain/repositories/analysis_repository.dart';
+import 'package:mobile/features/analysis/presentation/controllers/pose_analysis_controller.dart';
+import 'package:mobile/features/analysis/presentation/controllers/pose_analysis_state.dart';
 import 'package:mobile/features/analysis/presentation/screens/analysis_detail_screen.dart';
 import 'package:mobile/features/climb_session/data/repositories/climb_session_repository_impl.dart';
 import 'package:mobile/features/climb_session/domain/entities/climb_session.dart';
 import 'package:mobile/features/climb_session/domain/repositories/climb_session_repository.dart';
+import 'package:mobile/features/climb_session/presentation/controllers/climb_session_controller.dart';
 import 'package:mobile/features/climb_session/presentation/screens/all_analyses_screen.dart';
 import 'package:mobile/features/climb_session/presentation/screens/all_sessions_screen.dart';
+import 'package:mobile/features/climb_session/presentation/screens/edit_session_screen.dart';
 import 'package:mobile/features/climb_session/presentation/screens/session_detail_screen.dart';
 import 'package:mobile/features/climb_session/presentation/screens/sessions_screen.dart';
+import 'package:mobile/features/climb_session/presentation/widgets/analysis_summary_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../helpers/test_helper.dart';
 
 class _FakeAnalysisRepository implements AnalysisRepository {
-  _FakeAnalysisRepository({required this.analysisResult});
+  _FakeAnalysisRepository({
+    required this.analysisResult,
+    this.getAnalysisCompleter,
+  });
 
   final Result<AnalysisResponseModel> analysisResult;
+  final Completer<Result<AnalysisResponseModel>>? getAnalysisCompleter;
   bool downloadUrlRequested = false;
+  final List<String> deletedAnalysisIds = [];
 
   @override
-  Future<Result<AnalysisResponseModel>> getAnalysis(String analysisId) async =>
-      analysisResult;
+  Future<Result<AnalysisResponseModel>> getAnalysis(String analysisId) async {
+    if (getAnalysisCompleter != null) {
+      return getAnalysisCompleter!.future;
+    }
+    return analysisResult;
+  }
+
+  @override
+  Future<Result<void>> deleteAnalysis(String analysisId) async {
+    deletedAnalysisIds.add(analysisId);
+    return const Success(null);
+  }
 
   @override
   Future<Result<String>> getVideoDownloadUrl(String videoId) async {
@@ -91,11 +114,21 @@ class _FakeAnalysisRepository implements AnalysisRepository {
       const Error(ServerFailure('no advice'));
 }
 
+class _FixedPoseAnalysisController extends PoseAnalysisController {
+  _FixedPoseAnalysisController(this._initialState);
+
+  final PoseAnalysisState _initialState;
+
+  @override
+  PoseAnalysisState build() => _initialState;
+}
+
 Widget _wrapTest({
   required Widget child,
   required SharedPreferences prefs,
   ClimbSessionRepository? sessionRepo,
   AnalysisRepository? analysisRepo,
+  PoseAnalysisState? poseState,
 }) {
   return ProviderScope(
     overrides: [
@@ -105,6 +138,10 @@ Widget _wrapTest({
       ),
       if (analysisRepo != null)
         analysisRepositoryProvider.overrideWithValue(analysisRepo),
+      if (poseState != null)
+        poseAnalysisControllerProvider.overrideWith(
+          () => _FixedPoseAnalysisController(poseState),
+        ),
     ],
     child: MaterialApp(
       locale: const Locale('fr'),
@@ -515,5 +552,258 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 3));
     });
+
+    testWidgets(
+      'loading analysis displays centered FCircularProgress instead of Skeletonizer',
+      (tester) async {
+        final completer = Completer<Result<AnalysisResponseModel>>();
+        final analysisRepo = _FakeAnalysisRepository(
+          analysisResult: const Error(ServerFailure('unused')),
+          getAnalysisCompleter: completer,
+        );
+
+        await tester.pumpWidget(
+          _wrapTest(
+            child: const AnalysisDetailScreen(analysisId: 'an-loading'),
+            prefs: prefs,
+            analysisRepo: analysisRepo,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 250));
+
+        expect(find.byType(FCircularProgress), findsOneWidget);
+        expect(find.text('Chargement de l\'analyse...'), findsOneWidget);
+        expect(find.byType(Skeletonizer), findsNothing);
+
+        completer.complete(const Error(ServerFailure('done')));
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'binds directly to live PoseAnalysisController when opening a pending upload',
+      (tester) async {
+        const pendingId = '${ClimbSessionController.pendingUploadIdPrefix}999';
+        final analysisRepo = _FakeAnalysisRepository(
+          analysisResult: const Error(ServerFailure('should not be called')),
+        );
+
+        await tester.pumpWidget(
+          _wrapTest(
+            child: const AnalysisDetailScreen(analysisId: pendingId),
+            prefs: prefs,
+            analysisRepo: analysisRepo,
+            poseState: const PoseAnalysisState(
+              flowStep: PoseAnalysisFlowStep.processing,
+              processingStage: AnalysisProcessingStage.uploading,
+              uploadProgress: 0.42,
+              trackingAnalysisId: pendingId,
+              currentProcessingStep: 'analysis.statusUploading',
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.text('Analyse en cours'), findsWidgets);
+        expect(find.text('Téléversement de la vidéo...'), findsOneWidget);
+        expect(find.text('Retour'), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(seconds: 1));
+      },
+    );
   });
+
+  group(
+    'Refinements: badge icon color, long-press sheets, and edit session',
+    () {
+      testWidgets(
+        'AnalysisSummaryCard failed badge icon matches destructive badge text color (not white)',
+        (tester) async {
+          final failedAnalysis = ClimbAnalysisSummary(
+            id: 'failed-1',
+            title: 'Analyse échouée',
+            type: AnalysisType.pose2d,
+            status: AnalysisStatus.failed,
+            createdAt: DateTime(2026, 12, 7, 15, 0),
+          );
+
+          await tester.pumpWidget(
+            _wrapTest(
+              child: Scaffold(
+                body: AnalysisSummaryCard(analysis: failedAnalysis),
+              ),
+              prefs: prefs,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final iconWidget = tester.widget<Icon>(
+            find.byIcon(FLucideIcons.alertTriangle),
+          );
+          final badgeContext = tester.element(find.text('Échouée'));
+          final expectedColor = DefaultTextStyle.of(badgeContext).style.color;
+
+          expect(iconWidget.color, isNotNull);
+          expect(iconWidget.color, equals(expectedColor));
+          expect(iconWidget.color, isNot(equals(Colors.white)));
+        },
+      );
+
+      testWidgets(
+        'long-press on analysis opens bottom sheet with Re-analyze and Delete, and confirms deletion',
+        (tester) async {
+          final now = DateTime(2026, 12, 7, 14, 0);
+          final sessionRepo = TestClimbSessionRepository(
+            previousAnalyses: [
+              ClimbAnalysisSummary(
+                id: 'an-del-1',
+                title: 'Voie à supprimer',
+                type: AnalysisType.pose2d,
+                status: AnalysisStatus.completed,
+                createdAt: now,
+                videoId: 'vid-del-1',
+              ),
+            ],
+          );
+          final analysisRepo = _FakeAnalysisRepository(
+            analysisResult: const Error(ServerFailure('unused')),
+          );
+
+          await tester.pumpWidget(
+            _wrapTest(
+              child: const SessionsScreen(),
+              prefs: prefs,
+              sessionRepo: sessionRepo,
+              analysisRepo: analysisRepo,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final analysisCard = find.text('Voie à supprimer');
+          await tester.ensureVisible(analysisCard);
+          await tester.longPress(analysisCard);
+          await tester.pumpAndSettle();
+
+          expect(find.text('Ré-analyser'), findsOneWidget);
+          expect(find.text('Supprimer l\'analyse'), findsOneWidget);
+
+          await tester.tap(find.text('Supprimer l\'analyse'));
+          await tester.pumpAndSettle();
+
+          expect(find.text('Supprimer l\'analyse ?'), findsOneWidget);
+          await tester.tap(find.widgetWithText(FButton, 'Supprimer'));
+          await tester.pumpAndSettle();
+
+          expect(analysisRepo.deletedAnalysisIds, contains('an-del-1'));
+          expect(find.text('Voie à supprimer'), findsNothing);
+        },
+      );
+
+      testWidgets(
+        'long-press on session opens bottom sheet with Delete only and confirms cascading deletion',
+        (tester) async {
+          final now = DateTime(2026, 12, 7, 14, 0);
+          final sessionRepo = TestClimbSessionRepository(
+            previousSessions: [
+              ClimbSession(
+                id: 'sess-del-1',
+                name: 'Session à supprimer',
+                visibility: ClimbSessionVisibility.private,
+                startedAt: now.subtract(const Duration(hours: 2)),
+                endedAt: now.subtract(const Duration(hours: 1)),
+              ),
+            ],
+            previousAnalyses: [
+              ClimbAnalysisSummary(
+                id: 'an-in-sess',
+                title: 'Analyse liée',
+                type: AnalysisType.pose2d,
+                status: AnalysisStatus.completed,
+                createdAt: now.subtract(const Duration(minutes: 90)),
+                climbingSessionId: 'sess-del-1',
+              ),
+            ],
+          );
+
+          await tester.pumpWidget(
+            _wrapTest(
+              child: const SessionsScreen(),
+              prefs: prefs,
+              sessionRepo: sessionRepo,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final sessionCard = find.text('Session à supprimer');
+          await tester.longPress(sessionCard);
+          await tester.pumpAndSettle();
+
+          expect(find.text('Supprimer la session'), findsOneWidget);
+          expect(find.text('Ré-analyser'), findsNothing);
+
+          await tester.tap(find.text('Supprimer la session'));
+          await tester.pumpAndSettle();
+
+          expect(find.text('Supprimer la session ?'), findsOneWidget);
+          expect(
+            find.textContaining('supprimera également toutes les analyses'),
+            findsOneWidget,
+          );
+
+          await tester.tap(find.widgetWithText(FButton, 'Supprimer'));
+          await tester.pumpAndSettle();
+
+          expect(find.text('Session à supprimer'), findsNothing);
+          expect(find.text('Analyse liée'), findsNothing);
+        },
+      );
+
+      testWidgets(
+        'SessionDetailScreen shows pencil edit action and EditSessionScreen renders metadata form',
+        (tester) async {
+          final now = DateTime(2026, 12, 7, 14, 0);
+          final session = ClimbSession(
+            id: 'session-edit-ui',
+            name: 'Session Arkose',
+            visibility: ClimbSessionVisibility.friends,
+            startedAt: now.subtract(const Duration(hours: 2)),
+            endedAt: now.subtract(const Duration(hours: 1)),
+          );
+          final repo = TestClimbSessionRepository(previousSessions: [session]);
+
+          await tester.pumpWidget(
+            _wrapTest(
+              child: SessionDetailScreen(
+                sessionId: session.id,
+                initialSession: session,
+              ),
+              prefs: prefs,
+              sessionRepo: repo,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.byIcon(FLucideIcons.pencil), findsOneWidget);
+
+          // Render EditSessionScreen directly and verify pre-filled form fields
+          await tester.pumpWidget(
+            _wrapTest(
+              child: EditSessionScreen(session: session),
+              prefs: prefs,
+              sessionRepo: repo,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('Modifier la session'), findsOneWidget);
+          expect(find.text('Session Arkose'), findsOneWidget);
+          expect(find.text('Nom de la session'), findsOneWidget);
+          expect(find.text('Lieu'), findsOneWidget);
+          expect(find.text('Visibilité'), findsOneWidget);
+          expect(find.text('Enregistrer'), findsOneWidget);
+        },
+      );
+    },
+  );
 }

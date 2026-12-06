@@ -59,6 +59,7 @@ class PoseAnalysisState extends Equatable {
     this.analysisResult,
     this.videoId,
     this.analysisId,
+    this.trackingAnalysisId,
     this.errorMessage,
     this.adviceError,
     this.isRetryingAdvice = false,
@@ -78,6 +79,11 @@ class PoseAnalysisState extends Equatable {
   final PoseAnalysisResult? analysisResult;
   final String? videoId;
   final String? analysisId;
+
+  /// ID currently tracked in [ClimbSessionController] (starts as a temporary
+  /// `pending-upload-...` ID during S3 upload, then switches to [analysisId]).
+  final String? trackingAnalysisId;
+
   final String? errorMessage;
   final String? adviceError;
   final bool isRetryingAdvice;
@@ -103,6 +109,7 @@ class PoseAnalysisState extends Equatable {
     PoseAnalysisResult? analysisResult,
     String? videoId,
     String? analysisId,
+    String? trackingAnalysisId,
     String? errorMessage,
     String? adviceError,
     bool? isRetryingAdvice,
@@ -131,6 +138,7 @@ class PoseAnalysisState extends Equatable {
       analysisResult: analysisResult ?? this.analysisResult,
       videoId: videoId ?? this.videoId,
       analysisId: analysisId ?? this.analysisId,
+      trackingAnalysisId: trackingAnalysisId ?? this.trackingAnalysisId,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       adviceError: clearAdviceError ? null : (adviceError ?? this.adviceError),
       isRetryingAdvice: isRetryingAdvice ?? this.isRetryingAdvice,
@@ -153,6 +161,7 @@ class PoseAnalysisState extends Equatable {
     analysisResult,
     videoId,
     analysisId,
+    trackingAnalysisId,
     errorMessage,
     adviceError,
     isRetryingAdvice,

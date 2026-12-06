@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/core/l10n/app_localizations.dart';
+import 'package:mobile/features/analysis/presentation/controllers/pose_analysis_controller.dart';
 import 'package:mobile/features/climb_session/domain/entities/climb_session.dart';
 import 'package:mobile/routing/routes.dart';
 
@@ -27,6 +28,10 @@ class AnalysisSelectionScreen extends ConsumerWidget {
     WidgetRef ref,
     AnalysisType type,
   ) {
+    final current = ref.read(poseAnalysisControllerProvider);
+    if (current.isCompleted || current.isError) {
+      ref.read(poseAnalysisControllerProvider.notifier).reset();
+    }
     context.pushNamed(AppRoute.record.name, extra: {'type': type});
   }
 

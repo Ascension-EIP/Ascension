@@ -15,6 +15,7 @@ import 'package:mobile/core/l10n/app_localizations.dart';
 import 'package:mobile/features/climb_session/domain/entities/climb_session.dart';
 import 'package:mobile/features/climb_session/presentation/controllers/climb_session_controller.dart';
 import 'package:mobile/features/climb_session/presentation/widgets/analysis_summary_card.dart';
+import 'package:mobile/features/climb_session/presentation/widgets/history_action_sheets.dart';
 import 'package:mobile/routing/routes.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
@@ -330,6 +331,13 @@ class _AllAnalysesScreenState extends ConsumerState<AllAnalysesScreen> {
                                     analysis: analyses[i],
                                     onTap: () =>
                                         unawaited(_openAnalysis(analyses[i])),
+                                    onLongPress: () => unawaited(
+                                      showAnalysisActionsSheet(
+                                        context: context,
+                                        ref: ref,
+                                        analysis: analyses[i],
+                                      ),
+                                    ),
                                   )
                                   .animate()
                                   .fadeIn(

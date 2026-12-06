@@ -216,12 +216,14 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
     String sessionId, {
     String? title,
     String? notes,
+    ClimbSessionVisibility? visibility,
     DateTime? endedAt,
   }) async {
     final result = await _remote.updateSession(
       sessionId,
       title: title,
       notes: notes,
+      visibility: visibility,
       endedAt: endedAt,
     );
 
@@ -272,7 +274,10 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
   }
 
   @override
-  Future<Result<void>> deleteSession(String sessionId) async {
+  Future<Result<void>> deleteSession(
+    String sessionId, {
+    bool deleteAnalyses = false,
+  }) async {
     if (!ClimbSessionLocalDataSourceImpl.isValidUuid(sessionId)) {
       try {
         final active = await _local.getActiveSession();
@@ -289,11 +294,22 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
               )
               .toList(),
         );
+        if (deleteAnalyses) {
+          final cachedAnalyses = await _local.getPreviousAnalyses();
+          await _local.savePreviousAnalyses(
+            cachedAnalyses
+                .where((a) => a.climbingSessionId != sessionId)
+                .toList(),
+          );
+        }
       } catch (_) {}
       return const Success(null);
     }
 
-    final result = await _remote.deleteSession(sessionId);
+    final result = await _remote.deleteSession(
+      sessionId,
+      deleteAnalyses: deleteAnalyses,
+    );
 
     final isNotFound =
         result is Error &&
@@ -311,6 +327,14 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
         await _local.savePreviousSessions(
           previous.where((s) => s.id != sessionId).toList(),
         );
+        if (deleteAnalyses) {
+          final cachedAnalyses = await _local.getPreviousAnalyses();
+          await _local.savePreviousAnalyses(
+            cachedAnalyses
+                .where((a) => a.climbingSessionId != sessionId)
+                .toList(),
+          );
+        }
       } catch (_) {}
       return const Success(null);
     }

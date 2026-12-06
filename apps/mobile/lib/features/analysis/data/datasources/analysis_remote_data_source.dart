@@ -41,6 +41,8 @@ abstract class AnalysisRemoteDataSource {
 
   Future<Result<AnalysisResponseModel>> getAnalysis(String analysisId);
 
+  Future<Result<void>> deleteAnalysis(String analysisId);
+
   Future<Result<AdviceResponseModel>> triggerAdvice(String videoId);
 
   Future<Result<AdviceResponseModel>> retryAdvice(String videoId);
@@ -180,6 +182,14 @@ class AnalysisRemoteDataSourceImpl implements AnalysisRemoteDataSource {
       }
       throw const FormatException('errors.invalidAnalysisDetailsResponse');
     });
+  }
+
+  @override
+  Future<Result<void>> deleteAnalysis(String analysisId) async {
+    final result = await _apiClient.delete<dynamic>(
+      ApiEndpoints.analysisDetails(analysisId),
+    );
+    return result.map((_) {});
   }
 
   @override

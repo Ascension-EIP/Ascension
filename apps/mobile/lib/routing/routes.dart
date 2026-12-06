@@ -13,6 +13,7 @@ enum AppRoute {
   sessions('/sessions', 'sessions'),
   allSessions('/sessions/all', 'allSessions'),
   sessionDetail('/sessions/detail/:id', 'sessionDetail'),
+  editSession('/sessions/edit/:id', 'editSession'),
   newSession('/sessions/new', 'newSession'),
   activeSession('/sessions/active', 'activeSession'),
   analysisSelection('/sessions/analysis', 'analysisSelection'),
