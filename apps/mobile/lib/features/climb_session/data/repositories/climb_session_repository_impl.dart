@@ -58,7 +58,7 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
 
   @override
   Future<Result<List<ClimbSession>>> getPreviousSessions({
-    int limit = 50,
+    int limit = 100,
     int offset = 0,
   }) async {
     final result = await _remote.getSessions(limit: limit, offset: offset);
@@ -94,7 +94,7 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
 
   @override
   Future<Result<List<ClimbAnalysisSummary>>> getPreviousAnalyses({
-    int limit = 50,
+    int limit = 100,
     int offset = 0,
   }) async {
     final result = await _remote.getAnalyses(limit: limit, offset: offset);
@@ -249,6 +249,14 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
         if (detailsResult is Success<ClimbSessionModel>) {
           await _local.saveActiveSession(detailsResult.data);
         }
+        try {
+          final cachedAnalyses = await _local.getPreviousAnalyses();
+          final model = ClimbAnalysisSummaryModel.fromEntity(analysis);
+          await _local.savePreviousAnalyses([
+            model,
+            ...cachedAnalyses.where((a) => a.id != analysis.id),
+          ]);
+        } catch (_) {}
         return const Success(null);
       case Error(:final failure):
         return Error(failure);
@@ -308,6 +316,41 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
     }
 
     return result;
+  }
+
+  @override
+  Future<void> syncLocalCache({
+    ClimbSession? activeSession,
+    bool updateActiveSession = false,
+    List<ClimbSession>? previousSessions,
+    List<ClimbAnalysisSummary>? previousAnalyses,
+  }) async {
+    try {
+      if (updateActiveSession) {
+        await _local.saveActiveSession(
+          activeSession != null
+              ? ClimbSessionModel.fromEntity(activeSession)
+              : null,
+        );
+      }
+      if (previousSessions != null) {
+        await _local.savePreviousSessions(
+          previousSessions.map(ClimbSessionModel.fromEntity).toList(),
+        );
+      }
+      if (previousAnalyses != null) {
+        await _local.savePreviousAnalyses(
+          previousAnalyses.map(ClimbAnalysisSummaryModel.fromEntity).toList(),
+        );
+      }
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> clearLocalCache() async {
+    try {
+      await _local.clear();
+    } catch (_) {}
   }
 }
 

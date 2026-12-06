@@ -249,6 +249,17 @@ class TestClimbSessionRepository implements ClimbSessionRepository {
     previousSessions.removeWhere((s) => s.id == sessionId);
     return const Success(null);
   }
+
+  @override
+  Future<void> syncLocalCache({
+    ClimbSession? activeSession,
+    bool updateActiveSession = false,
+    List<ClimbSession>? previousSessions,
+    List<ClimbAnalysisSummary>? previousAnalyses,
+  }) async {}
+
+  @override
+  Future<void> clearLocalCache() async {}
 }
 
 class MockSecureStorageService extends SecureStorageService {

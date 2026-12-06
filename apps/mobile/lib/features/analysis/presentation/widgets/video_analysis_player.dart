@@ -30,10 +30,7 @@ class VideoAnalysisPlayer extends StatefulWidget {
     this.initialPlay = true,
     this.maxVideoHeight,
     this.seekNotifier,
-  }) : assert(
-         videoFile != null || videoUrl != null,
-         'Must provide either videoFile or videoUrl',
-       );
+  });
 
   final XFile? videoFile;
   final String? videoUrl;
@@ -48,13 +45,14 @@ class VideoAnalysisPlayer extends StatefulWidget {
 
 class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer>
     with SingleTickerProviderStateMixin {
-  late VideoPlayerController _controller;
+  VideoPlayerController? _controller;
   late final Ticker _syncTicker;
   final Stopwatch _playbackClock = Stopwatch();
   final ValueNotifier<FramePose?> _currentPoseNotifier = ValueNotifier(null);
 
   bool _isInitialized = false;
   bool _hasError = false;
+  bool _isSourceMissing = false;
   bool _showSkeleton = true;
   final bool _showAngles = true;
   double _playbackSpeed = 1.0;
@@ -82,30 +80,75 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer>
       oldWidget.seekNotifier?.removeListener(_onSeekRequested);
       widget.seekNotifier?.addListener(_onSeekRequested);
     }
+    if (oldWidget.videoFile?.path != widget.videoFile?.path ||
+        oldWidget.videoUrl != widget.videoUrl) {
+      _disposeController();
+      _isInitialized = false;
+      _hasError = false;
+      _isSourceMissing = false;
+      _initPlayer();
+      return;
+    }
     if (oldWidget.analysisResult != widget.analysisResult && _isInitialized) {
       _updatePoseAtMs(_estimatedVideoMs().round());
       _syncTickerState();
     }
   }
 
+  void _disposeController() {
+    final controller = _controller;
+    if (controller == null) return;
+    _controller = null;
+    if (_isInitialized) {
+      controller.removeListener(_onControllerUpdate);
+    }
+    try {
+      controller.dispose();
+    } catch (_) {}
+  }
+
   Future<void> _initPlayer() async {
+    final VideoPlayerController controller;
     if (widget.videoFile != null) {
       if (kIsWeb) {
-        _controller = VideoPlayerController.networkUrl(
+        controller = VideoPlayerController.networkUrl(
           Uri.parse(widget.videoFile!.path),
         );
       } else {
-        _controller = VideoPlayerController.file(File(widget.videoFile!.path));
+        final file = File(widget.videoFile!.path);
+        if (!file.existsSync() &&
+            widget.videoUrl != null &&
+            widget.videoUrl!.isNotEmpty) {
+          controller = VideoPlayerController.networkUrl(
+            Uri.parse(widget.videoUrl!),
+          );
+        } else {
+          controller = VideoPlayerController.file(file);
+        }
       }
-    } else {
-      _controller = VideoPlayerController.networkUrl(
+    } else if (widget.videoUrl != null && widget.videoUrl!.isNotEmpty) {
+      controller = VideoPlayerController.networkUrl(
         Uri.parse(widget.videoUrl!),
       );
+    } else {
+      if (mounted) {
+        setState(() {
+          _hasError = true;
+          _isSourceMissing = true;
+        });
+      }
+      return;
     }
 
+    _controller = controller;
+
     try {
-      await _controller.initialize();
-      _controller.addListener(_onControllerUpdate);
+      await controller.initialize();
+      if (!mounted || _controller != controller) {
+        await controller.dispose();
+        return;
+      }
+      controller.addListener(_onControllerUpdate);
 
       final pendingSeek = widget.seekNotifier?.value;
       if (pendingSeek != null && pendingSeek.seq != _lastHandledSeekSeq) {
@@ -114,20 +157,20 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer>
       }
 
       if (widget.initialPlay || pendingSeek != null) {
-        await _controller.play();
+        await controller.play();
       }
-      if (mounted) {
+      if (mounted && _controller == controller) {
         _isInitialized = true;
-        final initialMs = _controller.value.position.inMilliseconds;
+        final initialMs = controller.value.position.inMilliseconds;
         _lastReportedVideoMs = initialMs;
-        _wasPlaying = _controller.value.isPlaying;
+        _wasPlaying = controller.value.isPlaying;
         _anchorTo(initialMs.toDouble());
         _syncTickerState();
         setState(() {});
       }
     } catch (e) {
       debugPrint('Error initializing video player: $e');
-      if (mounted) {
+      if (mounted && _controller == controller) {
         setState(() {
           _hasError = true;
         });
@@ -143,15 +186,16 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer>
 
   double _estimatedVideoMs() {
     if (_dragPositionMs != null) return _dragPositionMs!;
-    if (!_isInitialized) return 0;
-    if (!_controller.value.isPlaying || _controller.value.isBuffering) {
+    final controller = _controller;
+    if (!_isInitialized || controller == null) return 0;
+    if (!controller.value.isPlaying || controller.value.isBuffering) {
       return _anchorVideoMs;
     }
 
     final elapsedMs =
         (_playbackClock.elapsedMicroseconds - _anchorClockMicros) / 1000.0;
     final estimated = _anchorVideoMs + elapsedMs * _playbackSpeed;
-    final durationMs = _controller.value.duration.inMilliseconds.toDouble();
+    final durationMs = controller.value.duration.inMilliseconds.toDouble();
     if (durationMs > 0) {
       return estimated.clamp(0.0, durationMs);
     }
@@ -173,11 +217,13 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer>
   }
 
   void _syncTickerState() {
+    final controller = _controller;
     final shouldTick =
         _isInitialized &&
+        controller != null &&
         widget.analysisResult != null &&
-        _controller.value.isPlaying &&
-        !_controller.value.isBuffering &&
+        controller.value.isPlaying &&
+        !controller.value.isBuffering &&
         _dragPositionMs == null;
 
     if (shouldTick && !_syncTicker.isActive) {
@@ -188,31 +234,35 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer>
   }
 
   Future<void> _seekToClamped(Duration target) async {
-    final duration = _controller.value.duration;
+    final controller = _controller;
+    if (controller == null) return;
+    final duration = controller.value.duration;
     final clamped = target < Duration.zero
         ? Duration.zero
         : (duration > Duration.zero && target > duration ? duration : target);
     final clampedMs = clamped.inMilliseconds;
     _lastReportedVideoMs = clampedMs;
     _anchorTo(clampedMs.toDouble());
-    await _controller.seekTo(clamped);
+    await controller.seekTo(clamped);
   }
 
   Future<void> _onSeekRequested() async {
     final request = widget.seekNotifier?.value;
+    final controller = _controller;
     if (request == null || request.seq == _lastHandledSeekSeq) return;
-    if (!_isInitialized || _hasError) return;
+    if (!_isInitialized || _hasError || controller == null) return;
 
     _lastHandledSeekSeq = request.seq;
     await _seekToClamped(request.position);
-    if (!_controller.value.isPlaying) {
-      await _controller.play();
+    if (!controller.value.isPlaying) {
+      await controller.play();
     }
   }
 
   void _onControllerUpdate() {
-    if (!mounted) return;
-    final value = _controller.value;
+    final controller = _controller;
+    if (!mounted || controller == null) return;
+    final value = controller.value;
     final reportedMs = value.position.inMilliseconds;
     final isPlaying = value.isPlaying;
 
@@ -244,37 +294,36 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer>
     _syncTicker.dispose();
     _playbackClock.stop();
     _currentPoseNotifier.dispose();
-    if (_isInitialized) {
-      _controller.removeListener(_onControllerUpdate);
-    }
-    try {
-      _controller.dispose();
-    } catch (_) {}
+    _disposeController();
     super.dispose();
   }
 
   void _togglePlayPause() {
+    final controller = _controller;
+    if (controller == null) return;
     setState(() {
-      if (_controller.value.isPlaying) {
-        _controller.pause();
+      if (controller.value.isPlaying) {
+        controller.pause();
       } else {
-        if (_controller.value.position >= _controller.value.duration) {
+        if (controller.value.position >= controller.value.duration) {
           _lastReportedVideoMs = 0;
           _anchorTo(0);
-          _controller.seekTo(Duration.zero);
+          controller.seekTo(Duration.zero);
         }
-        _controller.play();
+        controller.play();
       }
     });
   }
 
   void _cycleSpeed() {
+    final controller = _controller;
+    if (controller == null) return;
     final speeds = [0.5, 1.0, 1.5];
     final nextIndex = (speeds.indexOf(_playbackSpeed) + 1) % speeds.length;
     _anchorTo(_estimatedVideoMs());
     setState(() {
       _playbackSpeed = speeds[nextIndex];
-      _controller.setPlaybackSpeed(_playbackSpeed);
+      controller.setPlaybackSpeed(_playbackSpeed);
     });
   }
 
@@ -287,6 +336,12 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer>
   @override
   Widget build(BuildContext context) {
     if (_hasError) {
+      final errorTitle = _isSourceMissing
+          ? context.tr('analysis.videoRemoteUnavailableTitle')
+          : context.tr('analysis.videoPlaybackErrorTitle');
+      final errorDesc = _isSourceMissing
+          ? context.tr('analysis.videoRemoteUnavailableDesc')
+          : context.tr('analysis.videoPlaybackErrorDesc');
       return FCard(
         child: SizedBox(
           height: 240,
@@ -310,7 +365,7 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer>
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    context.tr('analysis.videoPlaybackErrorTitle'),
+                    errorTitle,
                     textAlign: TextAlign.center,
                     style: context.theme.typography.body.md.copyWith(
                       fontWeight: FontWeight.w600,
@@ -319,7 +374,7 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer>
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    context.tr('analysis.videoPlaybackErrorDesc'),
+                    errorDesc,
                     textAlign: TextAlign.center,
                     style: context.theme.typography.body.sm.copyWith(
                       color: context.theme.colors.mutedForeground,
@@ -334,7 +389,8 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer>
       ).animate().fadeIn(duration: 250.ms).slideY(begin: 0.03);
     }
 
-    if (!_isInitialized) {
+    final controller = _controller;
+    if (!_isInitialized || controller == null) {
       return Container(
         height: 280,
         decoration: BoxDecoration(
@@ -347,10 +403,10 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer>
       );
     }
 
-    final videoSize = _controller.value.size;
-    final isPlaying = _controller.value.isPlaying;
-    final position = _controller.value.position;
-    final duration = _controller.value.duration;
+    final videoSize = controller.value.size;
+    final isPlaying = controller.value.isPlaying;
+    final position = controller.value.position;
+    final duration = controller.value.duration;
     final displayPosition = _dragPositionMs != null
         ? Duration(milliseconds: _dragPositionMs!.toInt())
         : position;
@@ -360,14 +416,14 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer>
       child: Container(
         color: Colors.black,
         child: AspectRatio(
-          aspectRatio: _controller.value.aspectRatio > 0
-              ? _controller.value.aspectRatio
+          aspectRatio: controller.value.aspectRatio > 0
+              ? controller.value.aspectRatio
               : 16 / 9,
           child: Stack(
             fit: StackFit.expand,
             children: [
               // Video stream
-              VideoPlayer(_controller),
+              VideoPlayer(controller),
 
               // Edge Rendering Skeleton Overlay (only when analysis result is present)
               if (widget.analysisResult != null)
@@ -451,12 +507,12 @@ class _VideoAnalysisPlayerState extends State<VideoAnalysisPlayer>
                 _dragPositionMs = val;
               });
               _anchorTo(val);
-              _controller.seekTo(Duration(milliseconds: val.toInt()));
+              controller.seekTo(Duration(milliseconds: val.toInt()));
             },
             onChangeEnd: (val) {
               _lastReportedVideoMs = val.round();
               _anchorTo(val);
-              _controller.seekTo(Duration(milliseconds: val.toInt()));
+              controller.seekTo(Duration(milliseconds: val.toInt()));
               setState(() {
                 _dragPositionMs = null;
               });

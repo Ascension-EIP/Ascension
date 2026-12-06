@@ -153,6 +153,10 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
       clearEta: true,
     );
 
+    String? triggeredAnalysisId;
+    String? uploadedVideoId;
+    final analysisCreatedAt = DateTime.now();
+
     try {
       final size = state.videoSizeBytes ?? await videoFile.length();
       const contentType = 'video/mp4';
@@ -177,6 +181,7 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
 
       final uploadData = (uploadUrlResult as Success<VideoUploadUrlModel>).data;
       final videoId = uploadData.videoId;
+      uploadedVideoId = videoId;
 
       if (!_isActiveRun(runId)) return;
       state = state.copyWith(
@@ -277,6 +282,31 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
       final analysisData =
           (triggerResult as Success<AnalysisResponseModel>).data;
       final analysisId = analysisData.id;
+      triggeredAnalysisId = analysisId;
+
+      // Immediately register the in-progress analysis in session history & cache
+      final resolvedSessionId =
+          climbingSessionId ??
+          ref.read(climbSessionControllerProvider).activeSession?.id;
+      try {
+        ref
+            .read(climbSessionControllerProvider.notifier)
+            .upsertAnalysis(
+              ClimbAnalysisSummary(
+                id: analysisId,
+                title: title ?? AnalysisType.pose2d.translationKey,
+                type: AnalysisType.pose2d,
+                status: AnalysisStatus.inProgress,
+                createdAt: analysisCreatedAt,
+                videoId: videoId,
+                climbingSessionId: resolvedSessionId,
+                progressPercentage: analysisData.progress,
+                startedAt: analysisData.startedAt,
+              ),
+            );
+      } catch (e) {
+        debugPrint('Could not register in-progress analysis: $e');
+      }
 
       if (!_isActiveRun(runId)) return;
       state = state.copyWith(
@@ -307,27 +337,26 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
         );
       }
 
-      // Link to session if one is active
+      // Update history & active session immediately (for both session-linked and standalone analyses)
       try {
-        final activeSession = ref
-            .read(climbSessionControllerProvider)
-            .activeSession;
-        if (activeSession != null) {
-          final summary = ClimbAnalysisSummary(
-            id: analysisId,
-            title: title ?? AnalysisType.pose2d.translationKey,
-            type: AnalysisType.pose2d,
-            status: AnalysisStatus.completed,
-            createdAt: DateTime.now(),
-            videoId: videoId,
-            climbingSessionId: activeSession.id,
-          );
-          await ref
-              .read(climbSessionControllerProvider.notifier)
-              .addAnalysis(summary);
-        }
+        final completedSummary = ClimbAnalysisSummary(
+          id: analysisId,
+          title: title ?? AnalysisType.pose2d.translationKey,
+          type: AnalysisType.pose2d,
+          status: AnalysisStatus.completed,
+          createdAt: analysisCreatedAt,
+          videoId: videoId,
+          climbingSessionId: resolvedSessionId,
+          progressPercentage: 100,
+          completedAt: DateTime.now(),
+        );
+        ref
+            .read(climbSessionControllerProvider.notifier)
+            .upsertAnalysis(completedSummary);
       } catch (e) {
-        debugPrint('Could not attach analysis to active session: $e');
+        debugPrint(
+          'Could not update completed analysis in session history: $e',
+        );
       }
 
       if (!_isActiveRun(runId)) return;
@@ -353,6 +382,26 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
       );
     } catch (e) {
       if (!_isActiveRun(runId)) return;
+      if (triggeredAnalysisId != null) {
+        try {
+          final resolvedSessionId =
+              climbingSessionId ??
+              ref.read(climbSessionControllerProvider).activeSession?.id;
+          ref
+              .read(climbSessionControllerProvider.notifier)
+              .upsertAnalysis(
+                ClimbAnalysisSummary(
+                  id: triggeredAnalysisId,
+                  title: title ?? AnalysisType.pose2d.translationKey,
+                  type: AnalysisType.pose2d,
+                  status: AnalysisStatus.failed,
+                  createdAt: analysisCreatedAt,
+                  videoId: uploadedVideoId,
+                  climbingSessionId: resolvedSessionId,
+                ),
+              );
+        } catch (_) {}
+      }
       state = state.copyWith(
         flowStep: PoseAnalysisFlowStep.error,
         errorMessage: _l10n.tr('analysis.errorFailed', {

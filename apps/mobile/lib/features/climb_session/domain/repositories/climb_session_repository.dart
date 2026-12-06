@@ -15,7 +15,7 @@ abstract class ClimbSessionRepository {
 
   /// Retrieves previous completed sessions.
   Future<Result<List<ClimbSession>>> getPreviousSessions({
-    int limit = 50,
+    int limit = 100,
     int offset = 0,
   });
 
@@ -24,7 +24,7 @@ abstract class ClimbSessionRepository {
 
   /// Retrieves recent previous analyses.
   Future<Result<List<ClimbAnalysisSummary>>> getPreviousAnalyses({
-    int limit = 50,
+    int limit = 100,
     int offset = 0,
   });
 
@@ -65,4 +65,15 @@ abstract class ClimbSessionRepository {
 
   /// Deletes a climbing session.
   Future<Result<void>> deleteSession(String sessionId);
+
+  /// Synchronizes the local cache with the latest in-memory session/analysis state.
+  Future<void> syncLocalCache({
+    ClimbSession? activeSession,
+    bool updateActiveSession = false,
+    List<ClimbSession>? previousSessions,
+    List<ClimbAnalysisSummary>? previousAnalyses,
+  });
+
+  /// Clears all locally cached climbing sessions and analyses (e.g. on logout).
+  Future<void> clearLocalCache();
 }
