@@ -175,6 +175,25 @@ Future<void> _reanalyze({
     return;
   }
 
+  // `analyses.video_id` has a UNIQUE constraint in Postgres, so delete the previous
+  // analysis row first (the underlying video record & S3 object remain untouched).
+  final deleteRes = await repo.deleteAnalysis(analysis.id);
+  if (!context.mounted) return;
+
+  final isNotFound =
+      deleteRes is Error &&
+      (deleteRes.failure.params['status'] == '404' ||
+          deleteRes.failure.message.contains('404') ||
+          deleteRes.failure.message.toLowerCase().contains('not found'));
+
+  if (deleteRes is Error && !isNotFound) {
+    await _showErrorDialog(
+      context: context,
+      message: deleteRes.failure.localizedMessage(l10n),
+    );
+    return;
+  }
+
   final triggerRes = await repo.triggerAnalysis(
     videoId: videoId,
     type: analysis.type.apiValue,
@@ -197,7 +216,7 @@ Future<void> _reanalyze({
       );
       ref
           .read(climbSessionControllerProvider.notifier)
-          .upsertAnalysis(newSummary);
+          .replaceAnalysisId(oldId: analysis.id, updated: newSummary);
       onReanalyzed?.call(newSummary);
 
       await context.pushNamed(

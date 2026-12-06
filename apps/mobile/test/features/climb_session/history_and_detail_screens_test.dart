@@ -48,6 +48,7 @@ class _FakeAnalysisRepository implements AnalysisRepository {
   final Completer<Result<AnalysisResponseModel>>? getAnalysisCompleter;
   bool downloadUrlRequested = false;
   final List<String> deletedAnalysisIds = [];
+  final List<String> callLog = [];
 
   @override
   Future<Result<AnalysisResponseModel>> getAnalysis(String analysisId) async {
@@ -60,6 +61,7 @@ class _FakeAnalysisRepository implements AnalysisRepository {
   @override
   Future<Result<void>> deleteAnalysis(String analysisId) async {
     deletedAnalysisIds.add(analysisId);
+    callLog.add('delete:$analysisId');
     return const Success(null);
   }
 
@@ -103,7 +105,10 @@ class _FakeAnalysisRepository implements AnalysisRepository {
     required String videoId,
     required String type,
     required String visibility,
-  }) async => analysisResult;
+  }) async {
+    callLog.add('trigger:$videoId');
+    return analysisResult;
+  }
 
   @override
   Future<Result<AdviceResponseModel>> triggerAdvice(String videoId) async =>
@@ -614,196 +619,276 @@ void main() {
     );
   });
 
-  group(
-    'Refinements: badge icon color, long-press sheets, and edit session',
-    () {
-      testWidgets(
-        'AnalysisSummaryCard failed badge icon matches destructive badge text color (not white)',
-        (tester) async {
-          final failedAnalysis = ClimbAnalysisSummary(
-            id: 'failed-1',
-            title: 'Analyse échouée',
-            type: AnalysisType.pose2d,
-            status: AnalysisStatus.failed,
-            createdAt: DateTime(2026, 12, 7, 15, 0),
-          );
+  group('Refinements: badge icon color, long-press sheets, and edit session', () {
+    testWidgets(
+      'AnalysisSummaryCard failed badge icon matches destructive badge text color (not white)',
+      (tester) async {
+        final failedAnalysis = ClimbAnalysisSummary(
+          id: 'failed-1',
+          title: 'Analyse échouée',
+          type: AnalysisType.pose2d,
+          status: AnalysisStatus.failed,
+          createdAt: DateTime(2026, 12, 7, 15, 0),
+        );
 
-          await tester.pumpWidget(
-            _wrapTest(
-              child: Scaffold(
-                body: AnalysisSummaryCard(analysis: failedAnalysis),
-              ),
-              prefs: prefs,
+        await tester.pumpWidget(
+          _wrapTest(
+            child: Scaffold(
+              body: AnalysisSummaryCard(analysis: failedAnalysis),
             ),
-          );
-          await tester.pumpAndSettle();
+            prefs: prefs,
+          ),
+        );
+        await tester.pumpAndSettle();
 
-          final iconWidget = tester.widget<Icon>(
-            find.byIcon(FLucideIcons.alertTriangle),
-          );
-          final badgeContext = tester.element(find.text('Échouée'));
-          final expectedColor = DefaultTextStyle.of(badgeContext).style.color;
+        final iconWidget = tester.widget<Icon>(
+          find.byIcon(FLucideIcons.alertTriangle),
+        );
+        final badgeContext = tester.element(find.text('Échouée'));
+        final expectedColor = DefaultTextStyle.of(badgeContext).style.color;
 
-          expect(iconWidget.color, isNotNull);
-          expect(iconWidget.color, equals(expectedColor));
-          expect(iconWidget.color, isNot(equals(Colors.white)));
-        },
-      );
+        expect(iconWidget.color, isNotNull);
+        expect(iconWidget.color, equals(expectedColor));
+        expect(iconWidget.color, isNot(equals(Colors.white)));
+      },
+    );
 
-      testWidgets(
-        'long-press on analysis opens bottom sheet with Re-analyze and Delete, and confirms deletion',
-        (tester) async {
-          final now = DateTime(2026, 12, 7, 14, 0);
-          final sessionRepo = TestClimbSessionRepository(
-            previousAnalyses: [
-              ClimbAnalysisSummary(
-                id: 'an-del-1',
-                title: 'Voie à supprimer',
-                type: AnalysisType.pose2d,
-                status: AnalysisStatus.completed,
-                createdAt: now,
-                videoId: 'vid-del-1',
-              ),
-            ],
-          );
-          final analysisRepo = _FakeAnalysisRepository(
-            analysisResult: const Error(ServerFailure('unused')),
-          );
-
-          await tester.pumpWidget(
-            _wrapTest(
-              child: const SessionsScreen(),
-              prefs: prefs,
-              sessionRepo: sessionRepo,
-              analysisRepo: analysisRepo,
+    testWidgets(
+      'long-press on analysis opens bottom sheet with Re-analyze and Delete, and confirms deletion',
+      (tester) async {
+        final now = DateTime(2026, 12, 7, 14, 0);
+        final sessionRepo = TestClimbSessionRepository(
+          previousAnalyses: [
+            ClimbAnalysisSummary(
+              id: 'an-del-1',
+              title: 'Voie à supprimer',
+              type: AnalysisType.pose2d,
+              status: AnalysisStatus.completed,
+              createdAt: now,
+              videoId: 'vid-del-1',
             ),
-          );
-          await tester.pumpAndSettle();
+          ],
+        );
+        final analysisRepo = _FakeAnalysisRepository(
+          analysisResult: const Error(ServerFailure('unused')),
+        );
 
-          final analysisCard = find.text('Voie à supprimer');
-          await tester.ensureVisible(analysisCard);
-          await tester.longPress(analysisCard);
-          await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          _wrapTest(
+            child: const SessionsScreen(),
+            prefs: prefs,
+            sessionRepo: sessionRepo,
+            analysisRepo: analysisRepo,
+          ),
+        );
+        await tester.pumpAndSettle();
 
-          expect(find.text('Ré-analyser'), findsOneWidget);
-          expect(find.text('Supprimer l\'analyse'), findsOneWidget);
+        final analysisCard = find.text('Voie à supprimer');
+        await tester.ensureVisible(analysisCard);
+        await tester.longPress(analysisCard);
+        await tester.pumpAndSettle();
 
-          await tester.tap(find.text('Supprimer l\'analyse'));
-          await tester.pumpAndSettle();
+        expect(find.text('Ré-analyser'), findsOneWidget);
+        expect(find.text('Supprimer l\'analyse'), findsOneWidget);
 
-          expect(find.text('Supprimer l\'analyse ?'), findsOneWidget);
-          await tester.tap(find.widgetWithText(FButton, 'Supprimer'));
-          await tester.pumpAndSettle();
+        await tester.tap(find.text('Supprimer l\'analyse'));
+        await tester.pumpAndSettle();
 
-          expect(analysisRepo.deletedAnalysisIds, contains('an-del-1'));
-          expect(find.text('Voie à supprimer'), findsNothing);
-        },
-      );
+        expect(find.text('Supprimer l\'analyse ?'), findsOneWidget);
+        await tester.tap(find.widgetWithText(FButton, 'Supprimer'));
+        await tester.pumpAndSettle();
 
-      testWidgets(
-        'long-press on session opens bottom sheet with Delete only and confirms cascading deletion',
-        (tester) async {
-          final now = DateTime(2026, 12, 7, 14, 0);
-          final sessionRepo = TestClimbSessionRepository(
-            previousSessions: [
-              ClimbSession(
-                id: 'sess-del-1',
-                name: 'Session à supprimer',
-                visibility: ClimbSessionVisibility.private,
-                startedAt: now.subtract(const Duration(hours: 2)),
-                endedAt: now.subtract(const Duration(hours: 1)),
-              ),
-            ],
-            previousAnalyses: [
-              ClimbAnalysisSummary(
-                id: 'an-in-sess',
-                title: 'Analyse liée',
-                type: AnalysisType.pose2d,
-                status: AnalysisStatus.completed,
-                createdAt: now.subtract(const Duration(minutes: 90)),
-                climbingSessionId: 'sess-del-1',
-              ),
-            ],
-          );
+        expect(analysisRepo.deletedAnalysisIds, contains('an-del-1'));
+        expect(find.text('Voie à supprimer'), findsNothing);
+      },
+    );
 
-          await tester.pumpWidget(
-            _wrapTest(
-              child: const SessionsScreen(),
-              prefs: prefs,
-              sessionRepo: sessionRepo,
+    testWidgets(
+      'long-press on session opens bottom sheet with Delete only and confirms cascading deletion',
+      (tester) async {
+        final now = DateTime(2026, 12, 7, 14, 0);
+        final sessionRepo = TestClimbSessionRepository(
+          previousSessions: [
+            ClimbSession(
+              id: 'sess-del-1',
+              name: 'Session à supprimer',
+              visibility: ClimbSessionVisibility.private,
+              startedAt: now.subtract(const Duration(hours: 2)),
+              endedAt: now.subtract(const Duration(hours: 1)),
             ),
-          );
-          await tester.pumpAndSettle();
-
-          final sessionCard = find.text('Session à supprimer');
-          await tester.longPress(sessionCard);
-          await tester.pumpAndSettle();
-
-          expect(find.text('Supprimer la session'), findsOneWidget);
-          expect(find.text('Ré-analyser'), findsNothing);
-
-          await tester.tap(find.text('Supprimer la session'));
-          await tester.pumpAndSettle();
-
-          expect(find.text('Supprimer la session ?'), findsOneWidget);
-          expect(
-            find.textContaining('supprimera également toutes les analyses'),
-            findsOneWidget,
-          );
-
-          await tester.tap(find.widgetWithText(FButton, 'Supprimer'));
-          await tester.pumpAndSettle();
-
-          expect(find.text('Session à supprimer'), findsNothing);
-          expect(find.text('Analyse liée'), findsNothing);
-        },
-      );
-
-      testWidgets(
-        'SessionDetailScreen shows pencil edit action and EditSessionScreen renders metadata form',
-        (tester) async {
-          final now = DateTime(2026, 12, 7, 14, 0);
-          final session = ClimbSession(
-            id: 'session-edit-ui',
-            name: 'Session Arkose',
-            visibility: ClimbSessionVisibility.friends,
-            startedAt: now.subtract(const Duration(hours: 2)),
-            endedAt: now.subtract(const Duration(hours: 1)),
-          );
-          final repo = TestClimbSessionRepository(previousSessions: [session]);
-
-          await tester.pumpWidget(
-            _wrapTest(
-              child: SessionDetailScreen(
-                sessionId: session.id,
-                initialSession: session,
-              ),
-              prefs: prefs,
-              sessionRepo: repo,
+          ],
+          previousAnalyses: [
+            ClimbAnalysisSummary(
+              id: 'an-in-sess',
+              title: 'Analyse liée',
+              type: AnalysisType.pose2d,
+              status: AnalysisStatus.completed,
+              createdAt: now.subtract(const Duration(minutes: 90)),
+              climbingSessionId: 'sess-del-1',
             ),
-          );
-          await tester.pumpAndSettle();
+          ],
+        );
 
-          expect(find.byIcon(FLucideIcons.pencil), findsOneWidget);
+        await tester.pumpWidget(
+          _wrapTest(
+            child: const SessionsScreen(),
+            prefs: prefs,
+            sessionRepo: sessionRepo,
+          ),
+        );
+        await tester.pumpAndSettle();
 
-          // Render EditSessionScreen directly and verify pre-filled form fields
-          await tester.pumpWidget(
-            _wrapTest(
-              child: EditSessionScreen(session: session),
-              prefs: prefs,
-              sessionRepo: repo,
+        final sessionCard = find.text('Session à supprimer');
+        await tester.longPress(sessionCard);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Supprimer la session'), findsOneWidget);
+        expect(find.text('Ré-analyser'), findsNothing);
+
+        await tester.tap(find.text('Supprimer la session'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Supprimer la session ?'), findsOneWidget);
+        expect(
+          find.textContaining('supprimera également toutes les analyses'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.widgetWithText(FButton, 'Supprimer'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Session à supprimer'), findsNothing);
+        expect(find.text('Analyse liée'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'SessionDetailScreen shows pencil edit action and EditSessionScreen renders metadata form',
+      (tester) async {
+        final now = DateTime(2026, 12, 7, 14, 0);
+        final session = ClimbSession(
+          id: 'session-edit-ui',
+          name: 'Session Arkose',
+          visibility: ClimbSessionVisibility.friends,
+          startedAt: now.subtract(const Duration(hours: 2)),
+          endedAt: now.subtract(const Duration(hours: 1)),
+        );
+        final repo = TestClimbSessionRepository(previousSessions: [session]);
+
+        await tester.pumpWidget(
+          _wrapTest(
+            child: SessionDetailScreen(
+              sessionId: session.id,
+              initialSession: session,
             ),
-          );
-          await tester.pumpAndSettle();
+            prefs: prefs,
+            sessionRepo: repo,
+          ),
+        );
+        await tester.pumpAndSettle();
 
-          expect(find.text('Modifier la session'), findsOneWidget);
-          expect(find.text('Session Arkose'), findsOneWidget);
-          expect(find.text('Nom de la session'), findsOneWidget);
-          expect(find.text('Lieu'), findsOneWidget);
-          expect(find.text('Visibilité'), findsOneWidget);
-          expect(find.text('Enregistrer'), findsOneWidget);
-        },
-      );
-    },
-  );
+        expect(find.byIcon(FLucideIcons.pencil), findsOneWidget);
+
+        // Render EditSessionScreen directly and verify pre-filled form fields
+        await tester.pumpWidget(
+          _wrapTest(
+            child: EditSessionScreen(session: session),
+            prefs: prefs,
+            sessionRepo: repo,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Modifier la session'), findsOneWidget);
+        expect(find.text('Session Arkose'), findsOneWidget);
+        expect(find.text('Nom de la session'), findsOneWidget);
+        expect(find.text('Lieu'), findsOneWidget);
+        expect(find.text('Visibilité'), findsOneWidget);
+        expect(find.text('Enregistrer'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'AnalysisSummaryCard animates spinner icon when analysis is in progress',
+      (tester) async {
+        final runningAnalysis = ClimbAnalysisSummary(
+          id: 'running-spin-1',
+          title: AnalysisType.pose2d.translationKey,
+          type: AnalysisType.pose2d,
+          status: AnalysisStatus.inProgress,
+          createdAt: DateTime(2026, 12, 7, 15, 0),
+          progressPercentage: 61,
+          remainingSeconds: 4,
+        );
+
+        await tester.pumpWidget(
+          _wrapTest(
+            child: Scaffold(
+              body: AnalysisSummaryCard(analysis: runningAnalysis),
+            ),
+            prefs: prefs,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 250));
+
+        final rotationFinder = find.ancestor(
+          of: find.byIcon(FLucideIcons.loader2),
+          matching: find.byType(RotationTransition),
+        );
+        expect(rotationFinder, findsOneWidget);
+
+        final turnsBefore = tester
+            .widget<RotationTransition>(rotationFinder)
+            .turns
+            .value;
+        await tester.pump(const Duration(milliseconds: 250));
+        final turnsAfter = tester
+            .widget<RotationTransition>(rotationFinder)
+            .turns
+            .value;
+        expect(turnsAfter, isNot(equals(turnsBefore)));
+        expect(find.text('Analyse de pose 2D'), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+
+    testWidgets(
+      'retrying a failed analysis deletes existing analysis before triggering a new one',
+      (tester) async {
+        final analysisRepo = _FakeAnalysisRepository(
+          analysisResult: const Success(
+            AnalysisResponseModel(
+              id: 'an-failed-conflict',
+              videoId: 'vid-conflict-1',
+              type: '2d',
+              status: 'failed',
+              progress: 30,
+              error: 'Erreur temporaire',
+            ),
+          ),
+        );
+
+        await tester.pumpWidget(
+          _wrapTest(
+            child: const AnalysisDetailScreen(analysisId: 'an-failed-conflict'),
+            prefs: prefs,
+            analysisRepo: analysisRepo,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.widgetWithText(FButton, 'Réessayer'));
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(analysisRepo.callLog, [
+          'delete:an-failed-conflict',
+          'trigger:vid-conflict-1',
+        ]);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(seconds: 3));
+      },
+    );
+  });
 }

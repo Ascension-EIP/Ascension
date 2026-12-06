@@ -100,11 +100,14 @@ class AnalysisSummaryCard extends StatelessWidget {
                         return Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              _statusIcon(analysis.status),
-                              size: 12,
-                              color: fgColor,
-                            ),
+                            if (analysis.status == AnalysisStatus.inProgress)
+                              _SpinningLoaderIcon(size: 12, color: fgColor)
+                            else
+                              Icon(
+                                _statusIcon(analysis.status),
+                                size: 12,
+                                color: fgColor,
+                              ),
                             const SizedBox(width: 4),
                             Text(context.tr(analysis.status.translationKey)),
                           ],
@@ -153,6 +156,44 @@ class AnalysisSummaryCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SpinningLoaderIcon extends StatefulWidget {
+  const _SpinningLoaderIcon({required this.size, this.color});
+
+  final double size;
+  final Color? color;
+
+  @override
+  State<_SpinningLoaderIcon> createState() => _SpinningLoaderIconState();
+}
+
+class _SpinningLoaderIconState extends State<_SpinningLoaderIcon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RotationTransition(
+      turns: _controller,
+      child: Icon(FLucideIcons.loader2, size: widget.size, color: widget.color),
     );
   }
 }

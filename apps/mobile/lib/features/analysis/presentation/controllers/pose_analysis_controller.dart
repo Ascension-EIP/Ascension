@@ -212,7 +212,7 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
         contentType: contentType,
         size: size,
         climbingSessionId: resolvedSessionId,
-        title: title ?? _l10n.tr('sessions.defaultClimbSessionName'),
+        title: _l10n.tr(resolvedTitle),
         visibility: visibility,
       );
 

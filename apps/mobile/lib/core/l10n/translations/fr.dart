@@ -20,6 +20,7 @@ const Map<String, String> frTranslations = {
   'common.cancel': 'Annuler',
   'common.save': 'Enregistrer',
   'common.delete': 'Supprimer',
+  'common.ok': 'OK',
   'common.yes': 'Oui',
   'common.no': 'Non',
   'common.continueLater': 'Continuer plus tard',

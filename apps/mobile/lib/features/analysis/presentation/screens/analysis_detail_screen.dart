@@ -666,9 +666,27 @@ class _AnalysisDetailScreenState extends ConsumerState<AnalysisDetailScreen> {
     }
 
     final token = ++_runToken;
+    final oldAnalysisId = _activeAnalysisId;
     setState(() {
       _isRetryingAnalysis = true;
     });
+
+    if (!ClimbSessionController.isPendingUploadId(oldAnalysisId)) {
+      final deleteRes = await _repo.deleteAnalysis(oldAnalysisId);
+      if (!_isActiveRun(token)) return;
+      final isNotFound =
+          deleteRes is Error &&
+          (deleteRes.failure.params['status'] == '404' ||
+              deleteRes.failure.message.contains('404') ||
+              deleteRes.failure.message.toLowerCase().contains('not found'));
+      if (deleteRes is Error && !isNotFound) {
+        setState(() {
+          _isRetryingAnalysis = false;
+          _errorMessage = deleteRes.failure.localizedMessage(_l10n);
+        });
+        return;
+      }
+    }
 
     final triggerRes = await _repo.triggerAnalysis(
       videoId: videoId,
@@ -687,12 +705,23 @@ class _AnalysisDetailScreenState extends ConsumerState<AnalysisDetailScreen> {
 
       case Success(:final data):
         _activeAnalysisId = data.id;
-        _syncSummaryToSessionController(
+        final base = widget.initialSummary;
+        final newSummary = ClimbAnalysisSummary(
+          id: data.id,
+          title: base?.title ?? AnalysisType.pose2d.translationKey,
+          type: base?.type ?? AnalysisType.pose2d,
           status: AnalysisStatus.inProgress,
-          progress: data.progress,
+          createdAt: data.startedAt ?? DateTime.now(),
           videoId: videoId,
+          climbingSessionId: base?.climbingSessionId,
+          progressPercentage: data.progress,
           startedAt: data.startedAt,
         );
+        try {
+          ref
+              .read(climbSessionControllerProvider.notifier)
+              .replaceAnalysisId(oldId: oldAnalysisId, updated: newSummary);
+        } catch (_) {}
         setState(() {
           _isRetryingAnalysis = false;
           _mode = _AnalysisDetailViewMode.processing;

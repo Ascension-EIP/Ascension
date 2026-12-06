@@ -110,10 +110,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
           onConfirm: () {
             ref
                 .read(poseAnalysisControllerProvider.notifier)
-                .confirmAndStartAnalysis(
-                  climbingSessionId: activeSessionId,
-                  title: context.tr('analysis.defaultClimbTitle'),
-                );
+                .confirmAndStartAnalysis(climbingSessionId: activeSessionId);
           },
           onCancel: () {
             ref.read(poseAnalysisControllerProvider.notifier).cancelPreview();
@@ -405,7 +402,6 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
                 if (hasVideo) {
                   controller.confirmAndStartAnalysis(
                     climbingSessionId: activeSessionId,
-                    title: context.tr('analysis.defaultClimbTitle'),
                   );
                 } else {
                   controller.cancelPreview();
