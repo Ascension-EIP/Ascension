@@ -8,18 +8,18 @@ authors = [
 ]
 requires-python = ">=3.11"
 dependencies = [
-    "boto3>=1.44.1",
+    "boto3>=1.44.19",
     "dotenv>=0.9.9",
-    "mediapipe==0.10.35",
+    "mediapipe==1.3.0",
     "numpy>=2.4.6",
     "onnxruntime>=1.24",
-    "openai>=3.49.0",
-    "opencv-contrib-python>=5.0.0.93",
-    "pika>=1.4.4",
-    "psycopg[binary]>=3.3.8",
-    "pydantic>=2.14.3",
+    "openai>=3.65.0",
+    "opencv-contrib-python>=5.1.0.95",
+    "pika>=1.5.1",
+    "psycopg[binary]>=3.3.9",
+    "pydantic>=2.14.4",
     "rich>=15.0.0",
-    "ruff>=0.17.4",
+    "ruff>=0.17.6",
 ]
 
 [project.scripts]
@@ -29,14 +29,14 @@ worker = "worker:main"
 module-name = ["worker", "common", "services", "shared"]
 
 [build-system]
-requires = ["uv_build>=0.13.7,<0.14.0"]
+requires = ["uv_build>=0.13.13,<0.14.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
-    "ruff>=0.17.4",
+    "ruff>=0.17.6",
 ]
 
 [tool.ruff]
