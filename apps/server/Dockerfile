@@ -19,7 +19,7 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
 	cmd/cron/main.go
 
 
-FROM alpine:3.24
+FROM alpine:3.25
 WORKDIR /app
 
 RUN addgroup -g 1000 bob && adduser -D -u 1000 -G bob bob
