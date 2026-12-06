@@ -19,8 +19,11 @@ class AnalysisStatisticsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final metrics = analysisResult.metrics;
-    final detectionRate = metrics?.poseDetectionRate ?? 1.0;
-    final durationSec = (metrics?.durationMs ?? 0) / 1000.0;
+    final detectionRate = metrics?.poseDetectionRate;
+    final durationMs = metrics?.durationMs;
+    final hasAvgArmExt = metrics?.avgArmExtension?.hasAny ?? false;
+    final hasBentArmRatio = metrics?.bentArmRatio?.hasAny ?? false;
+    final hasArmPosture = hasAvgArmExt || hasBentArmRatio;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -35,7 +38,9 @@ class AnalysisStatisticsTab extends StatelessWidget {
                   context,
                   icon: FLucideIcons.scan,
                   title: context.tr('analysis.statPoseRate'),
-                  value: '${(detectionRate * 100).toStringAsFixed(1)}%',
+                  value: detectionRate != null
+                      ? '${(detectionRate * 100).toStringAsFixed(1)}%'
+                      : '—',
                   subtitle: '${analysisResult.frames.length} images capturées',
                   accentColor: const Color(0xFF00E5FF),
                 ),
@@ -46,7 +51,9 @@ class AnalysisStatisticsTab extends StatelessWidget {
                   context,
                   icon: FLucideIcons.timer,
                   title: context.tr('analysis.statDuration'),
-                  value: '${durationSec.toStringAsFixed(1)}s',
+                  value: durationMs != null
+                      ? '${(durationMs / 1000.0).toStringAsFixed(1)}s'
+                      : '—',
                   subtitle:
                       '${analysisResult.fps.toStringAsFixed(0)} FPS standard',
                   accentColor: const Color(0xFFFFD600),
@@ -55,94 +62,99 @@ class AnalysisStatisticsTab extends StatelessWidget {
             ],
           ).animate().fadeIn(duration: 250.ms).slideY(begin: 0.05),
 
-          const SizedBox(height: 14),
+          if (hasArmPosture) ...[
+            const SizedBox(height: 14),
 
-          // 2. Arm Extension & Bent Arm Ratio Cards
-          FCard(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            FLucideIcons.dumbbell,
-                            size: 18,
-                            color: context.theme.colors.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Extension & Posture des bras',
-                            style: context.theme.typography.body.md.copyWith(
-                              fontWeight: FontWeight.bold,
+            // 2. Arm Extension & Bent Arm Ratio Cards
+            FCard(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              FLucideIcons.dumbbell,
+                              size: 18,
+                              color: context.theme.colors.primary,
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-
-                      // Avg Arm Extension
-                      Text(
-                        context.tr('analysis.statAvgArmExt'),
-                        style: context.theme.typography.body.sm.copyWith(
-                          fontWeight: FontWeight.w600,
+                            const SizedBox(width: 8),
+                            Text(
+                              'Extension & Posture des bras',
+                              style: context.theme.typography.body.md.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      _buildSideProgressRow(
-                        context,
-                        leftValue: metrics?.avgArmExtension?.left ?? 0.8,
-                        rightValue: metrics?.avgArmExtension?.right ?? 0.78,
-                      ),
+                        if (hasAvgArmExt) ...[
+                          const SizedBox(height: 14),
 
-                      const SizedBox(height: 16),
-                      const Divider(height: 1),
-                      const SizedBox(height: 16),
-
-                      // Bent Arm Ratio
-                      Row(
-                        children: [
+                          // Avg Arm Extension
                           Text(
-                            context.tr('analysis.statBentArmRatio'),
+                            context.tr('analysis.statAvgArmExt'),
                             style: context.theme.typography.body.sm.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const Spacer(),
-                          FBadge(
-                            variant: FBadgeVariant.secondary,
-                            child: const Text('Moins = Mieux'),
+                          const SizedBox(height: 8),
+                          _buildSideProgressRow(
+                            context,
+                            leftValue: metrics?.avgArmExtension?.left,
+                            rightValue: metrics?.avgArmExtension?.right,
                           ),
                         ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Pourcentage du temps où les bras sont restés fléchis au lieu d\'être verrouillés en suspension squelettique.',
-                        style: context.theme.typography.body.xs.copyWith(
-                          color: context.theme.colors.mutedForeground,
-                          height: 1.4,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      _buildSideProgressRow(
-                        context,
-                        leftValue: metrics?.bentArmRatio?.left ?? 0.35,
-                        rightValue: metrics?.bentArmRatio?.right ?? 0.42,
-                        isWarningMetric: true,
-                      ),
-                    ],
-                  ),
-                ),
-              )
-              .animate()
-              .fadeIn(duration: 250.ms, delay: 50.ms)
-              .slideY(begin: 0.05),
+                        if (hasAvgArmExt && hasBentArmRatio) ...[
+                          const SizedBox(height: 16),
+                          const Divider(height: 1),
+                        ],
+                        if (hasBentArmRatio) ...[
+                          const SizedBox(height: 16),
 
-          const SizedBox(height: 14),
+                          // Bent Arm Ratio
+                          Row(
+                            children: [
+                              Text(
+                                context.tr('analysis.statBentArmRatio'),
+                                style: context.theme.typography.body.sm
+                                    .copyWith(fontWeight: FontWeight.w600),
+                              ),
+                              const Spacer(),
+                              FBadge(
+                                variant: FBadgeVariant.secondary,
+                                child: const Text('Moins = Mieux'),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Pourcentage du temps où les bras sont restés fléchis au lieu d\'être verrouillés en suspension squelettique.',
+                            style: context.theme.typography.body.xs.copyWith(
+                              color: context.theme.colors.mutedForeground,
+                              height: 1.4,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          _buildSideProgressRow(
+                            context,
+                            leftValue: metrics?.bentArmRatio?.left,
+                            rightValue: metrics?.bentArmRatio?.right,
+                            isWarningMetric: true,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                )
+                .animate()
+                .fadeIn(duration: 250.ms, delay: 50.ms)
+                .slideY(begin: 0.05),
+          ],
 
           // 3. Average Limb Speeds
-          if (metrics?.avgSpeed != null && metrics!.avgSpeed!.isNotEmpty)
+          if (metrics?.avgSpeed != null && metrics!.avgSpeed!.isNotEmpty) ...[
+            const SizedBox(height: 14),
             FCard(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -210,6 +222,7 @@ class AnalysisStatisticsTab extends StatelessWidget {
                 .animate()
                 .fadeIn(duration: 250.ms, delay: 100.ms)
                 .slideY(begin: 0.05),
+          ],
 
           const SizedBox(height: 14),
 
@@ -405,8 +418,8 @@ class AnalysisStatisticsTab extends StatelessWidget {
 
   Widget _buildSideProgressRow(
     BuildContext context, {
-    required double leftValue,
-    required double rightValue,
+    required double? leftValue,
+    required double? rightValue,
     bool isWarningMetric = false,
   }) {
     return Row(
@@ -425,9 +438,14 @@ class AnalysisStatisticsTab extends StatelessWidget {
                   ),
                   const Spacer(),
                   Text(
-                    '${(leftValue * 100).toStringAsFixed(0)}%',
+                    leftValue != null
+                        ? '${(leftValue * 100).toStringAsFixed(0)}%'
+                        : '—',
                     style: context.theme.typography.body.xs.copyWith(
                       fontWeight: FontWeight.bold,
+                      color: leftValue == null
+                          ? context.theme.colors.mutedForeground
+                          : null,
                     ),
                   ),
                 ],
@@ -436,11 +454,13 @@ class AnalysisStatisticsTab extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
                 child: LinearProgressIndicator(
-                  value: leftValue.clamp(0.0, 1.0),
+                  value: leftValue != null ? leftValue.clamp(0.0, 1.0) : 0.0,
                   minHeight: 6,
                   backgroundColor: context.theme.colors.muted,
                   valueColor: AlwaysStoppedAnimation(
-                    isWarningMetric
+                    leftValue == null
+                        ? context.theme.colors.muted
+                        : isWarningMetric
                         ? (leftValue > 0.5
                               ? context.theme.colors.destructive
                               : const Color(0xFFFFD600))
@@ -466,9 +486,14 @@ class AnalysisStatisticsTab extends StatelessWidget {
                   ),
                   const Spacer(),
                   Text(
-                    '${(rightValue * 100).toStringAsFixed(0)}%',
+                    rightValue != null
+                        ? '${(rightValue * 100).toStringAsFixed(0)}%'
+                        : '—',
                     style: context.theme.typography.body.xs.copyWith(
                       fontWeight: FontWeight.bold,
+                      color: rightValue == null
+                          ? context.theme.colors.mutedForeground
+                          : null,
                     ),
                   ),
                 ],
@@ -477,11 +502,13 @@ class AnalysisStatisticsTab extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
                 child: LinearProgressIndicator(
-                  value: rightValue.clamp(0.0, 1.0),
+                  value: rightValue != null ? rightValue.clamp(0.0, 1.0) : 0.0,
                   minHeight: 6,
                   backgroundColor: context.theme.colors.muted,
                   valueColor: AlwaysStoppedAnimation(
-                    isWarningMetric
+                    rightValue == null
+                        ? context.theme.colors.muted
+                        : isWarningMetric
                         ? (rightValue > 0.5
                               ? context.theme.colors.destructive
                               : const Color(0xFFFFD600))

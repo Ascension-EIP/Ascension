@@ -435,7 +435,10 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
             if (!_isActiveRun(runId)) throw Exception('Analysis cancelled');
           }
 
-          return resp.result ?? _createFallbackResult();
+          if (resp.result == null) {
+            throw Exception('Le résultat de l\'analyse est manquant');
+          }
+          return resp.result!;
         }
 
         if (resp.isFailed) {
@@ -639,24 +642,6 @@ class PoseAnalysisController extends Notifier<PoseAnalysisState> {
   void reset() {
     _runId++;
     state = const PoseAnalysisState(flowStep: PoseAnalysisFlowStep.selection);
-  }
-
-  /// Fallback demo result in case backend completes with minimal skeleton
-  PoseAnalysisResult _createFallbackResult() {
-    return const PoseAnalysisResult(
-      fps: 30.0,
-      width: 1080,
-      height: 1920,
-      frames: [],
-      metrics: AnalysisMetrics(
-        durationMs: 15000,
-        poseDetectionRate: 0.96,
-        avgArmExtension: SidesData(left: 0.82, right: 0.79),
-        bentArmRatio: SidesData(left: 0.35, right: 0.40),
-      ),
-      movements: [],
-      pauses: [],
-    );
   }
 }
 

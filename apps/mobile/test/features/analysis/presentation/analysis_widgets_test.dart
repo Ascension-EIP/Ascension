@@ -396,5 +396,40 @@ void main() {
         expect(find.text('3.5s → 6.0s'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'does not display fallback values when metrics are missing or partial',
+      (tester) async {
+        const result = PoseAnalysisResult(
+          fps: 30.0,
+          width: 1080,
+          height: 1920,
+          frames: [],
+          metrics: AnalysisMetrics(avgArmExtension: SidesData(left: 0.85)),
+        );
+
+        await tester.pumpWidget(
+          _buildTestableWidget(
+            child: const AnalysisStatisticsTab(analysisResult: result),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Missing KPIs render '—' instead of fabricated defaults
+        expect(find.text('100.0%'), findsNothing);
+        expect(find.text('0.0s'), findsNothing);
+        expect(
+          find.text('—'),
+          findsNWidgets(3),
+        ); // pose rate, duration, right arm
+
+        // Only provided arm metric is rendered; bent arm ratio is omitted
+        expect(find.text('85%'), findsOneWidget);
+        expect(find.text('78%'), findsNothing);
+        expect(find.text('Ratio bras fléchis'), findsNothing);
+        expect(find.text('35%'), findsNothing);
+        expect(find.text('42%'), findsNothing);
+      },
+    );
   });
 }
