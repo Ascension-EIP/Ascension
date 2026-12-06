@@ -81,6 +81,18 @@ func (s *AnalysisService) ListAnalyses(ctx context.Context, userID uuid.UUID, pa
 	return model.AnalysisSummaryPage{Analyses: analyses, Total: total, Pagination: pagination}, nil
 }
 
+// DeleteAnalysis deletes one of the user's analyses after verifying video ownership.
+func (s *AnalysisService) DeleteAnalysis(ctx context.Context, analysisID uuid.UUID, userID uuid.UUID) error {
+	analysis, err := s.analysisR.GetAnalysisByFilter(ctx, model.AnalysisFilter{ID: &analysisID})
+	if err != nil {
+		return analysisNotFound(err)
+	}
+	if _, err := s.videoR.GetVideoByFilter(ctx, model.VideoFilter{ID: &analysis.VideoID, UserID: &userID}); err != nil {
+		return analysisNotFound(err)
+	}
+	return analysisNotFound(s.analysisR.DeleteAnalysis(ctx, analysisID))
+}
+
 func (s *AnalysisService) AnalysisStaleDetection(ctx context.Context) error {
 	analyses, err := s.analysisR.ListAnalysisByFilter(ctx, model.AnalysisFilter{Status: new(model.JobStatusPending)}, model.Pagination{Limit: 0, Offset: 0})
 	if err != nil {

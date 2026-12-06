@@ -75,16 +75,17 @@ type ClimbingSessionFilter struct {
 // ClimbingSessionPartial is a partial update of a climbing session owned by UserID.
 // A nil field is left unchanged; a field pointing to nil is cleared.
 type ClimbingSessionPartial struct {
-	ID      uuid.UUID
-	UserID  uuid.UUID
-	Title   **string
-	Notes   **string
-	EndedAt **time.Time
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	Title      **string
+	Notes      **string
+	EndedAt    **time.Time
+	Visibility *Visibility
 }
 
 // IsEmpty reports whether the partial changes nothing.
 func (p ClimbingSessionPartial) IsEmpty() bool {
-	return p.Title == nil && p.Notes == nil && p.EndedAt == nil
+	return p.Title == nil && p.Notes == nil && p.EndedAt == nil && p.Visibility == nil
 }
 
 // Validate checks the partial against the session it updates.
@@ -98,6 +99,12 @@ func (p ClimbingSessionPartial) Validate(session ClimbingSession) error {
 	}
 	if err := validateClimbingSessionText(title, notes); err != nil {
 		return err
+	}
+
+	if p.Visibility != nil {
+		if err := p.Visibility.Validate(); err != nil {
+			return fmt.Errorf("%w: visibility: %w", ErrInvalidInput, err)
+		}
 	}
 
 	if p.EndedAt != nil && *p.EndedAt != nil && (*p.EndedAt).Before(session.StartedAt) {

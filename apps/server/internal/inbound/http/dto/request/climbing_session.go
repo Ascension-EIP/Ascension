@@ -58,18 +58,29 @@ type AddAnalysisToClimbingSession struct {
 // UpdateClimbingSession is the body of PUT /v1/sessions/:id. An absent field is left
 // unchanged and null clears it: "ended_at": null reopens an ended session.
 type UpdateClimbingSession struct {
-	Title   Optional[string]    `json:"title"`
-	Notes   Optional[string]    `json:"notes"`
-	EndedAt Optional[time.Time] `json:"ended_at"`
+	Title      Optional[string]    `json:"title"`
+	Notes      Optional[string]    `json:"notes"`
+	EndedAt    Optional[time.Time] `json:"ended_at"`
+	Visibility Optional[string]    `json:"visibility"`
 }
 
 // IntoPartial converts the body into a partial update of the user's session.
 func (req UpdateClimbingSession) IntoPartial(id uuid.UUID, userID uuid.UUID) model.ClimbingSessionPartial {
+	var visibility *model.Visibility
+	if req.Visibility.Set {
+		var v model.Visibility
+		if req.Visibility.Value != nil {
+			v = model.Visibility(*req.Visibility.Value)
+		}
+		visibility = &v
+	}
+
 	return model.ClimbingSessionPartial{
-		ID:      id,
-		UserID:  userID,
-		Title:   req.Title.Patch(),
-		Notes:   req.Notes.Patch(),
-		EndedAt: req.EndedAt.Patch(),
+		ID:         id,
+		UserID:     userID,
+		Title:      req.Title.Patch(),
+		Notes:      req.Notes.Patch(),
+		EndedAt:    req.EndedAt.Patch(),
+		Visibility: visibility,
 	}
 }
