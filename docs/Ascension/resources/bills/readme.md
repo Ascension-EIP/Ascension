@@ -28,7 +28,8 @@ Pour retrouver la justification technique complète et le dimensionnement approu
 
 ## 2. Suivi des dossiers mensuels
 
-| Période           | Dossier                            | Postes de dépenses                          | Ticket Support      | Statut                                |
-| :---------------- | :--------------------------------- | :------------------------------------------ | :------------------ | :------------------------------------ |
-| **Octobre 2026**  | [`26-10`](./26-10/readme.md)       | Nom de domaine `ascension.fr` + VPS Octobre | `Ticket#5300095578` | **Clos** (Transmis à la comptabilité) |
-| **Novembre 2026** | [`26-11`](./26-11/folder-files.md) | VPS Novembre                                | À renseigner        | En cours                              |
+| Période           | Dossier                      | Postes de dépenses                          | Ticket Support      | Statut                                |
+| :---------------- | :--------------------------- | :------------------------------------------ | :------------------ | :------------------------------------ |
+| **Octobre 2026**  | [`26-10`](./26-10/readme.md) | Nom de domaine `ascension.fr` + VPS Octobre | `Ticket#5300095578` | **Clos** (Transmis à la comptabilité) |
+| **Novembre 2026** | [`26-11`](./26-11/readme.md) | VPS Novembre                                | `Ticket#5300096542` | **Clos** (Transmis à la comptabilité) |
+| **Décembre 2026** | [`26-12`](./26-12/readme.md) | VPS Décembre + Object Storage               | `Ticket#5300097126` | En attente de traitement              |
