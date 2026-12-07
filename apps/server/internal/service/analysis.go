@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"uuid"
@@ -25,10 +26,58 @@ type AnalysisService struct {
 	analysisR model.AnalysisRepository
 	videoR    model.VideoRepository
 	queue     model.AnalysisQueue
+
+	statusMu   sync.Mutex
+	statusSubs map[uuid.UUID]map[chan shared.JobStatus]struct{}
 }
 
 func NewAnalysisService(cfg config.StorageConfig, analysisR model.AnalysisRepository, videoR model.VideoRepository, queue model.AnalysisQueue) AnalysisService {
-	return AnalysisService{cfg: cfg, analysisR: analysisR, videoR: videoR, queue: queue}
+	return AnalysisService{cfg: cfg, analysisR: analysisR, videoR: videoR, queue: queue, statusSubs: map[uuid.UUID]map[chan shared.JobStatus]struct{}{}}
+}
+
+// SubscribeAnalysisStatus verifies the user owns the analysis and returns a channel
+// receiving the status events published by the AI worker, plus the unsubscribe function
+// to call when the consumer is done (SSE client disconnect, terminal status, ...).
+func (s *AnalysisService) SubscribeAnalysisStatus(ctx context.Context, analysisID uuid.UUID, userID uuid.UUID) (<-chan shared.JobStatus, func(), error) {
+	if _, err := s.GetAnalysisByUser(ctx, analysisID, userID); err != nil {
+		return nil, nil, err
+	}
+
+	updates := make(chan shared.JobStatus, 8)
+	s.statusMu.Lock()
+	if s.statusSubs[analysisID] == nil {
+		s.statusSubs[analysisID] = map[chan shared.JobStatus]struct{}{}
+	}
+	s.statusSubs[analysisID][updates] = struct{}{}
+	s.statusMu.Unlock()
+
+	unsubscribe := func() {
+		s.statusMu.Lock()
+		delete(s.statusSubs[analysisID], updates)
+		if len(s.statusSubs[analysisID]) == 0 {
+			delete(s.statusSubs, analysisID)
+		}
+		s.statusMu.Unlock()
+	}
+	return updates, unsubscribe, nil
+}
+
+// notifyStatusSubscribers pushes a status event to every subscriber of the analysis.
+// Slow subscribers drop the event rather than block the consumer.
+func (s *AnalysisService) notifyStatusSubscribers(status shared.JobStatus) {
+	id, err := uuid.Parse(status.JobID)
+	if err != nil {
+		return
+	}
+
+	s.statusMu.Lock()
+	defer s.statusMu.Unlock()
+	for ch := range s.statusSubs[id] {
+		select {
+		case ch <- status:
+		default:
+		}
+	}
 }
 
 func (s *AnalysisService) TriggerAnalysis(ctx context.Context, userID uuid.UUID, analysisConfig model.AnalysisConfig) (model.Analysis, error) {
@@ -68,6 +117,76 @@ func (s *AnalysisService) GetAnalysisByID(ctx context.Context, videoID uuid.UUID
 	}
 
 	return analysis, nil
+}
+
+func (s *AnalysisService) GetAnalysisByUser(ctx context.Context, analysisID uuid.UUID, userID uuid.UUID) (model.Analysis, error) {
+	analysis, err := s.analysisR.GetAnalysisByFilter(ctx, model.AnalysisFilter{ID: &analysisID})
+	if err != nil {
+		return model.Analysis{}, analysisNotFound(err)
+	}
+	if _, err := s.videoR.GetVideoByFilter(ctx, model.VideoFilter{ID: &analysis.VideoID, UserID: &userID}); err != nil {
+		return model.Analysis{}, analysisNotFound(err)
+	}
+	return analysis, nil
+}
+
+// ApplyPoseDetectStatus applies a status event published by the AI worker on
+// pose.detect.status to the analysis it refers to. Unknown job IDs are tolerated:
+// the analysis may have been deleted while the job was still running.
+func (s *AnalysisService) ApplyPoseDetectStatus(ctx context.Context, status shared.JobStatus) error {
+	id, err := uuid.Parse(status.JobID)
+	if err != nil {
+		return fmt.Errorf("parse job id %q: %w", status.JobID, err)
+	}
+	analysis, err := s.analysisR.GetAnalysisByFilter(ctx, model.AnalysisFilter{ID: &id})
+	if err != nil {
+		return analysisNotFound(err)
+	}
+
+	jobStatus, err := JobStatusFromWorker(status.Status)
+	if err != nil {
+		return err
+	}
+	partial := model.AnalysisPartial{ID: analysis.ID, Status: new(jobStatus)}
+	switch status.Status {
+	case shared.Started:
+		started := time.Now()
+		partial.StartedAt = new(&started)
+	case shared.Success:
+		completed := time.Now()
+		partial.CompletedAt = new(&completed)
+	case shared.Failed:
+		completed := time.Now()
+		partial.CompletedAt = new(&completed)
+		if status.Message != nil {
+			partial.Error = new(status.Message)
+		}
+	}
+
+	_, err = s.analysisR.UpdateAnalysis(ctx, partial)
+	if err != nil {
+		return err
+	}
+	s.notifyStatusSubscribers(status)
+	return nil
+}
+
+// JobStatusFromWorker maps the worker's status to the analysis job status.
+func JobStatusFromWorker(status shared.Status) (model.JobStatus, error) {
+	switch status {
+	case shared.Pending:
+		return model.JobStatusPending, nil
+	case shared.Started:
+		return model.JobStatusStarted, nil
+	case shared.Running:
+		return model.JobStatusRunning, nil
+	case shared.Success:
+		return model.JobStatusSuccess, nil
+	case shared.Failed:
+		return model.JobStatusFailed, nil
+	default:
+		return "", fmt.Errorf("unknown job status %q", status)
+	}
 }
 
 // ListAnalyses returns one page of the analyses of the user's videos, newest first, with

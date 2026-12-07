@@ -20,8 +20,10 @@ import (
 // waits in its queue instead of being dropped.
 const (
 	routingKeyPoseDetectRequested = "pose.detect.requested"
+	routingKeyPoseDetectStatus    = "pose.detect.status"
 	routingKeyPoseAdviceRequested = "pose.advice.requested"
 	queuePoseDetect               = "poses.detect"
+	queueAnalysisStatus           = "analysis.status"
 	deadLetterExchange            = "events.dlx"
 )
 
@@ -60,6 +62,12 @@ func declareTopology(ch *amqp091.Channel, exchange string) error {
 	}
 	if err := ch.QueueBind(queuePoseDetect, routingKeyPoseDetectRequested, exchange, false, nil); err != nil {
 		return fmt.Errorf("bind queue %s: %w", queuePoseDetect, err)
+	}
+	if _, err := ch.QueueDeclare(queueAnalysisStatus, true, false, false, false, nil); err != nil {
+		return fmt.Errorf("declare queue %s: %w", queueAnalysisStatus, err)
+	}
+	if err := ch.QueueBind(queueAnalysisStatus, routingKeyPoseDetectStatus, exchange, false, nil); err != nil {
+		return fmt.Errorf("bind queue %s: %w", queueAnalysisStatus, err)
 	}
 	return nil
 }

@@ -23,6 +23,14 @@
       enable = true;
       npm.enable = true;
     };
+    python = {
+      enable = true;
+      version = "3.11";
+      uv = {
+        enable = true;
+        sync.enable = true;
+      };
+    };
   };
 
   # https://devenv.sh/processes/
@@ -81,6 +89,32 @@
           "go"
           "sum"
           "mod"
+        ];
+      };
+    };
+    ai = {
+      exec = ''
+        secretspec run -- uv run worker
+      '';
+      cwd = "${config.git.root}/apps/ai";
+      after = [
+        "ai:sync"
+        "devenv:processes:postgres"
+        "devenv:processes:rabbitmq"
+        "devenv:processes:rustfs"
+      ];
+      restart = {
+        on = "on_failure";
+        max = 5;
+      };
+      watch = {
+        paths = [
+          "${config.git.root}/apps/worker"
+        ];
+        extensions = [
+          "py"
+          "toml"
+          "lock"
         ];
       };
     };
@@ -145,18 +179,13 @@
   '';
 
   scripts.migrate-db.exec = ''
-    echo "postgres://${config.secretspec.secrets.POSTGRES_USER}:${config.secretspec.secrets.POSTGRES_PASSWORD}@${
-      config.secretspec.secrets.POSTGRES_HOST or "localhost"
-    }:${
-      config.secretspec.secrets.POSTGRES_PORT or "5432"
-    }/${config.secretspec.secrets.POSTGRES_DB}?sslmode=disable"
-        migrate -path internal/outbound/postgres/migrations \
-          -database "postgres://${config.secretspec.secrets.POSTGRES_USER}:${config.secretspec.secrets.POSTGRES_PASSWORD}@${
-            config.secretspec.secrets.POSTGRES_HOST or "localhost"
-          }:${
-            config.secretspec.secrets.POSTGRES_PORT or "5432"
-          }/${config.secretspec.secrets.POSTGRES_DB}?sslmode=disable" \
-          up
+    migrate -path ${config.git.root}/apps/server/migrations \
+      -database "postgres://${config.secretspec.secrets.POSTGRES_USER}:${config.secretspec.secrets.POSTGRES_PASSWORD}@${
+        config.secretspec.secrets.POSTGRES_HOST or "localhost"
+      }:${
+        config.secretspec.secrets.POSTGRES_PORT or "5432"
+      }/${config.secretspec.secrets.POSTGRES_DB}?sslmode=disable" \
+      up
   '';
 
   # https://devenv.sh/basics/
@@ -165,10 +194,19 @@
   '';
 
   # https://devenv.sh/tasks/
-  # tasks = {
-  #   "myproj:setup".exec = "mytool build";
-  #   "devenv:enterShell".after = [ "myproj:setup" ];
-  # };
+  tasks = {
+    "ai:download-model" = {
+      exec = "bash scripts/download-depth-model.sh";
+      cwd = "${config.git.root}/apps/ai";
+      status = "test -f ${config.git.root}/apps/ai/models/depth_model.onnx";
+    };
+
+    "ai:sync" = {
+      exec = "uv sync --frozen";
+      cwd = "${config.git.root}/apps/ai";
+      after = [ "ai:download-model" ];
+    };
+  };
 
   # https://devenv.sh/tests/
   # enterTest = ''

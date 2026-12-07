@@ -285,3 +285,98 @@ func TestAnalysisStaleDetection(t *testing.T) {
 		}
 	})
 }
+
+func pendingAnalysis(t *testing.T, repo *memrepo.Repo, userID uuid.UUID) model.Analysis {
+	t.Helper()
+
+	video := model.Video{ID: uuid.NewV7(), UserID: userID, ObjectKey: "user/video.mp4", Status: model.VideoStatusCompleted}
+	repo.PutVideo(video)
+	analysis, err := repo.CreateAnalysis(context.Background(), model.Analysis{VideoID: video.ID, Type: model.AnalysisType2D, Visibility: model.VisibilityPrivate})
+	if err != nil {
+		t.Fatalf("CreateAnalysis() error = %v", err)
+	}
+	return analysis
+}
+
+func TestApplyPoseDetectStatusUpdatesTheAnalysis(t *testing.T) {
+	repo := memrepo.New()
+	s := NewAnalysisService(config.StorageConfig{}, repo, repo, &recordingQueue{})
+	ctx := context.Background()
+	userID := uuid.NewV7()
+	analysis := pendingAnalysis(t, repo, userID)
+
+	message := "mediapipe crashed"
+	for _, tc := range []struct {
+		status shared.JobStatus
+		want   model.JobStatus
+	}{
+		{shared.JobStatus{JobID: analysis.ID.String(), Status: shared.Started}, model.JobStatusStarted},
+		{shared.JobStatus{JobID: analysis.ID.String(), Status: shared.Running}, model.JobStatusRunning},
+		{shared.JobStatus{JobID: analysis.ID.String(), Status: shared.Failed, Message: &message}, model.JobStatusFailed},
+	} {
+		if err := s.ApplyPoseDetectStatus(ctx, tc.status); err != nil {
+			t.Fatalf("ApplyPoseDetectStatus(%s) error = %v", tc.status.Status, err)
+		}
+		got, _ := s.GetAnalysisByID(ctx, analysis.ID)
+		if got.Status != tc.want {
+			t.Errorf("after %s: status = %q, want %q", tc.status.Status, got.Status, tc.want)
+		}
+	}
+
+	failed, _ := s.GetAnalysisByID(ctx, analysis.ID)
+	if failed.Error == nil || *failed.Error != message {
+		t.Errorf("Error = %v, want the failure message", failed.Error)
+	}
+	if failed.StartedAt == nil {
+		t.Error("StartedAt is nil after a started status")
+	}
+	if failed.CompletedAt == nil {
+		t.Error("CompletedAt is nil after a failed status")
+	}
+}
+
+func TestApplyPoseDetectStatusToleratesUnknownJobs(t *testing.T) {
+	s := NewAnalysisService(config.StorageConfig{}, memrepo.New(), memrepo.New(), &recordingQueue{})
+
+	err := s.ApplyPoseDetectStatus(context.Background(), shared.JobStatus{JobID: uuid.NewV7().String(), Status: shared.Running})
+	if !errors.Is(err, model.ErrAnalysisNotFound) {
+		t.Errorf("ApplyPoseDetectStatus() error = %v, want %v", err, model.ErrAnalysisNotFound)
+	}
+}
+
+func TestApplyPoseDetectStatusNotifiesSubscribers(t *testing.T) {
+	repo := memrepo.New()
+	s := NewAnalysisService(config.StorageConfig{}, repo, repo, &recordingQueue{})
+	ctx := context.Background()
+	userID := uuid.NewV7()
+	analysis := pendingAnalysis(t, repo, userID)
+
+	updates, unsubscribe, err := s.SubscribeAnalysisStatus(ctx, analysis.ID, userID)
+	if err != nil {
+		t.Fatalf("SubscribeAnalysisStatus() error = %v", err)
+	}
+	defer unsubscribe()
+
+	if err := s.ApplyPoseDetectStatus(ctx, shared.JobStatus{JobID: analysis.ID.String(), Status: shared.Running}); err != nil {
+		t.Fatalf("ApplyPoseDetectStatus() error = %v", err)
+	}
+
+	select {
+	case status := <-updates:
+		if status.Status != shared.Running {
+			t.Errorf("received status = %q, want running", status.Status)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("no status event received by the subscriber")
+	}
+}
+
+func TestSubscribeAnalysisStatusRejectsForeignAnalyses(t *testing.T) {
+	repo := memrepo.New()
+	s := NewAnalysisService(config.StorageConfig{}, repo, repo, &recordingQueue{})
+	analysis := pendingAnalysis(t, repo, uuid.NewV7())
+
+	if _, _, err := s.SubscribeAnalysisStatus(context.Background(), analysis.ID, uuid.NewV7()); !errors.Is(err, model.ErrAnalysisNotFound) {
+		t.Errorf("SubscribeAnalysisStatus() error = %v, want %v", err, model.ErrAnalysisNotFound)
+	}
+}

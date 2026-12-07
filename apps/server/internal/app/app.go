@@ -81,6 +81,12 @@ func Run(cfg config.Config) {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
+	// Keep the analyses in sync with the status events the AI worker publishes.
+	if err := queue.ConsumePoseDetectStatus(ctx, analysisS.ApplyPoseDetectStatus); err != nil {
+		slog.Error("failed to consume pose detect status events", slog.String("err", err.Error()))
+		os.Exit(1)
+	}
+
 	app := gin.New()
 	router.New(app, cfg,
 		authMW,

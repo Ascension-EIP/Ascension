@@ -79,6 +79,7 @@ func New(
 			analysesGroup.POST("", analysisH.Create)
 			analysesGroup.GET("", analysisH.List)
 			analysesGroup.GET("/:id", analysisH.GetByID)
+			analysesGroup.GET("/:id/events", analysisH.Events)
 			analysesGroup.DELETE("/:id", analysisH.Delete)
 		}
 

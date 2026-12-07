@@ -118,3 +118,75 @@ func (h *AnalysisHandler) Delete(c *gin.Context) {
 
 	c.Status(http.StatusNoContent)
 }
+
+// Events streams the analysis status as Server-Sent Events (GET /v1/analysis/:id/events).
+// It verifies the user owns the analysis before opening the stream, sends the current
+// status, then forwards every status event published by the AI worker until the job
+// reaches a terminal state or the client disconnects.
+func (h *AnalysisHandler) Events(c *gin.Context) {
+	user, err := utils.GetFromContext[model.User](c, macro.Me)
+	if err != nil {
+		c.Status(http.StatusInternalServerError)
+		return
+	}
+
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, response.NewError(err))
+		return
+	}
+
+	ctx := c.Request.Context()
+
+	analysis, err := h.s.GetAnalysisByUser(ctx, id, user.ID)
+	if err != nil {
+		utils.Error(c, err)
+		return
+	}
+
+	updates, unsubscribe, err := h.s.SubscribeAnalysisStatus(ctx, id, user.ID)
+	if err != nil {
+		utils.Error(c, err)
+		return
+	}
+	defer unsubscribe()
+
+	c.Header("Content-Type", "text/event-stream")
+	c.Header("Cache-Control", "no-cache")
+	c.Header("Connection", "keep-alive")
+	c.Header("Access-Control-Allow-Origin", "*")
+	c.Status(http.StatusOK)
+
+	sendStatus := func(status model.JobStatus, message *string) {
+		c.SSEvent("pose_analysis_status", gin.H{"status": status, "message": message})
+		c.Writer.Flush()
+	}
+	isTerminal := func(status model.JobStatus) bool {
+		return status == model.JobStatusSuccess || status == model.JobStatusFailed
+	}
+
+	sendStatus(analysis.Status, analysis.Error)
+	if isTerminal(analysis.Status) {
+		return
+	}
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+
+		case status, ok := <-updates:
+			if !ok {
+				return
+			}
+			jobStatus, err := service.JobStatusFromWorker(status.Status)
+			if err != nil {
+				continue
+			}
+			sendStatus(jobStatus, status.Message)
+			if isTerminal(jobStatus) {
+				return
+			}
+		}
+	}
+}
