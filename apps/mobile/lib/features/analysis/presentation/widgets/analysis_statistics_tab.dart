@@ -19,8 +19,8 @@ class AnalysisStatisticsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final metrics = analysisResult.metrics;
-    final detectionRate = metrics?.poseDetectionRate;
-    final durationMs = metrics?.durationMs;
+    // final detectionRate = metrics?.poseDetectionRate;
+    // final durationMs = metrics?.durationMs;
     final hasAvgArmExt = metrics?.avgArmExtension?.hasAny ?? false;
     final hasBentArmRatio = metrics?.bentArmRatio?.hasAny ?? false;
     final hasArmPosture = hasAvgArmExt || hasBentArmRatio;
@@ -30,40 +30,40 @@ class AnalysisStatisticsTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Core KPIs Overview Grid
-          Row(
-            children: [
-              Expanded(
-                child: _buildMetricCard(
-                  context,
-                  icon: FLucideIcons.scan,
-                  title: context.tr('analysis.statPoseRate'),
-                  value: detectionRate != null
-                      ? '${(detectionRate * 100).toStringAsFixed(1)}%'
-                      : '—',
-                  subtitle: context.tr('analysis.statFramesCaptured', {
-                    'count': '${analysisResult.frames.length}',
-                  }),
-                  accentColor: const Color(0xFF00E5FF),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildMetricCard(
-                  context,
-                  icon: FLucideIcons.timer,
-                  title: context.tr('analysis.statDuration'),
-                  value: durationMs != null
-                      ? '${(durationMs / 1000.0).toStringAsFixed(1)}s'
-                      : '—',
-                  subtitle: context.tr('analysis.statFpsStandard', {
-                    'fps': analysisResult.fps.toStringAsFixed(0),
-                  }),
-                  accentColor: const Color(0xFFFFD600),
-                ),
-              ),
-            ],
-          ).animate().fadeIn(duration: 250.ms).slideY(begin: 0.05),
+          // 1. Core KPIs Overview Grid (temporarily hidden)
+          // Row(
+          //   children: [
+          //     Expanded(
+          //       child: _buildMetricCard(
+          //         context,
+          //         icon: FLucideIcons.scan,
+          //         title: context.tr('analysis.statPoseRate'),
+          //         value: detectionRate != null
+          //             ? '${(detectionRate * 100).toStringAsFixed(1)}%'
+          //             : '—',
+          //         subtitle: context.tr('analysis.statFramesCaptured', {
+          //           'count': '${analysisResult.frames.length}',
+          //         }),
+          //         accentColor: const Color(0xFF00E5FF),
+          //       ),
+          //     ),
+          //     const SizedBox(width: 12),
+          //     Expanded(
+          //       child: _buildMetricCard(
+          //         context,
+          //         icon: FLucideIcons.timer,
+          //         title: context.tr('analysis.statDuration'),
+          //         value: durationMs != null
+          //             ? '${(durationMs / 1000.0).toStringAsFixed(1)}s'
+          //             : '—',
+          //         subtitle: context.tr('analysis.statFpsStandard', {
+          //           'fps': analysisResult.fps.toStringAsFixed(0),
+          //         }),
+          //         accentColor: const Color(0xFFFFD600),
+          //       ),
+          //     ),
+          //   ],
+          // ).animate().fadeIn(duration: 250.ms).slideY(begin: 0.05),
 
           if (hasArmPosture) ...[
             const SizedBox(height: 14),
@@ -381,53 +381,53 @@ class AnalysisStatisticsTab extends StatelessWidget {
     );
   }
 
-  Widget _buildMetricCard(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String value,
-    required String subtitle,
-    required Color accentColor,
-  }) {
-    return FCard(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 18, color: accentColor),
-                const Spacer(),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              value,
-              style: context.theme.typography.display.sm.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              title,
-              style: context.theme.typography.body.xs.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              style: context.theme.typography.body.xs.copyWith(
-                color: context.theme.colors.mutedForeground,
-                fontSize: 10,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  // Widget _buildMetricCard(
+  //   BuildContext context, {
+  //   required IconData icon,
+  //   required String title,
+  //   required String value,
+  //   required String subtitle,
+  //   required Color accentColor,
+  // }) {
+  //   return FCard(
+  //     child: Padding(
+  //       padding: const EdgeInsets.all(14),
+  //       child: Column(
+  //         crossAxisAlignment: CrossAxisAlignment.start,
+  //         children: [
+  //           Row(
+  //             children: [
+  //               Icon(icon, size: 18, color: accentColor),
+  //               const Spacer(),
+  //             ],
+  //           ),
+  //           const SizedBox(height: 10),
+  //           Text(
+  //             value,
+  //             style: context.theme.typography.display.sm.copyWith(
+  //               fontWeight: FontWeight.bold,
+  //             ),
+  //           ),
+  //           const SizedBox(height: 2),
+  //           Text(
+  //             title,
+  //             style: context.theme.typography.body.xs.copyWith(
+  //               fontWeight: FontWeight.w600,
+  //             ),
+  //           ),
+  //           const SizedBox(height: 2),
+  //           Text(
+  //             subtitle,
+  //             style: context.theme.typography.body.xs.copyWith(
+  //               color: context.theme.colors.mutedForeground,
+  //               fontSize: 10,
+  //             ),
+  //           ),
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
 
   Widget _buildSideProgressRow(
     BuildContext context, {

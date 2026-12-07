@@ -367,11 +367,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // KPIs
-        expect(find.text('Taux de détection'), findsOneWidget);
-        expect(find.text('98.0%'), findsOneWidget);
-        expect(find.text('Durée de la grimpe'), findsOneWidget);
-        expect(find.text('14.2s'), findsOneWidget);
+        // KPIs (temporarily hidden)
+        // expect(find.text('Taux de détection'), findsOneWidget);
+        // expect(find.text('98.0%'), findsOneWidget);
+        // expect(find.text('Durée de la grimpe'), findsOneWidget);
+        // expect(find.text('14.2s'), findsOneWidget);
 
         // Arm Extension
         expect(find.text('Extension & Posture des bras'), findsOneWidget);
@@ -420,8 +420,8 @@ void main() {
         expect(find.text('0.0s'), findsNothing);
         expect(
           find.text('—'),
-          findsNWidgets(3),
-        ); // pose rate, duration, right arm
+          findsOneWidget, // right arm (pose rate & duration temporarily hidden)
+        );
 
         // Only provided arm metric is rendered; bent arm ratio is omitted
         expect(find.text('85%'), findsOneWidget);
