@@ -190,7 +190,9 @@ class AnalysisStatisticsTab extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 14),
-                        for (final entry in metrics.avgSpeed!.entries) ...[
+                        for (final entry in _sortedAvgSpeedEntries(
+                          metrics.avgSpeed!,
+                        )) ...[
                           Row(
                             children: [
                               Text(
@@ -534,6 +536,37 @@ class AnalysisStatisticsTab extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  List<MapEntry<String, double>> _sortedAvgSpeedEntries(
+    Map<String, double> avgSpeed,
+  ) {
+    final entries = avgSpeed.entries.toList();
+    entries.sort((a, b) {
+      final orderCompare = _limbSortOrder(a.key)
+          .compareTo(_limbSortOrder(b.key));
+      return orderCompare != 0 ? orderCompare : a.key.compareTo(b.key);
+    });
+    return entries;
+  }
+
+  int _limbSortOrder(String limb) {
+    switch (limb.toLowerCase()) {
+      case 'left_wrist':
+      case 'left_hand':
+        return 0;
+      case 'right_wrist':
+      case 'right_hand':
+        return 1;
+      case 'left_ankle':
+      case 'left_foot':
+        return 2;
+      case 'right_ankle':
+      case 'right_foot':
+        return 3;
+      default:
+        return 4;
+    }
   }
 
   String _translateLimbName(BuildContext context, String limb) {

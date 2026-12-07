@@ -431,5 +431,41 @@ void main() {
         expect(find.text('42%'), findsNothing);
       },
     );
+
+    testWidgets(
+      'renders average limb speeds in order: left hand, right hand, left foot, right foot',
+      (tester) async {
+        const result = PoseAnalysisResult(
+          fps: 30.0,
+          width: 1080,
+          height: 1920,
+          frames: [],
+          metrics: AnalysisMetrics(
+            avgSpeed: {
+              'left_ankle': 0.90,
+              'left_wrist': 1.45,
+              'right_ankle': 1.10,
+              'right_wrist': 1.62,
+            },
+          ),
+        );
+
+        await tester.pumpWidget(
+          _buildTestableWidget(
+            child: const AnalysisStatisticsTab(analysisResult: result),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final leftHandY = tester.getTopLeft(find.text('Main gauche')).dy;
+        final rightHandY = tester.getTopLeft(find.text('Main droite')).dy;
+        final leftFootY = tester.getTopLeft(find.text('Pied gauche')).dy;
+        final rightFootY = tester.getTopLeft(find.text('Pied droit')).dy;
+
+        expect(leftHandY, lessThan(rightHandY));
+        expect(rightHandY, lessThan(leftFootY));
+        expect(leftFootY, lessThan(rightFootY));
+      },
+    );
   });
 }
