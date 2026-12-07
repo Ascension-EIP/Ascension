@@ -259,72 +259,18 @@ class AnalysisStatisticsTab extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: context.theme.colors.muted,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${analysisResult.movements.length}',
-                                style: context.theme.typography.display.md
-                                    .copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: context.theme.colors.primary,
-                                    ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                context.tr('analysis.statMovementsCount'),
-                                style: context.theme.typography.body.xs
-                                    .copyWith(
-                                      color:
-                                          context.theme.colors.mutedForeground,
-                                    ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: context.theme.colors.muted,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${analysisResult.pauses.length}',
-                                style: context.theme.typography.display.md
-                                    .copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: const Color(0xFFFFD600),
-                                    ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                context.tr('analysis.statPausesCount'),
-                                style: context.theme.typography.body.xs
-                                    .copyWith(
-                                      color:
-                                          context.theme.colors.mutedForeground,
-                                    ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
+                  _buildDynamicStatRow(
+                    context,
+                    label: context.tr('analysis.statMovementsCount'),
+                    value: '${analysisResult.movements.length}',
+                    valueColor: context.theme.colors.primary,
+                  ),
+                  const SizedBox(height: 10),
+                  _buildDynamicStatRow(
+                    context,
+                    label: context.tr('analysis.statPausesCount'),
+                    value: '${analysisResult.pauses.length}',
+                    valueColor: const Color(0xFFFFD600),
                   ),
                   if (analysisResult.pauses.isNotEmpty) ...[
                     const SizedBox(height: 16),
@@ -535,6 +481,42 @@ class AnalysisStatisticsTab extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildDynamicStatRow(
+    BuildContext context, {
+    required String label,
+    required String value,
+    required Color valueColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: context.theme.colors.muted,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: context.theme.typography.body.sm.copyWith(
+                color: context.theme.colors.mutedForeground,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            value,
+            style: context.theme.typography.display.sm.copyWith(
+              fontWeight: FontWeight.bold,
+              color: valueColor,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
