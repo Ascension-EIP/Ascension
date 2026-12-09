@@ -25,7 +25,7 @@ import (
 var testNow = time.Date(2026, 11, 12, 18, 0, 0, 0, time.UTC)
 
 func newTestClimbingSessionService(repo *memrepo.Repo) ClimbingSessionService {
-	s := NewClimbingSessionService(repo, repo, repo)
+	s := NewClimbingSessionService(repo, repo, repo, repo)
 	s.now = func() time.Time { return testNow }
 	return s
 }
@@ -117,9 +117,9 @@ func TestGetClimbingSessionDetails(t *testing.T) {
 	session := mustStart(t, s, userID, model.ClimbingSessionConfig{Visibility: model.VisibilityPrivate})
 	other := mustStart(t, s, userID, model.ClimbingSessionConfig{Visibility: model.VisibilityPrivate})
 
-	linked := mustCreateAnalysis(t, repo, userID, &session.ID)
-	mustCreateAnalysis(t, repo, userID, &other.ID)
-	mustCreateAnalysis(t, repo, userID, nil)
+	linked := mustCreatePoseAnalysis(t, repo, userID, &session.ID)
+	mustCreatePoseAnalysis(t, repo, userID, &other.ID)
+	mustCreatePoseAnalysis(t, repo, userID, nil)
 
 	details, err := s.GetClimbingSessionDetails(ctx, session.ID, userID)
 	if err != nil {
@@ -153,7 +153,7 @@ func TestUpdateClimbingSession(t *testing.T) {
 			ID: session.ID, UserID: userID,
 			Title:   new(new("Evening bloc")),
 			EndedAt: new(&endedAt),
-		})
+		}, nil)
 		if err != nil {
 			t.Fatalf("UpdateClimbingSession() error = %v", err)
 		}
@@ -173,7 +173,7 @@ func TestUpdateClimbingSession(t *testing.T) {
 			ID: session.ID, UserID: userID,
 			Notes:   new((*string)(nil)),
 			EndedAt: new((*time.Time)(nil)),
-		})
+		}, nil)
 		if err != nil {
 			t.Fatalf("UpdateClimbingSession() error = %v", err)
 		}
@@ -183,7 +183,7 @@ func TestUpdateClimbingSession(t *testing.T) {
 	})
 
 	t.Run("empty update returns the session", func(t *testing.T) {
-		got, err := s.UpdateClimbingSession(ctx, model.ClimbingSessionPartial{ID: session.ID, UserID: userID})
+		got, err := s.UpdateClimbingSession(ctx, model.ClimbingSessionPartial{ID: session.ID, UserID: userID}, nil)
 		if err != nil {
 			t.Fatalf("UpdateClimbingSession() error = %v", err)
 		}
@@ -196,14 +196,14 @@ func TestUpdateClimbingSession(t *testing.T) {
 		_, err := s.UpdateClimbingSession(ctx, model.ClimbingSessionPartial{
 			ID: session.ID, UserID: userID,
 			EndedAt: new(new(testNow.Add(-time.Hour))),
-		})
+		}, nil)
 		if !errors.Is(err, model.ErrInvalidInput) {
 			t.Fatalf("UpdateClimbingSession() error = %v, want ErrInvalidInput", err)
 		}
 	})
 
 	t.Run("another user's session is not found", func(t *testing.T) {
-		_, err := s.UpdateClimbingSession(ctx, model.ClimbingSessionPartial{ID: session.ID, UserID: otherID, Title: new(new("Mine"))})
+		_, err := s.UpdateClimbingSession(ctx, model.ClimbingSessionPartial{ID: session.ID, UserID: otherID, Title: new(new("Mine"))}, nil)
 		if !errors.Is(err, model.ErrClimbingSessionNotFound) {
 			t.Fatalf("UpdateClimbingSession() error = %v, want ErrClimbingSessionNotFound", err)
 		}
@@ -216,7 +216,7 @@ func TestDeleteClimbingSession(t *testing.T) {
 	s := newTestClimbingSessionService(repo)
 	userID, otherID := uuid.NewV7(), uuid.NewV7()
 	session := mustStart(t, s, userID, model.ClimbingSessionConfig{Visibility: model.VisibilityPrivate})
-	analysis := mustCreateAnalysis(t, repo, userID, &session.ID)
+	analysis := mustCreatePoseAnalysis(t, repo, userID, &session.ID)
 
 	if err := s.DeleteClimbingSession(ctx, session.ID, otherID); !errors.Is(err, model.ErrClimbingSessionNotFound) {
 		t.Fatalf("delete by another user: error = %v, want ErrClimbingSessionNotFound", err)
@@ -271,16 +271,16 @@ func TestTriggeredAnalysisJoinsTheSessionOfItsVideo(t *testing.T) {
 	ctx := context.Background()
 	repo := memrepo.New()
 	sessionS := newTestClimbingSessionService(repo)
-	analysisS := NewAnalysisService(config.StorageConfig{}, repo, repo, fakeQueue{})
+	poseAnalysisS := NewPoseAnalysisService(config.StorageConfig{}, repo, repo, fakeQueue{})
 	userID := uuid.NewV7()
 	session := mustStart(t, sessionS, userID, model.ClimbingSessionConfig{Visibility: model.VisibilityPrivate})
 
 	video := model.Video{ID: uuid.NewV7(), UserID: userID, ClimbingSessionID: &session.ID, ObjectKey: "k.mp4", Status: model.VideoStatusCompleted}
 	repo.PutVideo(video)
 
-	analysis, err := analysisS.TriggerAnalysis(ctx, userID, model.AnalysisConfig{VideoID: video.ID, Type: model.AnalysisType2D, Visibility: model.VisibilityPrivate})
+	analysis, err := poseAnalysisS.TriggerPoseAnalysis(ctx, userID, model.PoseAnalysisConfig{VideoID: video.ID, Type: model.AnalysisType2D, Visibility: model.VisibilityPrivate})
 	if err != nil {
-		t.Fatalf("TriggerAnalysis() error = %v", err)
+		t.Fatalf("TriggerPoseAnalysis() error = %v", err)
 	}
 
 	details, err := sessionS.GetClimbingSessionDetails(ctx, session.ID, userID)
@@ -304,7 +304,7 @@ func TestGetActiveClimbingSession(t *testing.T) {
 
 	older := testNow.Add(-48 * time.Hour)
 	ended := mustStart(t, s, userID, model.ClimbingSessionConfig{StartedAt: &older, Visibility: model.VisibilityPrivate})
-	if _, err := s.UpdateClimbingSession(ctx, model.ClimbingSessionPartial{ID: ended.ID, UserID: userID, EndedAt: new(new(older.Add(time.Hour)))}); err != nil {
+	if _, err := s.UpdateClimbingSession(ctx, model.ClimbingSessionPartial{ID: ended.ID, UserID: userID, EndedAt: new(new(older.Add(time.Hour)))}, nil); err != nil {
 		t.Fatalf("end the old session: %v", err)
 	}
 	if _, err := s.GetActiveClimbingSession(ctx, userID); !errors.Is(err, model.ErrClimbingSessionNotFound) {
@@ -314,7 +314,7 @@ func TestGetActiveClimbingSession(t *testing.T) {
 	yesterday := testNow.Add(-24 * time.Hour)
 	mustStart(t, s, userID, model.ClimbingSessionConfig{StartedAt: &yesterday, Visibility: model.VisibilityPrivate})
 	current := mustStart(t, s, userID, model.ClimbingSessionConfig{Visibility: model.VisibilityPrivate})
-	analysis := mustCreateAnalysis(t, repo, userID, &current.ID)
+	analysis := mustCreatePoseAnalysis(t, repo, userID, &current.ID)
 	mustStart(t, s, uuid.NewV7(), model.ClimbingSessionConfig{Visibility: model.VisibilityPrivate})
 
 	active, err := s.GetActiveClimbingSession(ctx, userID)
@@ -329,7 +329,7 @@ func TestGetActiveClimbingSession(t *testing.T) {
 	}
 }
 
-func TestAddAnalysisToClimbingSession(t *testing.T) {
+func TestAddPoseAnalysisToClimbingSession(t *testing.T) {
 	ctx := context.Background()
 	repo := memrepo.New()
 	s := newTestClimbingSessionService(repo)
@@ -337,19 +337,19 @@ func TestAddAnalysisToClimbingSession(t *testing.T) {
 	session := mustStart(t, s, userID, model.ClimbingSessionConfig{Visibility: model.VisibilityPrivate})
 	second := mustStart(t, s, userID, model.ClimbingSessionConfig{Visibility: model.VisibilityPrivate})
 	othersSession := mustStart(t, s, otherID, model.ClimbingSessionConfig{Visibility: model.VisibilityPrivate})
-	standalone := mustCreateAnalysis(t, repo, userID, nil)
-	othersAnalysis := mustCreateAnalysis(t, repo, otherID, nil)
+	standalone := mustCreatePoseAnalysis(t, repo, userID, nil)
+	othersAnalysis := mustCreatePoseAnalysis(t, repo, otherID, nil)
 
-	if err := s.AddAnalysisToClimbingSession(ctx, session.ID, standalone.ID, userID); err != nil {
-		t.Fatalf("AddAnalysisToClimbingSession() error = %v", err)
+	if err := s.AddPoseAnalysisToClimbingSession(ctx, session.ID, standalone.ID, userID); err != nil {
+		t.Fatalf("AddPoseAnalysisToClimbingSession() error = %v", err)
 	}
 	assertVideoSession(t, repo, standalone.VideoID, &session.ID)
 
-	if err := s.AddAnalysisToClimbingSession(ctx, session.ID, standalone.ID, userID); err != nil {
+	if err := s.AddPoseAnalysisToClimbingSession(ctx, session.ID, standalone.ID, userID); err != nil {
 		t.Fatalf("adding the same analysis again: error = %v, want nil", err)
 	}
 
-	if err := s.AddAnalysisToClimbingSession(ctx, second.ID, standalone.ID, userID); err != nil {
+	if err := s.AddPoseAnalysisToClimbingSession(ctx, second.ID, standalone.ID, userID); err != nil {
 		t.Fatalf("moving the analysis to another session: error = %v", err)
 	}
 	assertVideoSession(t, repo, standalone.VideoID, &second.ID)
@@ -367,7 +367,7 @@ func TestAddAnalysisToClimbingSession(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if err := s.AddAnalysisToClimbingSession(ctx, tt.sessionID, tt.analysisID, userID); !errors.Is(err, tt.want) {
+			if err := s.AddPoseAnalysisToClimbingSession(ctx, tt.sessionID, tt.analysisID, userID); !errors.Is(err, tt.want) {
 				t.Fatalf("error = %v, want %v", err, tt.want)
 			}
 		})
@@ -380,17 +380,17 @@ func TestListAnalyses(t *testing.T) {
 	ctx := context.Background()
 	repo := memrepo.New()
 	sessionS := newTestClimbingSessionService(repo)
-	analysisS := NewAnalysisService(config.StorageConfig{}, repo, repo, fakeQueue{})
+	poseAnalysisS := NewPoseAnalysisService(config.StorageConfig{}, repo, repo, fakeQueue{})
 	userID := uuid.NewV7()
 	session := mustStart(t, sessionS, userID, model.ClimbingSessionConfig{Visibility: model.VisibilityPrivate})
 
-	inSession := mustCreateAnalysis(t, repo, userID, &session.ID)
-	standalone := mustCreateAnalysis(t, repo, userID, nil)
-	mustCreateAnalysis(t, repo, uuid.NewV7(), nil)
+	inSession := mustCreatePoseAnalysis(t, repo, userID, &session.ID)
+	standalone := mustCreatePoseAnalysis(t, repo, userID, nil)
+	mustCreatePoseAnalysis(t, repo, uuid.NewV7(), nil)
 
-	page, err := analysisS.ListAnalyses(ctx, userID, model.Pagination{Limit: 10})
+	page, err := poseAnalysisS.ListPoseAnalyses(ctx, userID, model.Pagination{Limit: 10})
 	if err != nil {
-		t.Fatalf("ListAnalyses() error = %v", err)
+		t.Fatalf("ListPoseAnalyses() error = %v", err)
 	}
 	if page.Total != 2 || len(page.Analyses) != 2 {
 		t.Fatalf("page = %+v, want the 2 analyses of the user", page)
@@ -406,7 +406,7 @@ func TestListAnalyses(t *testing.T) {
 		t.Errorf("standalone analysis: ClimbingSessionID = %v (listed %v), want nil", got, ok)
 	}
 
-	page, err = analysisS.ListAnalyses(ctx, userID, model.Pagination{Limit: 1, Offset: 1})
+	page, err = poseAnalysisS.ListPoseAnalyses(ctx, userID, model.Pagination{Limit: 1, Offset: 1})
 	if err != nil || page.Total != 2 || len(page.Analyses) != 1 {
 		t.Fatalf("second page = %+v, %v; want 1 of 2", page, err)
 	}
@@ -423,16 +423,16 @@ func mustStart(t *testing.T, s ClimbingSessionService, userID uuid.UUID, config 
 	return session
 }
 
-// mustCreateAnalysis stores a completed video of the user, optionally in a session, and an analysis of it.
-func mustCreateAnalysis(t *testing.T, repo *memrepo.Repo, userID uuid.UUID, climbingSessionID *uuid.UUID) model.Analysis {
+// mustCreatePoseAnalysis stores a completed video of the user, optionally in a session, and an analysis of it.
+func mustCreatePoseAnalysis(t *testing.T, repo *memrepo.Repo, userID uuid.UUID, climbingSessionID *uuid.UUID) model.PoseAnalysis {
 	t.Helper()
 
 	video := model.Video{ID: uuid.NewV7(), UserID: userID, ClimbingSessionID: climbingSessionID, ObjectKey: uuid.NewV7().String() + ".mp4", Status: model.VideoStatusCompleted}
 	repo.PutVideo(video)
 
-	analysis, err := repo.CreateAnalysis(context.Background(), model.Analysis{VideoID: video.ID, Type: model.AnalysisType2D, Visibility: model.VisibilityPrivate})
+	analysis, err := repo.CreatePoseAnalysis(context.Background(), model.PoseAnalysis{VideoID: video.ID, Type: model.AnalysisType2D, Visibility: model.VisibilityPrivate})
 	if err != nil {
-		t.Fatalf("CreateAnalysis() error = %v", err)
+		t.Fatalf("CreatePoseAnalysis() error = %v", err)
 	}
 
 	return analysis
@@ -471,4 +471,109 @@ type fakeQueue struct{}
 
 func (fakeQueue) PublishPoseDetectRequested(context.Context, shared.PoseDetectRequest) error {
 	return nil
+}
+
+func TestClimbingSessionParticipants(t *testing.T) {
+	ctx := context.Background()
+	repo := memrepo.New()
+	s := newTestClimbingSessionService(repo)
+	owner := repo.AddUser("owner")
+	alice := repo.AddUser("alice")
+	bob := repo.AddUser("bob")
+	stranger := repo.AddUser("stranger")
+
+	// Alice is an accepted friend of the owner, Bob only has a pending request.
+	request, err := repo.CreateFriendRequest(ctx, owner, alice)
+	if err != nil {
+		t.Fatalf("CreateFriendRequest() error = %v", err)
+	}
+	if _, err := repo.AcceptFriendRequest(ctx, request.ID, alice); err != nil {
+		t.Fatalf("AcceptFriendRequest() error = %v", err)
+	}
+	if _, err := repo.CreateFriendRequest(ctx, owner, bob); err != nil {
+		t.Fatalf("CreateFriendRequest() error = %v", err)
+	}
+
+	t.Run("rejects a participant who is not a friend", func(t *testing.T) {
+		_, err := s.StartClimbingSession(ctx, owner, model.ClimbingSessionConfig{
+			Visibility:     model.VisibilityPrivate,
+			ParticipantIDs: []uuid.UUID{bob},
+		})
+		if !errors.Is(err, model.ErrInvalidInput) {
+			t.Fatalf("StartClimbingSession() error = %v, want ErrInvalidInput", err)
+		}
+	})
+
+	t.Run("rejects an unknown participant", func(t *testing.T) {
+		_, err := s.StartClimbingSession(ctx, owner, model.ClimbingSessionConfig{
+			Visibility:     model.VisibilityPrivate,
+			ParticipantIDs: []uuid.UUID{stranger},
+		})
+		if !errors.Is(err, model.ErrInvalidInput) {
+			t.Fatalf("StartClimbingSession() error = %v, want ErrInvalidInput", err)
+		}
+	})
+
+	t.Run("keeps the friends and drops the owner and duplicates", func(t *testing.T) {
+		session, err := s.StartClimbingSession(ctx, owner, model.ClimbingSessionConfig{
+			Visibility:     model.VisibilityPrivate,
+			Description:    new("Project session"),
+			ParticipantIDs: []uuid.UUID{alice, alice, owner},
+		})
+		if err != nil {
+			t.Fatalf("StartClimbingSession() error = %v", err)
+		}
+		if session.Description == nil || *session.Description != "Project session" {
+			t.Errorf("Description = %v, want Project session", session.Description)
+		}
+
+		details, err := s.GetClimbingSessionDetails(ctx, session.ID, owner)
+		if err != nil {
+			t.Fatalf("GetClimbingSessionDetails() error = %v", err)
+		}
+		if len(details.Participants) != 1 || details.Participants[0].ID != alice || details.Participants[0].Username != "alice" {
+			t.Errorf("Participants = %+v, want only alice", details.Participants)
+		}
+	})
+
+	t.Run("update replaces the participants", func(t *testing.T) {
+		session, err := s.StartClimbingSession(ctx, owner, model.ClimbingSessionConfig{Visibility: model.VisibilityPrivate})
+		if err != nil {
+			t.Fatalf("StartClimbingSession() error = %v", err)
+		}
+
+		// An absent participant_ids leaves the participants unchanged.
+		if _, err := s.UpdateClimbingSession(ctx, model.ClimbingSessionPartial{ID: session.ID, UserID: owner}, nil); err != nil {
+			t.Fatalf("UpdateClimbingSession() error = %v", err)
+		}
+
+		if _, err := s.UpdateClimbingSession(ctx, model.ClimbingSessionPartial{
+			ID: session.ID, UserID: owner, Description: new(new("Evening bloc")),
+		}, []uuid.UUID{alice}); err != nil {
+			t.Fatalf("UpdateClimbingSession() error = %v", err)
+		}
+
+		details, err := s.GetClimbingSessionDetails(ctx, session.ID, owner)
+		if err != nil {
+			t.Fatalf("GetClimbingSessionDetails() error = %v", err)
+		}
+		if details.Session.Description == nil || *details.Session.Description != "Evening bloc" {
+			t.Errorf("Description = %v, want Evening bloc", details.Session.Description)
+		}
+		if len(details.Participants) != 1 || details.Participants[0].ID != alice {
+			t.Errorf("Participants = %+v, want only alice", details.Participants)
+		}
+
+		// An empty list clears them.
+		if _, err := s.UpdateClimbingSession(ctx, model.ClimbingSessionPartial{ID: session.ID, UserID: owner}, []uuid.UUID{}); err != nil {
+			t.Fatalf("UpdateClimbingSession() error = %v", err)
+		}
+		details, err = s.GetClimbingSessionDetails(ctx, session.ID, owner)
+		if err != nil {
+			t.Fatalf("GetClimbingSessionDetails() error = %v", err)
+		}
+		if len(details.Participants) != 0 {
+			t.Errorf("Participants = %+v, want none", details.Participants)
+		}
+	})
 }

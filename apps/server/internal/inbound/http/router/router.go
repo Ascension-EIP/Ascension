@@ -27,7 +27,7 @@ func New(
 	userH *handler.UserHandler,
 	authH *handler.AuthHandler,
 	videoH *handler.VideoHandler,
-	analysisH *handler.AnalysisHandler,
+	poseAnalysisH *handler.PoseAnalysisHandler,
 	adviceH *handler.AdviceHandler,
 	profileH *handler.ProfileHandler,
 	climbingSessionH *handler.ClimbingSessionHandler,
@@ -76,10 +76,10 @@ func New(
 
 		analysesGroup := v1.Group("/analysis", middleware.RateLimiter(time.Minute, 10), authMW())
 		{
-			analysesGroup.POST("", analysisH.Create)
-			analysesGroup.GET("", analysisH.List)
-			analysesGroup.GET("/:id", analysisH.GetByID)
-			analysesGroup.DELETE("/:id", analysisH.Delete)
+			analysesGroup.POST("", poseAnalysisH.Create)
+			analysesGroup.GET("", poseAnalysisH.List)
+			analysesGroup.GET("/:id", poseAnalysisH.GetByID)
+			analysesGroup.DELETE("/:id", poseAnalysisH.Delete)
 		}
 
 		advicesGroup := v1.Group("/advices", middleware.RateLimiter(time.Minute, 10), authMW())

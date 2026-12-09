@@ -30,7 +30,7 @@ def pose_advice_request(payload: Job):
     """Generate the hints of a video and store them in ``advices.result``.
 
     ``job_id`` is the video id (``advices.id``). The input is the ``result`` of the
-    latest successful analysis of that video; ``analyses`` is never written here.
+    latest successful analysis of that video; ``pose_analyses`` is never written here.
 
     An LLM failure (or a missing LLM configuration) ends the advice in ``failed`` with
     a short message and the message is acked: the server relaunches it with

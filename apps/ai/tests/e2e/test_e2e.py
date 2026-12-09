@@ -20,7 +20,7 @@ from tests.e2e.conftest import FakeLLM, Observer, wait_until
 
 pytestmark = [pytest.mark.e2e, pytest.mark.usefixtures("worker")]
 
-ROW = "SELECT status, progress, result, error, completed_at, processing_time_ms FROM analyses WHERE id = %s"
+ROW = "SELECT status, progress, result, error, completed_at, processing_time_ms FROM pose_analyses WHERE id = %s"
 ADVICE_ROW = "SELECT status, progress, result, error, completed_at, processing_time_ms FROM advices WHERE id = %s"
 KEYS = ("status", "progress", "result", "error", "completed_at", "processing_time_ms")
 

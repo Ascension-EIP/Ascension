@@ -1,5 +1,5 @@
 // @date 2026-11-13
-// @file analysis.go
+// @file pose_analysis.go
 // @brief File description.
 // @project Ascension
 // @author Christophe Vandevoir <christophe.vandevoir@epitech.eu>, DimitriLaPoudre <lou.pellegrino@epitech.eu>, Nicolas TORO <nicolas.toro@epitech.eu>
@@ -21,39 +21,39 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type AnalysisHandler struct {
-	s *service.AnalysisService
+type PoseAnalysisHandler struct {
+	s *service.PoseAnalysisService
 }
 
-func NewAnalysisHandler(s *service.AnalysisService) AnalysisHandler {
-	return AnalysisHandler{s: s}
+func NewPoseAnalysisHandler(s *service.PoseAnalysisService) PoseAnalysisHandler {
+	return PoseAnalysisHandler{s: s}
 }
 
-func (h *AnalysisHandler) Create(c *gin.Context) {
+func (h *PoseAnalysisHandler) Create(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {
 		c.Status(http.StatusInternalServerError)
 		return
 	}
 
-	var req request.CreateAnalyseRequest
+	var req request.CreatePoseAnalysisRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, err.Error())
 		return
 	}
-	analysisConfig := req.IntoAnalysisConfig()
+	analysisConfig := req.IntoPoseAnalysisConfig()
 
-	analysis, err := h.s.TriggerAnalysis(c.Request.Context(), user.ID, analysisConfig)
+	analysis, err := h.s.TriggerPoseAnalysis(c.Request.Context(), user.ID, analysisConfig)
 	if err != nil {
 		utils.Error(c, err)
 		return
 	}
 
-	c.JSON(http.StatusAccepted, response.AnalysisToResponse(analysis))
+	c.JSON(http.StatusAccepted, response.PoseAnalysisToResponse(analysis))
 }
 
 // List returns one page of the user's analyses, newest first (GET /v1/analysis?limit=&offset=).
-func (h *AnalysisHandler) List(c *gin.Context) {
+func (h *PoseAnalysisHandler) List(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {
 		c.Status(http.StatusInternalServerError)
@@ -72,16 +72,16 @@ func (h *AnalysisHandler) List(c *gin.Context) {
 		return
 	}
 
-	page, err := h.s.ListAnalyses(c.Request.Context(), user.ID, pagination)
+	page, err := h.s.ListPoseAnalyses(c.Request.Context(), user.ID, pagination)
 	if err != nil {
 		utils.Error(c, err)
 		return
 	}
 
-	c.JSON(http.StatusOK, response.AnalysisSummaryPageToResponse(page))
+	c.JSON(http.StatusOK, response.PoseAnalysisSummaryPageToResponse(page))
 }
 
-func (h *AnalysisHandler) GetByID(c *gin.Context) {
+func (h *PoseAnalysisHandler) GetByID(c *gin.Context) {
 	idStr := c.Param("id")
 	id, err := uuid.Parse(idStr)
 	if err != nil {
@@ -89,16 +89,16 @@ func (h *AnalysisHandler) GetByID(c *gin.Context) {
 		return
 	}
 
-	analysis, err := h.s.GetAnalysisByID(c.Request.Context(), id)
+	analysis, err := h.s.GetPoseAnalysisByID(c.Request.Context(), id)
 	if err != nil {
 		utils.Error(c, err)
 		return
 	}
 
-	c.JSON(http.StatusOK, response.AnalysisToResponse(analysis))
+	c.JSON(http.StatusOK, response.PoseAnalysisToResponse(analysis))
 }
 
-func (h *AnalysisHandler) Delete(c *gin.Context) {
+func (h *PoseAnalysisHandler) Delete(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {
 		c.Status(http.StatusInternalServerError)
@@ -111,7 +111,7 @@ func (h *AnalysisHandler) Delete(c *gin.Context) {
 		return
 	}
 
-	if err := h.s.DeleteAnalysis(c.Request.Context(), id, user.ID); err != nil {
+	if err := h.s.DeletePoseAnalysis(c.Request.Context(), id, user.ID); err != nil {
 		utils.Error(c, err)
 		return
 	}

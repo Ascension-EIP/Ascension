@@ -16,8 +16,9 @@ import (
 )
 
 const (
-	ClimbingSessionTitleMaxLen = 255
-	ClimbingSessionNotesMaxLen = 5000
+	ClimbingSessionTitleMaxLen       = 255
+	ClimbingSessionDescriptionMaxLen = 5000
+	ClimbingSessionNotesMaxLen       = 5000
 )
 
 // -- Input type -- //
@@ -25,16 +26,18 @@ const (
 // ClimbingSessionConfig holds what the client sends to start a climbing session.
 // A nil StartedAt means "now".
 type ClimbingSessionConfig struct {
-	GymID      *uuid.UUID
-	Title      *string
-	Notes      *string
-	StartedAt  *time.Time
-	Visibility Visibility
+	GymID          *uuid.UUID
+	Title          *string
+	Description    *string
+	Notes          *string
+	StartedAt      *time.Time
+	Visibility     Visibility
+	ParticipantIDs []uuid.UUID
 }
 
 // Validate checks the client values of a new climbing session.
 func (c ClimbingSessionConfig) Validate() error {
-	if err := validateClimbingSessionText(c.Title, c.Notes); err != nil {
+	if err := validateClimbingSessionText(c.Title, c.Description, c.Notes); err != nil {
 		return err
 	}
 
@@ -53,6 +56,7 @@ type ClimbingSession struct {
 	UserID         uuid.UUID
 	GymID          *uuid.UUID
 	Title          *string
+	Description    *string
 	StartedAt      time.Time
 	EndedAt        *time.Time
 	OverallScore   *float64
@@ -75,29 +79,33 @@ type ClimbingSessionFilter struct {
 // ClimbingSessionPartial is a partial update of a climbing session owned by UserID.
 // A nil field is left unchanged; a field pointing to nil is cleared.
 type ClimbingSessionPartial struct {
-	ID         uuid.UUID
-	UserID     uuid.UUID
-	Title      **string
-	Notes      **string
-	EndedAt    **time.Time
-	Visibility *Visibility
+	ID          uuid.UUID
+	UserID      uuid.UUID
+	Title       **string
+	Description **string
+	Notes       **string
+	EndedAt     **time.Time
+	Visibility  *Visibility
 }
 
 // IsEmpty reports whether the partial changes nothing.
 func (p ClimbingSessionPartial) IsEmpty() bool {
-	return p.Title == nil && p.Notes == nil && p.EndedAt == nil && p.Visibility == nil
+	return p.Title == nil && p.Description == nil && p.Notes == nil && p.EndedAt == nil && p.Visibility == nil
 }
 
 // Validate checks the partial against the session it updates.
 func (p ClimbingSessionPartial) Validate(session ClimbingSession) error {
-	var title, notes *string
+	var title, description, notes *string
 	if p.Title != nil {
 		title = *p.Title
+	}
+	if p.Description != nil {
+		description = *p.Description
 	}
 	if p.Notes != nil {
 		notes = *p.Notes
 	}
-	if err := validateClimbingSessionText(title, notes); err != nil {
+	if err := validateClimbingSessionText(title, description, notes); err != nil {
 		return err
 	}
 
@@ -114,10 +122,16 @@ func (p ClimbingSessionPartial) Validate(session ClimbingSession) error {
 	return nil
 }
 
-func validateClimbingSessionText(title *string, notes *string) error {
+func validateClimbingSessionText(title *string, description *string, notes *string) error {
 	if title != nil {
 		if err := validateStringLen(strings.TrimSpace(*title), 1, ClimbingSessionTitleMaxLen); err != nil {
 			return fmt.Errorf("%w: title: %w", ErrInvalidInput, err)
+		}
+	}
+
+	if description != nil {
+		if err := validateStringLen(*description, 0, ClimbingSessionDescriptionMaxLen); err != nil {
+			return fmt.Errorf("%w: description: %w", ErrInvalidInput, err)
 		}
 	}
 
@@ -132,10 +146,18 @@ func validateClimbingSessionText(title *string, notes *string) error {
 
 // -- Output type -- //
 
-// ClimbingSessionDetails is a climbing session with the analyses linked to it.
+// SessionParticipant is a user tagged in a climbing session.
+type SessionParticipant struct {
+	ID       uuid.UUID
+	Username string
+}
+
+// ClimbingSessionDetails is a climbing session with the analyses and the participants
+// linked to it.
 type ClimbingSessionDetails struct {
-	Session  ClimbingSession
-	Analyses []AnalysisSummary
+	Session      ClimbingSession
+	Analyses     []PoseAnalysisSummary
+	Participants []SessionParticipant
 }
 
 // ClimbingSessionPage is one page of a user's climbing sessions.

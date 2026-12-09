@@ -91,7 +91,7 @@ def job_id(db):
         (user, name),
     ).fetchone()[0]
     analysis = db.connection.execute(
-        "INSERT INTO analyses (video_id) VALUES (%s) RETURNING id", (video,)
+        "INSERT INTO pose_analyses (video_id) VALUES (%s) RETURNING id", (video,)
     ).fetchone()[0]
     yield str(analysis)
     db.connection.execute("DELETE FROM users WHERE id = %s", (user,))
@@ -100,7 +100,7 @@ def job_id(db):
 def row(db, job_id):
     return db.connection.execute(
         "SELECT status, progress, result IS NOT NULL, FALSE, error, started_at, completed_at,"
-        " processing_time_ms FROM analyses WHERE id = %s",
+        " processing_time_ms FROM pose_analyses WHERE id = %s",
         (job_id,),
     ).fetchone()
 
@@ -127,7 +127,7 @@ class TestAgainstDatabase:
 
     def test_complete_without_result_violates_check(self, db, job_id):
         db.mark_started(job_id)
-        with pytest.raises(PermanentError, match="chk_analyses_completed"):
+        with pytest.raises(PermanentError, match="chk_pose_analyses_completed"):
             db.complete(job_id)
         assert db.get_status(job_id) == Status.STARTED
 
@@ -144,7 +144,7 @@ class TestAgainstDatabase:
         db.mark_started(job_id)
         db.save_result(job_id, RESULT)
         db.complete(job_id)
-        video = db.connection.execute("SELECT video_id FROM analyses WHERE id = %s", (job_id,)).fetchone()[0]
+        video = db.connection.execute("SELECT video_id FROM pose_analyses WHERE id = %s", (job_id,)).fetchone()[0]
         db.connection.execute("INSERT INTO advices (id) VALUES (%s)", (video,))
         video = str(video)
         assert db.get_advice_status(video) == Status.PENDING
@@ -158,7 +158,7 @@ class TestAgainstDatabase:
         assert (status, progress, has_result) == ("success", 100, True) and completed_at
 
     def test_fail_advice_sets_error(self, db, job_id):
-        video = db.connection.execute("SELECT video_id FROM analyses WHERE id = %s", (job_id,)).fetchone()[0]
+        video = db.connection.execute("SELECT video_id FROM pose_analyses WHERE id = %s", (job_id,)).fetchone()[0]
         db.connection.execute("INSERT INTO advices (id) VALUES (%s)", (video,))
         db.fail_advice(str(video), "LLM unavailable")
         assert db.connection.execute("SELECT status, error FROM advices WHERE id = %s", (video,)).fetchone() == (

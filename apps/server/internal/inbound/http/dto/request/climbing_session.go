@@ -16,11 +16,13 @@ import (
 
 // StartClimbingSession is the body of POST /v1/sessions. Every field is optional.
 type StartClimbingSession struct {
-	GymID      *uuid.UUID `json:"gym_id"`
-	Title      *string    `json:"title"`
-	Notes      *string    `json:"notes"`
-	StartedAt  *time.Time `json:"started_at"`
-	Visibility *string    `json:"visibility"`
+	GymID          *uuid.UUID  `json:"gym_id"`
+	Title          *string     `json:"title"`
+	Description    *string     `json:"description"`
+	Notes          *string     `json:"notes"`
+	StartedAt      *time.Time  `json:"started_at"`
+	Visibility     *string     `json:"visibility"`
+	ParticipantIDs []uuid.UUID `json:"participant_ids"`
 }
 
 // IntoClimbingSessionConfig converts the body; the visibility defaults to private.
@@ -31,11 +33,13 @@ func (req StartClimbingSession) IntoClimbingSessionConfig() model.ClimbingSessio
 	}
 
 	return model.ClimbingSessionConfig{
-		GymID:      req.GymID,
-		Title:      req.Title,
-		Notes:      req.Notes,
-		StartedAt:  req.StartedAt,
-		Visibility: visibility,
+		GymID:          req.GymID,
+		Title:          req.Title,
+		Description:    req.Description,
+		Notes:          req.Notes,
+		StartedAt:      req.StartedAt,
+		Visibility:     visibility,
+		ParticipantIDs: req.ParticipantIDs,
 	}
 }
 
@@ -50,18 +54,20 @@ func (req PageQuery) IntoPagination() (model.Pagination, error) {
 	return model.NewPagination(req.Limit, req.Offset)
 }
 
-// AddAnalysisToClimbingSession is the body of POST /v1/sessions/:id/analyses.
-type AddAnalysisToClimbingSession struct {
-	AnalysisID *uuid.UUID `json:"analysis_id" binding:"required"`
+// AddPoseAnalysisToClimbingSession is the body of POST /v1/sessions/:id/analyses.
+type AddPoseAnalysisToClimbingSession struct {
+	PoseAnalysisID *uuid.UUID `json:"analysis_id" binding:"required"`
 }
 
 // UpdateClimbingSession is the body of PUT /v1/sessions/:id. An absent field is left
 // unchanged and null clears it: "ended_at": null reopens an ended session.
 type UpdateClimbingSession struct {
-	Title      Optional[string]    `json:"title"`
-	Notes      Optional[string]    `json:"notes"`
-	EndedAt    Optional[time.Time] `json:"ended_at"`
-	Visibility Optional[string]    `json:"visibility"`
+	Title          Optional[string]      `json:"title"`
+	Description    Optional[string]      `json:"description"`
+	Notes          Optional[string]      `json:"notes"`
+	EndedAt        Optional[time.Time]   `json:"ended_at"`
+	Visibility     Optional[string]      `json:"visibility"`
+	ParticipantIDs Optional[[]uuid.UUID] `json:"participant_ids"`
 }
 
 // IntoPartial converts the body into a partial update of the user's session.
@@ -76,11 +82,25 @@ func (req UpdateClimbingSession) IntoPartial(id uuid.UUID, userID uuid.UUID) mod
 	}
 
 	return model.ClimbingSessionPartial{
-		ID:         id,
-		UserID:     userID,
-		Title:      req.Title.Patch(),
-		Notes:      req.Notes.Patch(),
-		EndedAt:    req.EndedAt.Patch(),
-		Visibility: visibility,
+		ID:          id,
+		UserID:      userID,
+		Title:       req.Title.Patch(),
+		Description: req.Description.Patch(),
+		Notes:       req.Notes.Patch(),
+		EndedAt:     req.EndedAt.Patch(),
+		Visibility:  visibility,
 	}
+}
+
+// IntoParticipantIDs converts the participant_ids field: nil when the field is absent
+// (leave the participants unchanged), otherwise the list to set (null or [] clears it).
+func (req UpdateClimbingSession) IntoParticipantIDs() []uuid.UUID {
+	if !req.ParticipantIDs.Set {
+		return nil
+	}
+	if req.ParticipantIDs.Value == nil {
+		return []uuid.UUID{}
+	}
+
+	return *req.ParticipantIDs.Value
 }

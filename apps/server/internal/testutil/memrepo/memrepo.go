@@ -4,7 +4,7 @@
 // @project Ascension
 // @author Christophe Vandevoir <christophe.vandevoir@epitech.eu>, DimitriLaPoudre <lou.pellegrino@epitech.eu>, Nicolas TORO <nicolas.toro@epitech.eu>
 // @copyright (c) 2026 Ascension
-// @status done Package memrepo is an in-memory stand-in for the PostgreSQL repository, used by unit tests only. It implements model.ClimbingSessionRepository, model.AnalysisRepository, model.VideoRepository, model.UserBodyConstraintRepository, model.FriendshipRepository and model.FeedRepository with the same ownership, visibility and not-found rules as the real queries.
+// @status done Package memrepo is an in-memory stand-in for the PostgreSQL repository, used by unit tests only. It implements model.ClimbingSessionRepository, model.PoseAnalysisRepository, model.VideoRepository, model.UserBodyConstraintRepository, model.FriendshipRepository and model.FeedRepository with the same ownership, visibility and not-found rules as the real queries.
 package memrepo
 
 import (
@@ -28,8 +28,9 @@ var ErrNotImplemented = errors.New("memrepo: not implemented")
 type Repo struct {
 	mu              sync.Mutex
 	sessions        map[uuid.UUID]model.ClimbingSession
+	participants    map[uuid.UUID][]uuid.UUID
 	videos          map[uuid.UUID]model.Video
-	analyses        map[uuid.UUID]model.Analysis
+	analyses        map[uuid.UUID]model.PoseAnalysis
 	advices         map[uuid.UUID]model.Advice
 	bodyConstraints map[uuid.UUID]model.UserBodyConstraint
 	users           map[uuid.UUID]model.User
@@ -44,8 +45,9 @@ type Repo struct {
 func New() *Repo {
 	return &Repo{
 		sessions:        map[uuid.UUID]model.ClimbingSession{},
+		participants:    map[uuid.UUID][]uuid.UUID{},
 		videos:          map[uuid.UUID]model.Video{},
-		analyses:        map[uuid.UUID]model.Analysis{},
+		analyses:        map[uuid.UUID]model.PoseAnalysis{},
 		advices:         map[uuid.UUID]model.Advice{},
 		bodyConstraints: map[uuid.UUID]model.UserBodyConstraint{},
 		users:           map[uuid.UUID]model.User{},
@@ -155,6 +157,9 @@ func (r *Repo) UpdateClimbingSession(_ context.Context, partial model.ClimbingSe
 	if partial.Title != nil {
 		session.Title = *partial.Title
 	}
+	if partial.Description != nil {
+		session.Description = *partial.Description
+	}
 	if partial.Notes != nil {
 		session.Notes = *partial.Notes
 	}
@@ -181,6 +186,7 @@ func (r *Repo) DeleteClimbingSession(_ context.Context, id uuid.UUID, userID uui
 		return model.ErrNotFound
 	}
 	delete(r.sessions, id)
+	delete(r.participants, id)
 
 	for videoID, video := range r.videos {
 		if video.ClimbingSessionID != nil && *video.ClimbingSessionID == id {
@@ -191,14 +197,57 @@ func (r *Repo) DeleteClimbingSession(_ context.Context, id uuid.UUID, userID uui
 	return nil
 }
 
+// SetClimbingSessionParticipants replaces the participants of a session.
+func (r *Repo) SetClimbingSessionParticipants(_ context.Context, sessionID uuid.UUID, userIDs []uuid.UUID) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if _, ok := r.sessions[sessionID]; !ok {
+		return model.ErrNotFound
+	}
+	if len(userIDs) == 0 {
+		delete(r.participants, sessionID)
+		return nil
+	}
+
+	seen := map[uuid.UUID]bool{}
+	participants := make([]uuid.UUID, 0, len(userIDs))
+	for _, userID := range userIDs {
+		if !seen[userID] {
+			seen[userID] = true
+			participants = append(participants, userID)
+		}
+	}
+	r.participants[sessionID] = participants
+
+	return nil
+}
+
+// ListClimbingSessionParticipants returns the participants of a session, oldest first.
+func (r *Repo) ListClimbingSessionParticipants(_ context.Context, sessionID uuid.UUID) ([]model.SessionParticipant, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	participants := []model.SessionParticipant{}
+	for _, userID := range r.participants[sessionID] {
+		username := ""
+		if user, ok := r.users[userID]; ok {
+			username = string(user.Username)
+		}
+		participants = append(participants, model.SessionParticipant{ID: userID, Username: username})
+	}
+
+	return participants, nil
+}
+
 // -- Analyses -- //
 
-func (r *Repo) CreateAnalysis(_ context.Context, analysis model.Analysis) (model.Analysis, error) {
+func (r *Repo) CreatePoseAnalysis(_ context.Context, analysis model.PoseAnalysis) (model.PoseAnalysis, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	if _, ok := r.videos[analysis.VideoID]; !ok {
-		return model.Analysis{}, model.ErrInvalidInput
+		return model.PoseAnalysis{}, model.ErrInvalidInput
 	}
 	analysis.ID = uuid.NewV7()
 	analysis.Status = model.JobStatusPending
@@ -209,7 +258,7 @@ func (r *Repo) CreateAnalysis(_ context.Context, analysis model.Analysis) (model
 	return analysis, nil
 }
 
-func (r *Repo) GetAnalysisByFilter(_ context.Context, filter model.AnalysisFilter) (model.Analysis, error) {
+func (r *Repo) GetPoseAnalysisByFilter(_ context.Context, filter model.PoseAnalysisFilter) (model.PoseAnalysis, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -232,23 +281,23 @@ func (r *Repo) GetAnalysisByFilter(_ context.Context, filter model.AnalysisFilte
 		return analysis, nil
 	}
 
-	return model.Analysis{}, model.ErrNotFound
+	return model.PoseAnalysis{}, model.ErrNotFound
 }
 
-func (r *Repo) ListAnalysisSummariesByClimbingSessionID(_ context.Context, climbingSessionID uuid.UUID) ([]model.AnalysisSummary, error) {
+func (r *Repo) ListPoseAnalysisSummariesByClimbingSessionID(_ context.Context, climbingSessionID uuid.UUID) ([]model.PoseAnalysisSummary, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	return r.summaries(func(_ model.Analysis, video model.Video) bool {
+	return r.summaries(func(_ model.PoseAnalysis, video model.Video) bool {
 		return video.ClimbingSessionID != nil && *video.ClimbingSessionID == climbingSessionID
 	}), nil
 }
 
-func (r *Repo) ListAnalysisSummariesByUserID(_ context.Context, userID uuid.UUID, pagination model.Pagination) ([]model.AnalysisSummary, int, error) {
+func (r *Repo) ListPoseAnalysisSummariesByUserID(_ context.Context, userID uuid.UUID, pagination model.Pagination) ([]model.PoseAnalysisSummary, int, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	summaries := r.summaries(func(_ model.Analysis, video model.Video) bool {
+	summaries := r.summaries(func(_ model.PoseAnalysis, video model.Video) bool {
 		return video.UserID == userID
 	})
 
@@ -259,11 +308,11 @@ func (r *Repo) ListAnalysisSummariesByUserID(_ context.Context, userID uuid.UUID
 	return summaries[start:end], total, nil
 }
 
-func (r *Repo) ListAnalysisByFilter(_ context.Context, filter model.AnalysisFilter, pagination model.Pagination) ([]model.Analysis, error) {
+func (r *Repo) ListPoseAnalysisByFilter(_ context.Context, filter model.PoseAnalysisFilter, pagination model.Pagination) ([]model.PoseAnalysis, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	matches := []model.Analysis{}
+	matches := []model.PoseAnalysis{}
 	for _, analysis := range r.analyses {
 		if filter.ID != nil && analysis.ID != *filter.ID {
 			continue
@@ -282,7 +331,7 @@ func (r *Repo) ListAnalysisByFilter(_ context.Context, filter model.AnalysisFilt
 		}
 		matches = append(matches, analysis)
 	}
-	slices.SortFunc(matches, func(a, b model.Analysis) int {
+	slices.SortFunc(matches, func(a, b model.PoseAnalysis) int {
 		if c := b.CreatedAt.Compare(a.CreatedAt); c != 0 {
 			return c
 		}
@@ -292,13 +341,13 @@ func (r *Repo) ListAnalysisByFilter(_ context.Context, filter model.AnalysisFilt
 	return unboundedPage(matches, pagination), nil
 }
 
-func (r *Repo) UpdateAnalysis(_ context.Context, partial model.AnalysisPartial) (model.Analysis, error) {
+func (r *Repo) UpdatePoseAnalysis(_ context.Context, partial model.PoseAnalysisPartial) (model.PoseAnalysis, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	analysis, ok := r.analyses[partial.ID]
 	if !ok {
-		return model.Analysis{}, model.ErrNotFound
+		return model.PoseAnalysis{}, model.ErrNotFound
 	}
 
 	if partial.Status != nil {
@@ -338,7 +387,7 @@ func (r *Repo) UpdateAnalysis(_ context.Context, partial model.AnalysisPartial) 
 	return analysis, nil
 }
 
-func (r *Repo) DeleteAnalysis(_ context.Context, id uuid.UUID) error {
+func (r *Repo) DeletePoseAnalysis(_ context.Context, id uuid.UUID) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -351,14 +400,14 @@ func (r *Repo) DeleteAnalysis(_ context.Context, id uuid.UUID) error {
 
 // summaries lists the analyses kept by keep, newest first, with the session of their video.
 // The caller holds r.mu.
-func (r *Repo) summaries(keep func(model.Analysis, model.Video) bool) []model.AnalysisSummary {
-	summaries := []model.AnalysisSummary{}
+func (r *Repo) summaries(keep func(model.PoseAnalysis, model.Video) bool) []model.PoseAnalysisSummary {
+	summaries := []model.PoseAnalysisSummary{}
 	for _, analysis := range r.analyses {
 		video := r.videos[analysis.VideoID]
 		if !keep(analysis, video) {
 			continue
 		}
-		summaries = append(summaries, model.AnalysisSummary{
+		summaries = append(summaries, model.PoseAnalysisSummary{
 			ID:                analysis.ID,
 			VideoID:           analysis.VideoID,
 			ClimbingSessionID: video.ClimbingSessionID,
@@ -371,7 +420,7 @@ func (r *Repo) summaries(keep func(model.Analysis, model.Video) bool) []model.An
 			CreatedAt:         analysis.CreatedAt,
 		})
 	}
-	slices.SortFunc(summaries, func(a, b model.AnalysisSummary) int {
+	slices.SortFunc(summaries, func(a, b model.PoseAnalysisSummary) int {
 		if c := b.CreatedAt.Compare(a.CreatedAt); c != 0 {
 			return c
 		}
