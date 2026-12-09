@@ -132,6 +132,7 @@ func (r *PostgresRepository) UpdateClimbingSession(ctx context.Context, partial 
 	setArg(&setParts, &args, "description", partial.Description)
 	setArg(&setParts, &args, "notes", partial.Notes)
 	setArg(&setParts, &args, "ended_at", partial.EndedAt)
+	setArg(&setParts, &args, "visibility", partial.Visibility)
 
 	if len(setParts) == 0 {
 		return model.ClimbingSession{}, fmt.Errorf("%w: nothing to update", model.ErrInvalidInput)

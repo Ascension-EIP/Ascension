@@ -234,6 +234,28 @@ func (s *ClimbingSessionService) DeleteClimbingSession(ctx context.Context, id u
 	return climbingSessionNotFound(s.sessionR.DeleteClimbingSession(ctx, id, userID))
 }
 
+// DeleteClimbingSessionWithAnalyses deletes one of the user's climbing sessions along with
+// all analyses linked to its videos.
+func (s *ClimbingSessionService) DeleteClimbingSessionWithAnalyses(ctx context.Context, id uuid.UUID, userID uuid.UUID) error {
+	return s.sessionR.WithTransaction(ctx, func(ctx context.Context) error {
+		if _, err := s.sessionR.GetClimbingSessionByFilter(ctx, model.ClimbingSessionFilter{ID: &id, UserID: &userID}); err != nil {
+			return climbingSessionNotFound(err)
+		}
+
+		analyses, err := s.analysisR.ListPoseAnalysisSummariesByClimbingSessionID(ctx, id)
+		if err != nil {
+			return err
+		}
+		for _, analysis := range analyses {
+			if err := s.analysisR.DeletePoseAnalysis(ctx, analysis.ID); err != nil {
+				return err
+			}
+		}
+
+		return climbingSessionNotFound(s.sessionR.DeleteClimbingSession(ctx, id, userID))
+	})
+}
+
 // climbingSessionNotFound turns the repository's generic model.ErrNotFound into model.ErrClimbingSessionNotFound.
 func climbingSessionNotFound(err error) error {
 	if errors.Is(err, model.ErrNotFound) {

@@ -81,6 +81,18 @@ func (s *PoseAnalysisService) ListPoseAnalyses(ctx context.Context, userID uuid.
 	return model.PoseAnalysisSummaryPage{Analyses: analyses, Total: total, Pagination: pagination}, nil
 }
 
+// DeletePoseAnalysis deletes one of the user's pose analyses after verifying video ownership.
+func (s *PoseAnalysisService) DeletePoseAnalysis(ctx context.Context, poseAnalysisID uuid.UUID, userID uuid.UUID) error {
+	analysis, err := s.poseAnalysisR.GetPoseAnalysisByFilter(ctx, model.PoseAnalysisFilter{ID: &poseAnalysisID})
+	if err != nil {
+		return analysisNotFound(err)
+	}
+	if _, err := s.videoR.GetVideoByFilter(ctx, model.VideoFilter{ID: &analysis.VideoID, UserID: &userID}); err != nil {
+		return analysisNotFound(err)
+	}
+	return analysisNotFound(s.poseAnalysisR.DeletePoseAnalysis(ctx, poseAnalysisID))
+}
+
 func (s *PoseAnalysisService) PoseAnalysisStaleDetection(ctx context.Context) error {
 	analyses, err := s.poseAnalysisR.ListPoseAnalysisByFilter(ctx, model.PoseAnalysisFilter{Status: new(model.JobStatusPending)}, model.Pagination{Limit: 0, Offset: 0})
 	if err != nil {

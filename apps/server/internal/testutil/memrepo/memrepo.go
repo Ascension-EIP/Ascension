@@ -166,6 +166,9 @@ func (r *Repo) UpdateClimbingSession(_ context.Context, partial model.ClimbingSe
 	if partial.EndedAt != nil {
 		session.EndedAt = *partial.EndedAt
 	}
+	if partial.Visibility != nil {
+		session.Visibility = *partial.Visibility
+	}
 	session.UpdatedAt = r.now()
 	r.sessions[session.ID] = session
 

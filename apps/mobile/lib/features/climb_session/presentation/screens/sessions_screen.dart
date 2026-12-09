@@ -12,15 +12,15 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:mobile/core/l10n/app_localizations.dart';
 import 'package:mobile/features/climb_session/domain/entities/climb_session.dart';
 import 'package:mobile/features/climb_session/presentation/controllers/climb_session_controller.dart';
+import 'package:mobile/features/climb_session/presentation/widgets/analysis_summary_card.dart';
+import 'package:mobile/features/climb_session/presentation/widgets/history_action_sheets.dart';
 import 'package:mobile/features/climb_session/presentation/widgets/no_session_dialog.dart';
+import 'package:mobile/features/climb_session/presentation/widgets/session_summary_card.dart';
 import 'package:mobile/routing/routes.dart';
 import 'package:skeletonizer/skeletonizer.dart';
-
-enum _SessionFilter { all, friends, public, private }
 
 class SessionsScreen extends ConsumerStatefulWidget {
   const SessionsScreen({super.key});
@@ -30,12 +30,33 @@ class SessionsScreen extends ConsumerStatefulWidget {
 }
 
 class _SessionsScreenState extends ConsumerState<SessionsScreen> {
-  _SessionFilter _selectedFilter = _SessionFilter.all;
+  static const int _previewThreshold = 3;
+  static const int _previewLimit = 2;
+
+  void _triggerSilentRefresh() {
+    if (!mounted) return;
+    unawaited(
+      ref.read(climbSessionControllerProvider.notifier).refreshSilently(),
+    );
+  }
+
+  Future<void> _pushAndRefresh(
+    String routeName, {
+    Map<String, String> pathParameters = const {},
+    Object? extra,
+  }) async {
+    await context.pushNamed(
+      routeName,
+      pathParameters: pathParameters,
+      extra: extra,
+    );
+    _triggerSilentRefresh();
+  }
 
   Future<void> _handleStartAnalysis() async {
     final state = ref.read(climbSessionControllerProvider);
     if (state.hasActiveSession) {
-      await context.pushNamed(AppRoute.analysisSelection.name);
+      await _pushAndRefresh(AppRoute.analysisSelection.name);
       return;
     }
 
@@ -43,9 +64,9 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
     if (!mounted) return;
 
     if (wantCreateSession == true) {
-      await context.pushNamed(AppRoute.newSession.name);
+      await _pushAndRefresh(AppRoute.newSession.name);
     } else if (wantCreateSession == false) {
-      await context.pushNamed(AppRoute.analysisSelection.name);
+      await _pushAndRefresh(AppRoute.analysisSelection.name);
     }
   }
 
@@ -55,24 +76,29 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
     final hasActive = state.hasActiveSession;
     final activeSession = state.activeSession;
 
-    final filteredSessions = state.previousSessions.where((s) {
-      switch (_selectedFilter) {
-        case _SessionFilter.all:
-          return true;
-        case _SessionFilter.friends:
-          return s.visibility == ClimbSessionVisibility.friends;
-        case _SessionFilter.public:
-          return s.visibility == ClimbSessionVisibility.public;
-        case _SessionFilter.private:
-          return s.visibility == ClimbSessionVisibility.private;
-      }
-    }).toList();
+    final sortedSessions = List<ClimbSession>.from(state.previousSessions)
+      ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
+
+    final showAllSessionsButton = sortedSessions.length >= _previewThreshold;
+    final visibleSessions = showAllSessionsButton
+        ? sortedSessions.take(_previewLimit).toList()
+        : sortedSessions;
+
+    final sortedAnalyses = List<ClimbAnalysisSummary>.from(
+      state.previousAnalyses,
+    )..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+    final showAllAnalysesButton = sortedAnalyses.length >= _previewThreshold;
+    final visibleAnalyses = showAllAnalysesButton
+        ? sortedAnalyses.take(_previewLimit).toList()
+        : sortedAnalyses;
 
     return FScaffold(
       header: FHeader(title: Text(context.tr('sessions.title'))),
       child: RefreshIndicator(
-        onRefresh: () =>
-            ref.read(climbSessionControllerProvider.notifier).loadSessions(),
+        onRefresh: () => ref
+            .read(climbSessionControllerProvider.notifier)
+            .loadSessions(silent: true),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -89,14 +115,13 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                       session: activeSession,
                       formattedDuration: state.formattedActiveDuration,
                       onPress: () => unawaited(
-                        context.pushNamed(AppRoute.activeSession.name),
+                        _pushAndRefresh(AppRoute.activeSession.name),
                       ),
                     ).animate().fadeIn(duration: 250.ms).slideY(begin: 0.04)
                   else
                     FButton(
-                      onPress: () => unawaited(
-                        context.pushNamed(AppRoute.newSession.name),
-                      ),
+                      onPress: () =>
+                          unawaited(_pushAndRefresh(AppRoute.newSession.name)),
                       prefix: const Padding(
                         padding: EdgeInsets.only(right: 8),
                         child: Icon(FLucideIcons.play, size: 16),
@@ -106,112 +131,17 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
 
                   const SizedBox(height: 28),
 
-                  // Section 1: Sessions précédentes with Sort filter
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      Text(
-                        context.tr('sessions.previous'),
-                        style: context.theme.typography.body.md.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Skeleton.ignore(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              context.tr('sessions.sortBy'),
-                              style: context.theme.typography.body.xs.copyWith(
-                                color: context.theme.colors.mutedForeground,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            PopupMenuButton<_SessionFilter>(
-                              initialValue: _selectedFilter,
-                              onSelected: (filter) =>
-                                  setState(() => _selectedFilter = filter),
-                              color: context.theme.colors.background,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                side: BorderSide(
-                                  color: context.theme.colors.border,
-                                ),
-                              ),
-                              itemBuilder: (context) => [
-                                PopupMenuItem(
-                                  value: _SessionFilter.all,
-                                  child: Text(
-                                    context.tr('sessions.sort.all'),
-                                    style: context.theme.typography.body.sm
-                                        .copyWith(
-                                          fontWeight:
-                                              _selectedFilter ==
-                                                  _SessionFilter.all
-                                              ? FontWeight.bold
-                                              : FontWeight.normal,
-                                        ),
-                                  ),
-                                ),
-                                PopupMenuItem(
-                                  value: _SessionFilter.friends,
-                                  child: Text(
-                                    context.tr('sessions.sort.friends'),
-                                    style: context.theme.typography.body.sm
-                                        .copyWith(
-                                          fontWeight:
-                                              _selectedFilter ==
-                                                  _SessionFilter.friends
-                                              ? FontWeight.bold
-                                              : FontWeight.normal,
-                                        ),
-                                  ),
-                                ),
-                                PopupMenuItem(
-                                  value: _SessionFilter.public,
-                                  child: Text(
-                                    context.tr('sessions.sort.public'),
-                                    style: context.theme.typography.body.sm
-                                        .copyWith(
-                                          fontWeight:
-                                              _selectedFilter ==
-                                                  _SessionFilter.public
-                                              ? FontWeight.bold
-                                              : FontWeight.normal,
-                                        ),
-                                  ),
-                                ),
-                                PopupMenuItem(
-                                  value: _SessionFilter.private,
-                                  child: Text(
-                                    context.tr('sessions.sort.private'),
-                                    style: context.theme.typography.body.sm
-                                        .copyWith(
-                                          fontWeight:
-                                              _selectedFilter ==
-                                                  _SessionFilter.private
-                                              ? FontWeight.bold
-                                              : FontWeight.normal,
-                                        ),
-                                  ),
-                                ),
-                              ],
-                              child: _FilterChip(
-                                label: _filterLabel(context, _selectedFilter),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  // Section 1: Sessions précédentes
+                  Text(
+                    context.tr('sessions.previous'),
+                    style: context.theme.typography.body.md.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
 
                   const SizedBox(height: 12),
 
-                  if (filteredSessions.isEmpty)
+                  if (visibleSessions.isEmpty)
                     FCard(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
@@ -230,9 +160,28 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                     )
                   else
                     Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (int i = 0; i < filteredSessions.length; i++) ...[
-                          _PreviousSessionCard(session: filteredSessions[i])
+                        for (int i = 0; i < visibleSessions.length; i++) ...[
+                          SessionSummaryCard(
+                                session: visibleSessions[i],
+                                onTap: () => unawaited(
+                                  _pushAndRefresh(
+                                    AppRoute.sessionDetail.name,
+                                    pathParameters: {
+                                      'id': visibleSessions[i].id,
+                                    },
+                                    extra: visibleSessions[i],
+                                  ),
+                                ),
+                                onLongPress: () => unawaited(
+                                  showSessionActionsSheet(
+                                    context: context,
+                                    ref: ref,
+                                    session: visibleSessions[i],
+                                  ),
+                                ),
+                              )
                               .animate()
                               .fadeIn(
                                 duration: 250.ms,
@@ -240,8 +189,23 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                                 curve: Curves.easeOut,
                               )
                               .slideY(begin: 0.03, end: 0),
-                          if (i < filteredSessions.length - 1)
+                          if (i < visibleSessions.length - 1)
                             const SizedBox(height: 10),
+                        ],
+                        if (showAllSessionsButton) ...[
+                          const SizedBox(height: 12),
+                          FButton(
+                            variant: FButtonVariant.outline,
+                            size: FButtonSizeVariant.sm,
+                            onPress: () => unawaited(
+                              _pushAndRefresh(AppRoute.allSessions.name),
+                            ),
+                            suffix: const Icon(
+                              FLucideIcons.arrowRight,
+                              size: 15,
+                            ),
+                            child: Text(context.tr('sessions.seeAllSessions')),
+                          ),
                         ],
                       ],
                     ),
@@ -273,7 +237,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
 
                   const SizedBox(height: 12),
 
-                  if (state.previousAnalyses.isEmpty)
+                  if (visibleAnalyses.isEmpty)
                     FCard(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
@@ -292,14 +256,27 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                     )
                   else
                     Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (
-                          int i = 0;
-                          i < state.previousAnalyses.length;
-                          i++
-                        ) ...[
-                          _PreviousAnalysisCard(
-                                analysis: state.previousAnalyses[i],
+                        for (int i = 0; i < visibleAnalyses.length; i++) ...[
+                          AnalysisSummaryCard(
+                                analysis: visibleAnalyses[i],
+                                onTap: () => unawaited(
+                                  _pushAndRefresh(
+                                    AppRoute.analysisDetail.name,
+                                    pathParameters: {
+                                      'id': visibleAnalyses[i].id,
+                                    },
+                                    extra: visibleAnalyses[i],
+                                  ),
+                                ),
+                                onLongPress: () => unawaited(
+                                  showAnalysisActionsSheet(
+                                    context: context,
+                                    ref: ref,
+                                    analysis: visibleAnalyses[i],
+                                  ),
+                                ),
                               )
                               .animate()
                               .fadeIn(
@@ -308,8 +285,23 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                                 curve: Curves.easeOut,
                               )
                               .slideY(begin: 0.03, end: 0),
-                          if (i < state.previousAnalyses.length - 1)
+                          if (i < visibleAnalyses.length - 1)
                             const SizedBox(height: 10),
+                        ],
+                        if (showAllAnalysesButton) ...[
+                          const SizedBox(height: 12),
+                          FButton(
+                            variant: FButtonVariant.outline,
+                            size: FButtonSizeVariant.sm,
+                            onPress: () => unawaited(
+                              _pushAndRefresh(AppRoute.allAnalyses.name),
+                            ),
+                            suffix: const Icon(
+                              FLucideIcons.arrowRight,
+                              size: 15,
+                            ),
+                            child: Text(context.tr('sessions.seeAllAnalyses')),
+                          ),
                         ],
                       ],
                     ),
@@ -322,19 +314,6 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
         ),
       ),
     );
-  }
-
-  String _filterLabel(BuildContext context, _SessionFilter filter) {
-    switch (filter) {
-      case _SessionFilter.all:
-        return context.tr('sessions.sort.all');
-      case _SessionFilter.friends:
-        return context.tr('sessions.sort.friends');
-      case _SessionFilter.public:
-        return context.tr('sessions.sort.public');
-      case _SessionFilter.private:
-        return context.tr('sessions.sort.private');
-    }
   }
 }
 
@@ -391,7 +370,7 @@ class _ActiveSessionCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                session.name,
+                context.tr(session.name),
                 style: context.theme.typography.body.md.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -417,202 +396,6 @@ class _ActiveSessionCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _PreviousSessionCard extends StatelessWidget {
-  const _PreviousSessionCard({required this.session});
-
-  final ClimbSession session;
-
-  String _formatDuration(Duration duration) {
-    final hours = duration.inHours;
-    final minutes = duration.inMinutes.remainder(60);
-    if (hours > 0) {
-      return '${hours}h ${minutes}min';
-    }
-    return '${minutes}min';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final locale = Localizations.localeOf(context).toString();
-    final dateStr = DateFormat(
-      'EEEE d MMMM, HH:mm',
-      locale,
-    ).format(session.startedAt);
-    final capitalizedDate = dateStr.isNotEmpty
-        ? dateStr[0].toUpperCase() + dateStr.substring(1)
-        : '';
-    final durationStr = _formatDuration(session.duration);
-
-    return FCard(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    capitalizedDate,
-                    style: context.theme.typography.body.xs.copyWith(
-                      color: context.theme.colors.mutedForeground,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                FBadge(
-                  variant: FBadgeVariant.outline,
-                  child: Text(context.tr(session.visibility.translationKey)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              session.name,
-              style: context.theme.typography.body.md.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            if (session.location != null && session.location!.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Icon(
-                    FLucideIcons.mapPin,
-                    size: 14,
-                    color: context.theme.colors.mutedForeground,
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      session.location!,
-                      style: context.theme.typography.body.xs.copyWith(
-                        color: context.theme.colors.mutedForeground,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Icon(
-                  FLucideIcons.scan,
-                  size: 14,
-                  color: context.theme.colors.mutedForeground,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '${session.analyses.length} ${session.analyses.length > 1 ? context.tr('sessions.analysesPlural') : context.tr('sessions.analysisSingular')}',
-                  style: context.theme.typography.body.xs.copyWith(
-                    color: context.theme.colors.mutedForeground,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Icon(
-                  FLucideIcons.clock,
-                  size: 14,
-                  color: context.theme.colors.mutedForeground,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  durationStr,
-                  style: context.theme.typography.body.xs.copyWith(
-                    color: context.theme.colors.mutedForeground,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PreviousAnalysisCard extends StatelessWidget {
-  const _PreviousAnalysisCard({required this.analysis});
-
-  final ClimbAnalysisSummary analysis;
-
-  @override
-  Widget build(BuildContext context) {
-    final locale = Localizations.localeOf(context).toString();
-    final dateStr = DateFormat(
-      'd MMMM, HH:mm',
-      locale,
-    ).format(analysis.createdAt);
-
-    return FCard(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    analysis.title,
-                    style: context.theme.typography.body.sm.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    dateStr,
-                    style: context.theme.typography.body.xs.copyWith(
-                      color: context.theme.colors.mutedForeground,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            FBadge(
-              variant: FBadgeVariant.secondary,
-              child: Text(context.tr(analysis.status.translationKey)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: context.theme.colors.muted,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: context.theme.typography.body.xs.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(width: 4),
-          const Icon(FLucideIcons.chevronDown, size: 14),
-        ],
       ),
     );
   }

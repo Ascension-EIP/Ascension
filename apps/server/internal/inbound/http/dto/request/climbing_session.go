@@ -66,11 +66,21 @@ type UpdateClimbingSession struct {
 	Description    Optional[string]      `json:"description"`
 	Notes          Optional[string]      `json:"notes"`
 	EndedAt        Optional[time.Time]   `json:"ended_at"`
+	Visibility     Optional[string]      `json:"visibility"`
 	ParticipantIDs Optional[[]uuid.UUID] `json:"participant_ids"`
 }
 
 // IntoPartial converts the body into a partial update of the user's session.
 func (req UpdateClimbingSession) IntoPartial(id uuid.UUID, userID uuid.UUID) model.ClimbingSessionPartial {
+	var visibility *model.Visibility
+	if req.Visibility.Set {
+		var v model.Visibility
+		if req.Visibility.Value != nil {
+			v = model.Visibility(*req.Visibility.Value)
+		}
+		visibility = &v
+	}
+
 	return model.ClimbingSessionPartial{
 		ID:          id,
 		UserID:      userID,
@@ -78,6 +88,7 @@ func (req UpdateClimbingSession) IntoPartial(id uuid.UUID, userID uuid.UUID) mod
 		Description: req.Description.Patch(),
 		Notes:       req.Notes.Patch(),
 		EndedAt:     req.EndedAt.Patch(),
+		Visibility:  visibility,
 	}
 }
 

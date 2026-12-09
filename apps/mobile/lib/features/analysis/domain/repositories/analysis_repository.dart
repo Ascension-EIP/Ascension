@@ -36,6 +36,8 @@ abstract class AnalysisRepository {
 
   Future<Result<AnalysisResponseModel>> getAnalysis(String analysisId);
 
+  Future<Result<void>> deleteAnalysis(String analysisId);
+
   Future<Result<AdviceResponseModel>> triggerAdvice(String videoId);
 
   Future<Result<AdviceResponseModel>> retryAdvice(String videoId);

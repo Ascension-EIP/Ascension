@@ -58,7 +58,7 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
 
   @override
   Future<Result<List<ClimbSession>>> getPreviousSessions({
-    int limit = 50,
+    int limit = 100,
     int offset = 0,
   }) async {
     final result = await _remote.getSessions(limit: limit, offset: offset);
@@ -94,7 +94,7 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
 
   @override
   Future<Result<List<ClimbAnalysisSummary>>> getPreviousAnalyses({
-    int limit = 50,
+    int limit = 100,
     int offset = 0,
   }) async {
     final result = await _remote.getAnalyses(limit: limit, offset: offset);
@@ -166,7 +166,7 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
       return Success(
         ClimbSession(
           id: sessionId,
-          name: 'Session',
+          name: 'sessions.defaultName',
           startedAt: DateTime.now(),
           endedAt: endedAt ?? DateTime.now(),
           visibility: ClimbSessionVisibility.private,
@@ -190,6 +190,7 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
         return Success(data.toEntity());
       case Error(:final failure):
         final isNotFound =
+            failure.params['status'] == '404' ||
             failure.message.contains('404') ||
             failure.message.toLowerCase().contains('not found');
         if (isNotFound) {
@@ -197,7 +198,7 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
           return Success(
             ClimbSession(
               id: sessionId,
-              name: 'Session',
+              name: 'sessions.defaultName',
               startedAt: DateTime.now(),
               endedAt: endedAt ?? DateTime.now(),
               visibility: ClimbSessionVisibility.private,
@@ -215,12 +216,14 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
     String sessionId, {
     String? title,
     String? notes,
+    ClimbSessionVisibility? visibility,
     DateTime? endedAt,
   }) async {
     final result = await _remote.updateSession(
       sessionId,
       title: title,
       notes: notes,
+      visibility: visibility,
       endedAt: endedAt,
     );
 
@@ -234,9 +237,7 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
     final activeResult = await getActiveSession();
     if (activeResult is! Success<ClimbSession?> || activeResult.data == null) {
       return const Error(
-        UnexpectedFailure(
-          'Aucune session active à laquelle rattacher l\'analyse.',
-        ),
+        UnexpectedFailure('errors.noActiveSessionForAnalysis'),
       );
     }
 
@@ -250,6 +251,14 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
         if (detailsResult is Success<ClimbSessionModel>) {
           await _local.saveActiveSession(detailsResult.data);
         }
+        try {
+          final cachedAnalyses = await _local.getPreviousAnalyses();
+          final model = ClimbAnalysisSummaryModel.fromEntity(analysis);
+          await _local.savePreviousAnalyses([
+            model,
+            ...cachedAnalyses.where((a) => a.id != analysis.id),
+          ]);
+        } catch (_) {}
         return const Success(null);
       case Error(:final failure):
         return Error(failure);
@@ -265,7 +274,10 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
   }
 
   @override
-  Future<Result<void>> deleteSession(String sessionId) async {
+  Future<Result<void>> deleteSession(
+    String sessionId, {
+    bool deleteAnalyses = false,
+  }) async {
     if (!ClimbSessionLocalDataSourceImpl.isValidUuid(sessionId)) {
       try {
         final active = await _local.getActiveSession();
@@ -282,15 +294,27 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
               )
               .toList(),
         );
+        if (deleteAnalyses) {
+          final cachedAnalyses = await _local.getPreviousAnalyses();
+          await _local.savePreviousAnalyses(
+            cachedAnalyses
+                .where((a) => a.climbingSessionId != sessionId)
+                .toList(),
+          );
+        }
       } catch (_) {}
       return const Success(null);
     }
 
-    final result = await _remote.deleteSession(sessionId);
+    final result = await _remote.deleteSession(
+      sessionId,
+      deleteAnalyses: deleteAnalyses,
+    );
 
     final isNotFound =
         result is Error &&
-        (result.failure.message.contains('404') ||
+        (result.failure.params['status'] == '404' ||
+            result.failure.message.contains('404') ||
             result.failure.message.toLowerCase().contains('not found'));
 
     if (result is Success || isNotFound) {
@@ -303,11 +327,54 @@ class ClimbSessionRepositoryImpl implements ClimbSessionRepository {
         await _local.savePreviousSessions(
           previous.where((s) => s.id != sessionId).toList(),
         );
+        if (deleteAnalyses) {
+          final cachedAnalyses = await _local.getPreviousAnalyses();
+          await _local.savePreviousAnalyses(
+            cachedAnalyses
+                .where((a) => a.climbingSessionId != sessionId)
+                .toList(),
+          );
+        }
       } catch (_) {}
       return const Success(null);
     }
 
     return result;
+  }
+
+  @override
+  Future<void> syncLocalCache({
+    ClimbSession? activeSession,
+    bool updateActiveSession = false,
+    List<ClimbSession>? previousSessions,
+    List<ClimbAnalysisSummary>? previousAnalyses,
+  }) async {
+    try {
+      if (updateActiveSession) {
+        await _local.saveActiveSession(
+          activeSession != null
+              ? ClimbSessionModel.fromEntity(activeSession)
+              : null,
+        );
+      }
+      if (previousSessions != null) {
+        await _local.savePreviousSessions(
+          previousSessions.map(ClimbSessionModel.fromEntity).toList(),
+        );
+      }
+      if (previousAnalyses != null) {
+        await _local.savePreviousAnalyses(
+          previousAnalyses.map(ClimbAnalysisSummaryModel.fromEntity).toList(),
+        );
+      }
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> clearLocalCache() async {
+    try {
+      await _local.clear();
+    } catch (_) {}
   }
 }
 

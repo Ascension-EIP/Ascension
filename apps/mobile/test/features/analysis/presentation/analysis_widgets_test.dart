@@ -367,11 +367,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // KPIs
-        expect(find.text('Taux de détection'), findsOneWidget);
-        expect(find.text('98.0%'), findsOneWidget);
-        expect(find.text('Durée de la grimpe'), findsOneWidget);
-        expect(find.text('14.2s'), findsOneWidget);
+        // KPIs (temporarily hidden)
+        // expect(find.text('Taux de détection'), findsOneWidget);
+        // expect(find.text('98.0%'), findsOneWidget);
+        // expect(find.text('Durée de la grimpe'), findsOneWidget);
+        // expect(find.text('14.2s'), findsOneWidget);
 
         // Arm Extension
         expect(find.text('Extension & Posture des bras'), findsOneWidget);
@@ -394,6 +394,77 @@ void main() {
         expect(find.text('1'), findsWidgets);
         expect(find.text('Pause #1 (2.5s)'), findsOneWidget);
         expect(find.text('3.5s → 6.0s'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'does not display fallback values when metrics are missing or partial',
+      (tester) async {
+        const result = PoseAnalysisResult(
+          fps: 30.0,
+          width: 1080,
+          height: 1920,
+          frames: [],
+          metrics: AnalysisMetrics(avgArmExtension: SidesData(left: 0.85)),
+        );
+
+        await tester.pumpWidget(
+          _buildTestableWidget(
+            child: const AnalysisStatisticsTab(analysisResult: result),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Missing KPIs render '—' instead of fabricated defaults
+        expect(find.text('100.0%'), findsNothing);
+        expect(find.text('0.0s'), findsNothing);
+        expect(
+          find.text('—'),
+          findsOneWidget, // right arm (pose rate & duration temporarily hidden)
+        );
+
+        // Only provided arm metric is rendered; bent arm ratio is omitted
+        expect(find.text('85%'), findsOneWidget);
+        expect(find.text('78%'), findsNothing);
+        expect(find.text('Ratio bras fléchis'), findsNothing);
+        expect(find.text('35%'), findsNothing);
+        expect(find.text('42%'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'renders average limb speeds in order: left hand, right hand, left foot, right foot',
+      (tester) async {
+        const result = PoseAnalysisResult(
+          fps: 30.0,
+          width: 1080,
+          height: 1920,
+          frames: [],
+          metrics: AnalysisMetrics(
+            avgSpeed: {
+              'left_ankle': 0.90,
+              'left_wrist': 1.45,
+              'right_ankle': 1.10,
+              'right_wrist': 1.62,
+            },
+          ),
+        );
+
+        await tester.pumpWidget(
+          _buildTestableWidget(
+            child: const AnalysisStatisticsTab(analysisResult: result),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final leftHandY = tester.getTopLeft(find.text('Main gauche')).dy;
+        final rightHandY = tester.getTopLeft(find.text('Main droite')).dy;
+        final leftFootY = tester.getTopLeft(find.text('Pied gauche')).dy;
+        final rightFootY = tester.getTopLeft(find.text('Pied droit')).dy;
+
+        expect(leftHandY, lessThan(rightHandY));
+        expect(rightHandY, lessThan(leftFootY));
+        expect(leftFootY, lessThan(rightFootY));
       },
     );
   });

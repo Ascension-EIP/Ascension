@@ -85,11 +85,12 @@ type ClimbingSessionPartial struct {
 	Description **string
 	Notes       **string
 	EndedAt     **time.Time
+	Visibility  *Visibility
 }
 
 // IsEmpty reports whether the partial changes nothing.
 func (p ClimbingSessionPartial) IsEmpty() bool {
-	return p.Title == nil && p.Description == nil && p.Notes == nil && p.EndedAt == nil
+	return p.Title == nil && p.Description == nil && p.Notes == nil && p.EndedAt == nil && p.Visibility == nil
 }
 
 // Validate checks the partial against the session it updates.
@@ -106,6 +107,12 @@ func (p ClimbingSessionPartial) Validate(session ClimbingSession) error {
 	}
 	if err := validateClimbingSessionText(title, description, notes); err != nil {
 		return err
+	}
+
+	if p.Visibility != nil {
+		if err := p.Visibility.Validate(); err != nil {
+			return fmt.Errorf("%w: visibility: %w", ErrInvalidInput, err)
+		}
 	}
 
 	if p.EndedAt != nil && *p.EndedAt != nil && (*p.EndedAt).Before(session.StartedAt) {

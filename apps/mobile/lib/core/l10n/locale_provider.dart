@@ -41,3 +41,10 @@ class LocaleNotifier extends Notifier<Locale> {
 final localeProvider = NotifierProvider<LocaleNotifier, Locale>(
   LocaleNotifier.new,
 );
+
+/// Provider exposing [AppLocalizations] for the active app locale,
+/// allowing controllers and non-widget layers to translate strings.
+final appLocalizationsProvider = Provider<AppLocalizations>((ref) {
+  final locale = ref.watch(localeProvider);
+  return AppLocalizations(locale);
+});

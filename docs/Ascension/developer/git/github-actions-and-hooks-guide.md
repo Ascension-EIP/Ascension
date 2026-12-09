@@ -3,7 +3,7 @@ id: aa084479-25cf-4486-9a98-c2609adbf9c7
 ---
 
 :::success
-**Version:** 1.4
+**Version:** 1.5
 :::
 
 ---
@@ -34,6 +34,8 @@ Both layers rely on the same shared Python validation scripts located in `.githu
 ├── scripts/
 │   ├── check_branch          # Validates the branch name format
 │   ├── check_commit          # Validates the commit message format
+│   ├── check_issue_dates     # Validates GitHub Project start/end dates on closed issues
+│   ├── check_issue_dod       # Validates Definition of Done checkboxes on closed issues
 │   ├── check_push            # Runs additional checks before a push
 │   ├── gemini_commit         # Interactive AI commit assistant
 │   ├── gemini_pr_review      # Automated PR review with Gemini API
@@ -41,6 +43,7 @@ Both layers rely on the same shared Python validation scripts located in `.githu
 │   ├── get_commits_list      # Lists commits between dev and the current branch
 │   └── reformat_code         # Formats all project code using moon
 ├── workflows/
+│   ├── check-closed-issue.yml # Enforces DoD completion and Project dates when closing issues
 │   ├── ci.yml                # Continuous Integration on every push / PR
 │   ├── deploy.yml            # Build and publish artifacts on version tags
 │   ├── detect-no-ci.yml      # Reusable workflow to detect no-ci prefix
@@ -48,7 +51,7 @@ Both layers rely on the same shared Python validation scripts located in `.githu
 │   ├── docs-to-wiki.yml      # Sync docs/ to GitHub Wiki on staging-to-main completion
 │   ├── gemini-pr-review.yml  # AI code review for pull requests
 │   ├── mirror.yml            # Mirror repository to external targets
-│   ├── staging-to-main.yml   # Merge staging → main, tag semver, changelog
+│   └── staging-to-main.yml   # Merge staging → main, tag semver, changelog
 ├── dependabot.yml            # Dependabot configuration
 ├── keywords.txt              # Allowed types for branch names and commit messages
 └── pull_request_template.md  # Default pull request description template
@@ -402,15 +405,35 @@ Parses `MIRROR_REPOSITORY_URL` into a dynamic matrix and mirrors all branches, t
 
 ---
 
+### 5.9 Check closed issue workflow (`check-closed-issue.yml`)
+
+**Name:** `ascension-check-closed-issue` **Triggers:**
+
+- `issues` (`closed`).
+
+Runs two independent validation jobs whenever an issue is closed:
+
+- `check_definition_of_done` (`.github/scripts/check_issue_dod`): Checks the `Definition of Done` / `DoD` checklist in the issue body. If a DoD section with checkboxes is present and any item remains unchecked (`- [ ]`), the issue is automatically reopened and a comment mentioning the closer (`@<user>`) lists the remaining unchecked items. Issues without a DoD section pass automatically.
+- `check_project_dates` (`.github/scripts/check_issue_dates`): Queries the GitHub GraphQL API for the issue's GitHub Project v2 fields and verifies that both **Start Date** and **End Date** are filled in. If the issue is not linked to a project or either date is missing, the issue is automatically reopened with a comment mentioning the closer.
+
+---
+
 ## 6\. Secrets and variables
 
-The following secrets and variables must be configured in the GitHub repository settings:
+The following secrets and variables are configured at the **Organization** level (`Ascension-EIP → Settings → Secrets and variables → Actions`):
 
 | Name | Type | Used in | Description |
 | --- | --- | --- | --- |
-| `GITHUB_TOKEN` | Secret | `deploy.yml` | Built-in GitHub token for GHCR auth and GitHub releases |
-| `APP_ID` | Secret | `dev-to-staging.yml`, `staging-to-main.yml`, `gemini-pr-review.yml` | GitHub App ID for scoped token generation |
-| `APP_PRIVATE_KEY` | Secret | `dev-to-staging.yml`, `staging-to-main.yml`, `gemini-pr-review.yml` | GitHub App private key for token generation |
-| `MIRROR_SSH_KEY` | Secret | `mirror.yml` | SSH private key for external mirror repositories |
-| `MIRROR_REPOSITORY_URL` | Variable | `mirror.yml` | Comma-separated list of target repositories to mirror to |
-| `GEMINI_API_KEY` | Secret | `gemini-pr-review.yml` | API Key for Google Gemini model access |
+| `GITHUB_TOKEN` | Built-in Secret | `ci.yml`, `deploy.yml`, `check-closed-issue.yml` | Automatic GitHub Actions token for CI, GHCR auth, GitHub releases, and fallback |
+| `APP_ID` | Organization Secret | `dev-to-staging.yml`, `staging-to-main.yml`, `gemini-pr-review.yml`, `check-closed-issue.yml` | Client ID of the organization GitHub App (`Ascension EIP Bot`) |
+| `APP_PRIVATE_KEY` | Organization Secret | `dev-to-staging.yml`, `staging-to-main.yml`, `gemini-pr-review.yml`, `check-closed-issue.yml` | Private key (`.pem`) of `Ascension EIP Bot` |
+| `MIRROR_SSH_KEY` | Organization Secret | `mirror.yml` | SSH private key for external mirror repositories |
+| `GEMINI_API_KEY` | Organization Secret | `gemini-pr-review.yml` | Google Gemini API key (managed under `ascension.eip@gmail.com`) |
+| `MIRROR_REPOSITORY_URL` | Organization Variable | `mirror.yml` | Comma-separated list of target repositories to mirror to |
+
+:::note
+**Required permissions for `Ascension EIP Bot` (Organization GitHub App):**
+
+- **Repository permissions:** `Contents` (Read & write), `Issues` (Read & write), `Pull requests` (Read & write), `Workflows` (Read & write), `Metadata` (Read-only).
+- **Organization permissions:** `Projects` (Read-only) — required by `check-closed-issue.yml` to read GitHub Project v2 Start/End Date fields.
+:::

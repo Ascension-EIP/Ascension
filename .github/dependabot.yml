@@ -59,6 +59,9 @@ updates:
       pip-dependencies:
         patterns:
           - "*"
+    # Versions pinned for MediaPipe / OpenCV / PyTorch compatibility: upgraded by hand only.
+    ignore:
+      - dependency-name: "*"
 
   - package-ecosystem: "docker"
     directories:
@@ -76,6 +79,9 @@ updates:
       docker-dependencies:
         patterns:
           - "*"
+    ignore:
+      # Python version pinned for MediaPipe compatibility: upgraded by hand only.
+      - dependency-name: "python"
 
   - package-ecosystem: "docker-compose"
     directory: "/"

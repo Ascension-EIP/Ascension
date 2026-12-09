@@ -42,13 +42,12 @@ class _NewSessionScreenState extends ConsumerState<NewSessionScreen> {
       _initializedDefaultName = true;
       final locale = Localizations.localeOf(context).toString();
       final now = DateTime.now();
-      if (locale.startsWith('fr')) {
-        final dateStr = DateFormat('EEEE d MMMM', 'fr_FR').format(now);
-        _nameController.text = 'Session du ${dateStr.toLowerCase()}';
-      } else {
-        final dateStr = DateFormat('EEEE, MMMM d', 'en_US').format(now);
-        _nameController.text = '$dateStr Session';
-      }
+      final dateStr = locale.startsWith('fr')
+          ? DateFormat('EEEE d MMMM', 'fr_FR').format(now).toLowerCase()
+          : DateFormat('EEEE, MMMM d', 'en_US').format(now);
+      _nameController.text = context.tr('sessions.defaultSessionName', {
+        'date': dateStr,
+      });
     }
   }
 

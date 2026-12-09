@@ -79,6 +79,7 @@ func New(
 			analysesGroup.POST("", poseAnalysisH.Create)
 			analysesGroup.GET("", poseAnalysisH.List)
 			analysesGroup.GET("/:id", poseAnalysisH.GetByID)
+			analysesGroup.DELETE("/:id", poseAnalysisH.Delete)
 		}
 
 		advicesGroup := v1.Group("/advices", middleware.RateLimiter(time.Minute, 10), authMW())

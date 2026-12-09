@@ -97,3 +97,24 @@ func (h *PoseAnalysisHandler) GetByID(c *gin.Context) {
 
 	c.JSON(http.StatusOK, response.PoseAnalysisToResponse(analysis))
 }
+
+func (h *PoseAnalysisHandler) Delete(c *gin.Context) {
+	user, err := utils.GetFromContext[model.User](c, macro.Me)
+	if err != nil {
+		c.Status(http.StatusInternalServerError)
+		return
+	}
+
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, response.NewError(err))
+		return
+	}
+
+	if err := h.s.DeletePoseAnalysis(c.Request.Context(), id, user.ID); err != nil {
+		utils.Error(c, err)
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+}

@@ -41,6 +41,8 @@ abstract class AnalysisRemoteDataSource {
 
   Future<Result<AnalysisResponseModel>> getAnalysis(String analysisId);
 
+  Future<Result<void>> deleteAnalysis(String analysisId);
+
   Future<Result<AdviceResponseModel>> triggerAdvice(String videoId);
 
   Future<Result<AdviceResponseModel>> retryAdvice(String videoId);
@@ -86,7 +88,7 @@ class AnalysisRemoteDataSourceImpl implements AnalysisRemoteDataSource {
       if (data is Map<String, dynamic>) {
         return VideoUploadUrlModel.fromJson(data);
       }
-      throw const FormatException('Invalid upload URL response');
+      throw const FormatException('errors.invalidUploadUrlResponse');
     });
   }
 
@@ -125,13 +127,15 @@ class AnalysisRemoteDataSourceImpl implements AnalysisRemoteDataSource {
       }
 
       return Error(
-        ServerFailure(
-          'Failed to upload video to S3: status ${response.statusCode}',
-        ),
+        ServerFailure('errors.s3UploadStatus', {
+          'status': '${response.statusCode ?? ''}',
+        }),
       );
     } on DioException catch (e) {
       return Error(
-        ServerFailure('S3 upload network error: ${e.message ?? e.toString()}'),
+        ServerFailure('errors.s3UploadNetwork', {
+          'error': e.message ?? e.toString(),
+        }),
       );
     } catch (e) {
       return Error(UnexpectedFailure(e.toString()));
@@ -162,7 +166,7 @@ class AnalysisRemoteDataSourceImpl implements AnalysisRemoteDataSource {
       if (data is Map<String, dynamic>) {
         return AnalysisResponseModel.fromJson(data);
       }
-      throw const FormatException('Invalid analysis response');
+      throw const FormatException('errors.invalidAnalysisResponse');
     });
   }
 
@@ -176,8 +180,16 @@ class AnalysisRemoteDataSourceImpl implements AnalysisRemoteDataSource {
       if (data is Map<String, dynamic>) {
         return AnalysisResponseModel.fromJson(data);
       }
-      throw const FormatException('Invalid analysis details response');
+      throw const FormatException('errors.invalidAnalysisDetailsResponse');
     });
+  }
+
+  @override
+  Future<Result<void>> deleteAnalysis(String analysisId) async {
+    final result = await _apiClient.delete<dynamic>(
+      ApiEndpoints.analysisDetails(analysisId),
+    );
+    return result.map((_) {});
   }
 
   @override
@@ -190,7 +202,7 @@ class AnalysisRemoteDataSourceImpl implements AnalysisRemoteDataSource {
       if (data is Map<String, dynamic>) {
         return AdviceResponseModel.fromJson(data);
       }
-      throw const FormatException('Invalid advice trigger response');
+      throw const FormatException('errors.invalidAdviceTriggerResponse');
     });
   }
 
@@ -204,7 +216,7 @@ class AnalysisRemoteDataSourceImpl implements AnalysisRemoteDataSource {
       if (data is Map<String, dynamic>) {
         return AdviceResponseModel.fromJson(data);
       }
-      throw const FormatException('Invalid advice retry response');
+      throw const FormatException('errors.invalidAdviceRetryResponse');
     });
   }
 
@@ -218,7 +230,7 @@ class AnalysisRemoteDataSourceImpl implements AnalysisRemoteDataSource {
       if (data is Map<String, dynamic>) {
         return AdviceResponseModel.fromJson(data);
       }
-      throw const FormatException('Invalid advice response');
+      throw const FormatException('errors.invalidAdviceResponse');
     });
   }
 
@@ -232,7 +244,7 @@ class AnalysisRemoteDataSourceImpl implements AnalysisRemoteDataSource {
       if (data is Map<String, dynamic> && data['download_url'] != null) {
         return data['download_url'] as String;
       }
-      throw const FormatException('Invalid download URL response');
+      throw const FormatException('errors.invalidDownloadUrlResponse');
     });
   }
 }
