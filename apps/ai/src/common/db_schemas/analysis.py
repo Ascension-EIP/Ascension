@@ -1,11 +1,11 @@
 # @date 2026-11-01
 # @file analysis.py
-# @brief Pydantic models for the `analyses` and `advices` tables and their `result` JSONB payloads.
+# @brief Pydantic models for the `pose_analyses` and `advices` tables and their `result` JSONB payloads.
 # @project Ascension
 # @author Gianni TUERO <gianni.tuero@epitech.eu>
 # @copyright (c) 2026 Ascension
 # @status done
-"""Pydantic models mirroring the `analyses` and `advices` tables.
+"""Pydantic models mirroring the `pose_analyses` and `advices` tables.
 
 The JSONB payloads (`AnalysisResult`, `Hints`) and the job statuses come from
 `shared.models`, generated from `schemas/`. Only the table rows and the DB-only
@@ -43,10 +43,10 @@ class Visibility(StrEnum):
 
 
 class Analysis(BaseModel):
-    """Row of the `analyses` table.
+    """Row of the `pose_analyses` table.
 
-    Mirrors the `chk_analyses_progress`, `chk_analyses_completed` and
-    `chk_analyses_failed` CHECK constraints, so an invalid row fails here
+    Mirrors the `chk_pose_analyses_progress`, `chk_pose_analyses_completed` and
+    `chk_pose_analyses_failed` CHECK constraints, so an invalid row fails here
     instead of at the PostgreSQL boundary.
     """
 
@@ -76,7 +76,7 @@ class Analysis(BaseModel):
 
     @model_validator(mode="after")
     def check_status_consistency(self) -> Self:
-        """Enforce `chk_analyses_completed` and `chk_analyses_failed`."""
+        """Enforce `chk_pose_analyses_completed` and `chk_pose_analyses_failed`."""
         if self.status == Status.SUCCESS and (
             self.result is None or self.completed_at is None
         ):

@@ -53,7 +53,7 @@ def hold_detect_request(payload: HoldDetectRequest):
     """Detect the holds of a route photo and store one ``holds`` row per hold.
 
     ``job_id`` is ``routes.id``. The job lifecycle is written in the ``routes`` row
-    (``status``, ``progress``, ``error``), like ``analyses`` for a pose analysis.
+    (``status``, ``progress``, ``error``), like ``pose_analyses`` for a pose analysis.
     The wall plane of the photo (``routes.wall_plane``) is estimated after the detection from the optional
     ``gravity`` of the request; when it cannot be (no depth model, no plane), the holds are stored without it.
     Network operations are retried here; the detection itself never is. A definitive

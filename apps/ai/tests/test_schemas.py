@@ -34,7 +34,7 @@ def test_pose_detect_request_requires_object_key():
 
 @pytest.mark.skipif(not DOC.exists(), reason="docs not available")
 def test_doc_examples_validate():
-    section = DOC.read_text().split("### 6.3 `analyses`")[1].split("### 6.4")[0]
+    section = DOC.read_text().split("### 6.4 `pose_analyses`")[1].split("### 6.5")[0]
     result, hints = (json.loads(b) for b in re.findall(r"```json\n(.*?)```", section, re.DOTALL))
     AnalysisResult.model_validate(result)
     Hints.model_validate(hints)
