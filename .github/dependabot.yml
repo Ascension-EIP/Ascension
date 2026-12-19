@@ -97,3 +97,6 @@ updates:
       docker-compose-dependencies:
         patterns:
           - "*"
+    ignore:
+      # PostgreSQL version pinned to match production and CI: upgraded by hand only.
+      - dependency-name: "postgres"
