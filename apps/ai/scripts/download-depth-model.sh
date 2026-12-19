@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Downloads the metric depth model of the pathfinding (MoGe-2 ViT-S, ONNX, MIT):
+# Downloads the metric depth model of the pathfinding (MoGe-2 ViT-S, ONNX):
 # https://huggingface.co/Ruicheng/moge-2-vits-normal-onnx
-# Public file, no token needed. Not versioned (134 MB): run from apps/ai, like download-model.sh.
+# Pinned to commit e50ffda415 because upstream removed model.onnx on 2026-12-11
+# and redirected to microsoft/moge-2-vits-normal (weights updated to CC BY-NC-SA 4.0).
 set -euo pipefail
 
 MODEL_FILE="resources/moge-2-vits-normal.onnx"
-MODEL_URL="https://huggingface.co/Ruicheng/moge-2-vits-normal-onnx/resolve/main/model.onnx"
+MODEL_URL="https://huggingface.co/Ruicheng/moge-2-vits-normal-onnx/resolve/e50ffda415/model.onnx"
 MODEL_SHA256="24eacb5dc7a2c54c7bc98f7de085ffbed79ad006ea5b664c2c2cdc02ff3a52f0"
 
 if [ -f "$MODEL_FILE" ]; then
