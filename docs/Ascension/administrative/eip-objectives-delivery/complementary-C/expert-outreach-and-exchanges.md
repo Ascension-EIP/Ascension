@@ -3,7 +3,7 @@ id: 4cbce549-9094-417a-bc9f-fc1da18b7d3e
 ---
 
 :::warning
-**Version:** 0.3
+**Version:** 0.4
 :::
 
 # Registre de prise de contact et échanges avec les experts
@@ -14,9 +14,9 @@ Ce document centralise le registre des prises de contact avec les experts techni
 
 ## Registre de suivi (Outreach Register)
 
-| Expert             | Profil / Affiliation                                                      | Canal & origine                                                       | Premier contact | Statut                                                                           | Détails                                    |
-| :----------------- | :------------------------------------------------------------------------ | :-------------------------------------------------------------------- | :-------------- | :------------------------------------------------------------------------------- | :----------------------------------------- |
-| **Lionel Reveret** | Directeur de recherche, INRIA Grenoble Rhône-Alpes (projet PerfAnalytics) | Mise en relation par Ilyes Talbi (mentor EIP, ancien stagiaire IRMES) | 09/11/2026      | En attente de réponse (relancé par le mentor le 30/11/2026 après relance à J+14) | [Voir les échanges](#lionel-reveret-inria) |
+| Expert             | Profil / Affiliation                                                      | Canal & origine                                                       | Premier contact | Statut                                                                                | Détails                                    |
+| :----------------- | :------------------------------------------------------------------------ | :-------------------------------------------------------------------- | :-------------- | :------------------------------------------------------------------------------------ | :----------------------------------------- |
+| **Lionel Reveret** | Directeur de recherche, INRIA Grenoble Rhône-Alpes (projet PerfAnalytics) | Mise en relation par Ilyes Talbi (mentor EIP, ancien stagiaire IRMES) | 09/11/2026      | Clos — sans réponse après relance (abandonné suite au suivi mentorat n°5 du 05/12/2026) | [Voir les échanges](#lionel-reveret-inria) |
 
 ---
 
@@ -141,3 +141,10 @@ Après 14 jours sans réponse de Lionel Reveret, Nicolas Toro a recontacté Ilye
 >
 > Merci d'avance et bonne semaine,  
 > Ilyes
+
+### 6. Clôture de la prise de contact (suivi mentorat n°5)
+
+Lors du [suivi mentorat n°5 du samedi 5 décembre 2026](../../../resources/follow-up/mentoring/5.md), il a été constaté qu'aucune réponse n'avait été reçue de la part de Lionel Reveret malgré la mise en relation initiale (09/11/2026) et la relance du mentor (30/11/2026).
+
+**Décision :** la prise de contact avec Lionel Reveret est **close / abandonnée**. Ilyes Talbi a proposé de se tourner vers un ancien collègue travaillant dans le même domaine (Thibaut, ingénieur IA ayant travaillé sur l'escalade), en parallèle des profils identifiés par l'équipe.
+
