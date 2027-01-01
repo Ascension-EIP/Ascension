@@ -115,7 +115,7 @@ func TestPoseAnalysisStaleDetectionOnPostgres(t *testing.T) {
 		t.Fatalf("backdate running analysis: %v", err)
 	}
 
-	poseAnalysisS := service.NewPoseAnalysisService(config.StorageConfig{}, repo, repo, nil)
+	poseAnalysisS := service.NewPoseAnalysisService(config.StorageConfig{}, repo, repo, repo, nil)
 	if err := poseAnalysisS.PoseAnalysisStaleDetection(ctx); err != nil {
 		t.Fatalf("PoseAnalysisStaleDetection() error = %v", err)
 	}

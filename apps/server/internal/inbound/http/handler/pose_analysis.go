@@ -108,7 +108,7 @@ func (h *PoseAnalysisHandler) List(c *gin.Context) {
 	c.JSON(http.StatusOK, response.PoseAnalysisSummaryPageToResponse(page))
 }
 
-// GetByID returns an analysis with its progress and result (GET /v1/analysis/:id).
+// GetByID returns an analysis the user may see, with its progress and result (GET /v1/analysis/:id).
 //
 //	@Summary	Get an analysis
 //	@Tags	Analysis
@@ -119,9 +119,16 @@ func (h *PoseAnalysisHandler) List(c *gin.Context) {
 //	@Failure	400	{string} string	"Invalid identifier or body, as a plain JSON string"
 //	@Failure	401	"Missing or invalid access token"
 //	@Failure	429	"Too many requests"
-//	@Failure	500	{object} response.Error	"Unknown analysis, or unexpected failure"
+//	@Failure	404	{object} response.Error	"Unknown analysis, or not visible to the user"
+//	@Failure	500	{object} response.Error	"Unexpected failure"
 //	@Router	/analysis/{id} [get]
 func (h *PoseAnalysisHandler) GetByID(c *gin.Context) {
+	user, err := utils.GetFromContext[model.User](c, macro.Me)
+	if err != nil {
+		c.Status(http.StatusInternalServerError)
+		return
+	}
+
 	idStr := c.Param("id")
 	id, err := uuid.Parse(idStr)
 	if err != nil {
@@ -129,7 +136,7 @@ func (h *PoseAnalysisHandler) GetByID(c *gin.Context) {
 		return
 	}
 
-	analysis, err := h.s.GetPoseAnalysisByID(c.Request.Context(), id)
+	analysis, err := h.s.GetPoseAnalysisByID(c.Request.Context(), user.ID, id)
 	if err != nil {
 		utils.Error(c, err)
 		return

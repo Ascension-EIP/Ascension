@@ -8,6 +8,7 @@
 package router
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -164,21 +165,83 @@ func TestGetAnalysisInvalidID(t *testing.T) {
 }
 
 func TestGetUnknownAnalysis(t *testing.T) {
-	knownBug(t, "model.ErrNotFound is not mapped by utils.Error: an unknown analysis answers 500 instead of 404")
-
 	api := newTestAPI(t, memrepo.New())
 	expect(t, api.do(http.MethodGet, "/v1/analysis/"+uuid.NewV7().String(), api.token(uuid.NewV7()), nil), http.StatusNotFound, nil)
 }
 
-func TestAnalysisOfAnotherUserIsHidden(t *testing.T) {
-	knownBug(t, "PoseAnalysisService.GetPoseAnalysisByID never checks the owner: any user reads any analysis by ID (200 instead of 404)")
-
+func TestAnalysisAccess(t *testing.T) {
 	repo := memrepo.New()
-	api := newTestAPI(t, repo)
-	ownerID := uuid.NewV7()
-	video := putCompletedVideo(repo, ownerID)
+	testAnalysisAccess(t, socialFixture{
+		repo:       repo,
+		createUser: func(_ *testing.T, username string) uuid.UUID { return repo.AddUser(username) },
+		block:      func(_ *testing.T, requesterID, addresseeID uuid.UUID) { repo.BlockPair(requesterID, addresseeID) },
+	})
+}
 
-	var created analysisBody
-	expect(t, api.do(http.MethodPost, "/v1/analysis", api.token(ownerID), analysisRequest(video.ID)), http.StatusAccepted, &created)
-	expect(t, api.do(http.MethodGet, "/v1/analysis/"+created.ID.String(), api.token(uuid.NewV7()), nil), http.StatusNotFound, nil)
+// testAnalysisAccess reads bob's analyses as every kind of viewer: memrepo in the unit
+// test, PostgreSQL in the integration test.
+func testAnalysisAccess(t *testing.T, fx socialFixture) {
+	t.Helper()
+
+	ctx := context.Background()
+	bob := fx.createUser(t, "bob")
+	friend, pending := fx.createUser(t, "friend"), fx.createUser(t, "pending")
+	stranger, blocked := fx.createUser(t, "stranger"), fx.createUser(t, "blocked")
+
+	request, err := fx.repo.CreateFriendRequest(ctx, friend, bob)
+	if err != nil {
+		t.Fatalf("CreateFriendRequest() error = %v", err)
+	}
+	if _, err := fx.repo.AcceptFriendRequest(ctx, request.ID, bob); err != nil {
+		t.Fatalf("AcceptFriendRequest() error = %v", err)
+	}
+	if _, err := fx.repo.CreateFriendRequest(ctx, pending, bob); err != nil {
+		t.Fatalf("CreateFriendRequest() error = %v", err)
+	}
+	fx.block(t, bob, blocked)
+
+	private := addAnalysis(t, fx.repo, bob, model.VisibilityPrivate)
+	friendsOnly := addAnalysis(t, fx.repo, bob, model.VisibilityFriends)
+	public := addAnalysis(t, fx.repo, bob, model.VisibilityPublic)
+
+	const ok, hidden = http.StatusOK, http.StatusNotFound
+	tests := []struct {
+		name                         string
+		viewer                       uuid.UUID
+		private, friendsOnly, public int
+	}{
+		{"owner", bob, ok, ok, ok},
+		{"friend", friend, hidden, ok, ok},
+		{"pending request", pending, hidden, hidden, ok},
+		{"stranger", stranger, hidden, hidden, ok},
+		{"blocked", blocked, hidden, hidden, hidden},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			api := newTestAPI(t, fx.repo) // /v1/analysis allows 10 requests per minute.
+			token := api.token(tt.viewer)
+
+			unknown := api.do(http.MethodGet, "/v1/analysis/"+uuid.NewV7().String(), token, nil)
+			expect(t, unknown, http.StatusNotFound, nil)
+
+			for id, want := range map[uuid.UUID]int{private: tt.private, friendsOnly: tt.friendsOnly, public: tt.public} {
+				rec := api.do(http.MethodGet, "/v1/analysis/"+id.String(), token, nil)
+				expect(t, rec, want, nil)
+				// A hidden analysis must look exactly like an unknown one.
+				if want == hidden && rec.Body.String() != unknown.Body.String() {
+					t.Errorf("body = %s, want the one of an unknown analysis: %s", rec.Body, unknown.Body)
+				}
+			}
+		})
+	}
+}
+
+func TestGetAnalysisAnswers500WhenTheFriendshipQueryFails(t *testing.T) {
+	repo := failingProfileRepo{Repo: memrepo.New(), query: "friendship"}
+	alice, bob := repo.AddUser("alice"), repo.AddUser("bob")
+	id := addAnalysis(t, repo, bob, model.VisibilityPublic)
+	api := newTestAPI(t, repo)
+
+	expect(t, api.do(http.MethodGet, "/v1/analysis/"+id.String(), api.token(alice), nil), http.StatusInternalServerError, nil)
 }

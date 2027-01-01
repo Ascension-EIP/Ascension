@@ -60,7 +60,7 @@ func main() {
 
 	sessionS := service.NewSessionService(cfg.Auth.Session, &repo)
 	videoS := service.NewVideoService(cfg.Video, cfg.Storage, &storage, &repo, &repo)
-	analysisS := service.NewPoseAnalysisService(cfg.Storage, &repo, &repo, &queue)
+	analysisS := service.NewPoseAnalysisService(cfg.Storage, &repo, &repo, &repo, &queue)
 	adviceS := service.NewAdviceService(cfg.Storage, &repo, &repo, &queue)
 	quotaUsageS := service.NewQuotaUsageService(&repo)
 

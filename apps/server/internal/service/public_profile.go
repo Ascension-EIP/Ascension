@@ -41,7 +41,7 @@ func (s *PublicProfileService) GetPublicProfile(ctx context.Context, viewerID uu
 		return model.PublicProfile{}, err
 	}
 
-	relation, friendshipID, err := s.relationBetween(ctx, viewerID, userID)
+	relation, friendshipID, err := relationBetween(ctx, s.friendshipR, viewerID, userID)
 	if err != nil {
 		return model.PublicProfile{}, err
 	}
@@ -69,12 +69,14 @@ func (s *PublicProfileService) GetPublicProfile(ctx context.Context, viewerID uu
 	}, nil
 }
 
-func (s *PublicProfileService) relationBetween(ctx context.Context, viewerID uuid.UUID, userID uuid.UUID) (model.UserRelation, *uuid.UUID, error) {
+// relationBetween returns what userID is to viewerID and the friendship of the pair, if any.
+// A blocked pair gives model.ErrUserNotFound.
+func relationBetween(ctx context.Context, friendshipR model.FriendshipRepository, viewerID uuid.UUID, userID uuid.UUID) (model.UserRelation, *uuid.UUID, error) {
 	if viewerID == userID {
 		return model.UserRelationSelf, nil, nil
 	}
 
-	friendship, err := s.friendshipR.GetFriendshipBetween(ctx, viewerID, userID)
+	friendship, err := friendshipR.GetFriendshipBetween(ctx, viewerID, userID)
 	if errors.Is(err, model.ErrNotFound) {
 		return model.UserRelationNone, nil, nil
 	}

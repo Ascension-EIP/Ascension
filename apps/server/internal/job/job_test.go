@@ -155,7 +155,7 @@ var jobCases = []jobCase{
 		spec:   "* * * * *",
 		logged: "failed to detect stale analysis",
 		register: func(c *cron.Cron, repo fullRepo) error {
-			s := service.NewPoseAnalysisService(config.StorageConfig{}, repo, repo, noQueue{})
+			s := service.NewPoseAnalysisService(config.StorageConfig{}, repo, repo, nil, noQueue{})
 			return PoseAnalysisStaleDetection(c, context.Background(), &s)
 		},
 	},

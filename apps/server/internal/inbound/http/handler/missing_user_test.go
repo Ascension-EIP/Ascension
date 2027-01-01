@@ -32,6 +32,7 @@ func TestHandlersWithoutAuthenticatedUser(t *testing.T) {
 		"VideoHandler.ListVideos":     videoH.ListVideos,
 		"PoseAnalysisHandler.Create":  poseAnalysisH.Create,
 		"PoseAnalysisHandler.List":    poseAnalysisH.List,
+		"PoseAnalysisHandler.GetByID": poseAnalysisH.GetByID,
 		"AdviceHandler.Trigger":       adviceH.Trigger,
 	}
 

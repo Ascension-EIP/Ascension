@@ -13,6 +13,15 @@ import (
 	"github.com/Ascension-EIP/Ascension/apps/server/internal/testutil/pgtest"
 )
 
+func TestAnalysisAccessWithPostgres(t *testing.T) {
+	db := pgtest.Open(t)
+	testAnalysisAccess(t, socialFixture{
+		repo:       db.Repo,
+		createUser: db.CreateUserNamed,
+		block:      db.BlockPair,
+	})
+}
+
 func TestPublicProfileWithPostgres(t *testing.T) {
 	db := pgtest.Open(t)
 	testPublicProfile(t, socialFixture{
