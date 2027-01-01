@@ -6,7 +6,9 @@
 # @copyright (c) 2026 Ascension
 # @status done
 import math
+from dataclasses import replace
 
+import cv2
 import numpy as np
 import pytest
 
@@ -265,3 +267,25 @@ def test_render_draws_one_picture_per_step_on_copies_of_the_photo():
     assert all(f.shape == photo.shape and not np.array_equal(f, photo) for f in frames)
     assert not np.array_equal(frames[0], frames[-1])  # one skeleton per picture, they do not overlap
     assert (photo == 120).all()  # the input is untouched
+
+
+def test_render_circles_the_holds_of_the_beta_and_marks_the_one_just_taken():
+    holds = ladder()
+    path = compute(holds)
+    photo = np.full((HEIGHT, WIDTH, 3), 120, np.uint8)
+    used = {h for s in path.steps for h in s.holds.model_dump().values() if h}
+    unused = replace(holds[0], id="unused", polygon=np.array([[30, 30], [50, 30], [50, 50], [30, 50]], dtype=float))
+    plain = chain.render_pathfinding(photo, path)
+    frames = chain.render_pathfinding(photo, path, [*holds, unused])
+    step = next(s for s in path.steps if s.moved_limb and getattr(s.holds, s.moved_limb.value))
+    target = getattr(step.holds, step.moved_limb.value)
+
+    def changed(hold):
+        (x, y), r = cv2.minEnclosingCircle(hold.polygon.astype(np.float32))
+        area = np.s_[max(0, int(y - r - 20)) : int(y + r + 20), max(0, int(x - r - 20)) : int(x + r + 20)]
+        return int((frames[step.index][area] != plain[step.index][area]).any(axis=2).sum())
+
+    assert all(changed(h) > 0 for h in holds if h.id in used)
+    assert changed(unused) == 0  # off the beta: not marked
+    others = [changed(h) for h in holds if h.id in used and h.id != target]
+    assert changed(next(h for h in holds if h.id == target)) > max(others)

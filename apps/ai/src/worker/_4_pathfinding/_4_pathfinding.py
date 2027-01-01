@@ -321,18 +321,33 @@ def beta_from_json(data: dict) -> tuple[list[Step], float]:
     return steps, height
 
 
-def render_pathfinding(image: np.ndarray, path: PathfindingResult) -> list[np.ndarray]:
+def _ring(image: np.ndarray, hold: PhotoHold, color: tuple[int, int, int], thickness: int) -> None:
+    """Circle around a hold, with a dark outline so that it is visible on any hold or wall colour."""
+    (x, y), radius = cv2.minEnclosingCircle(hold.polygon.astype(np.float32))
+    center, r = (round(x), round(y)), round(radius) + 2 * thickness
+    cv2.circle(image, center, r, (0, 0, 0), 2 * thickness, cv2.LINE_AA)
+    cv2.circle(image, center, r, color, thickness, cv2.LINE_AA)
+
+
+def render_pathfinding(image: np.ndarray, path: PathfindingResult, holds_px: Sequence[PhotoHold] = ()) -> list[np.ndarray]:
     """One copy of the photo per step, each with only that step's skeleton and a ``step i/n`` caption.
 
     The colour goes from blue (start) to red (finish) so the pictures stay comparable side by side.
+    Every hold used by the beta is circled in white, and the hold the moved limb has just taken is circled
+    thicker in the colour of the step. Circles and no lines between the holds: see the research log RL-04.
     """
     scale = max(image.shape[:2]) / 1000
     count = max(1, len(path.steps) - 1)
+    used = {hold for step in path.steps for hold in step.holds.model_dump().values()}
+    route = [h for h in holds_px if h.id in used]
     frames = []
     for step in path.steps:
         out = image.copy()
         t = step.index / count
         color = (int(255 * (1 - t)), 60, int(255 * t))  # BGR
+        target = step.moved_limb and getattr(step.holds, step.moved_limb.value)
+        for hold in sorted(route, key=lambda h: h.id == target):  # the target last, on top of its neighbours
+            _ring(out, hold, *((color, max(2, round(4 * scale))) if hold.id == target else ((255, 255, 255), max(1, round(2 * scale)))))
         pts = {n: (round(p.x), round(p.y)) for n, p in step.landmarks.items()}
         for a, b in BONES:
             cv2.line(out, pts[a], pts[b], color, max(1, round(2 * scale)), cv2.LINE_AA)

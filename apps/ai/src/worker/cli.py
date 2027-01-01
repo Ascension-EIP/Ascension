@@ -363,7 +363,7 @@ def _pathfinding_beta(args: argparse.Namespace) -> None:
     _write_json(args.out, _pathfinding_beta_data(args, wall, holds, data["holds"]))
 
 
-def _write_pathfinding(args: argparse.Namespace, path, image_path: str | None) -> None:
+def _write_pathfinding(args: argparse.Namespace, path, holds, image_path: str | None) -> None:
     from pathlib import Path
 
     import cv2
@@ -377,7 +377,7 @@ def _write_pathfinding(args: argparse.Namespace, path, image_path: str | None) -
         render = Path(args.render)
         folder = render.with_suffix("")
         folder.mkdir(parents=True, exist_ok=True)
-        for number, frame in enumerate(render_pathfinding(read_image(image_path), path), 1):
+        for number, frame in enumerate(render_pathfinding(read_image(image_path), path, holds), 1):
             cv2.imwrite(str(folder / f"step-{number:02d}{render.suffix or '.jpg'}"), frame)
         log.info("Wrote %s", folder)
 
@@ -390,14 +390,14 @@ def _pathfinding_pose(args: argparse.Namespace) -> None:
     data = _read(args.holds)
     wall, holds = _wall_data(data, args.holds)
     path = _pathfinding_path(_read(args.input), wall, holds, (data["image_width"], data["image_height"]))
-    _write_pathfinding(args, path, args.image)
+    _write_pathfinding(args, path, holds, args.image)
 
 
 def _pathfinding(args: argparse.Namespace) -> None:
     data = _pathfinding_wall_data(args)
     wall, holds = _wall_data(data)
     path = _pathfinding_path(_pathfinding_beta_data(args, wall, holds, data["holds"]), wall, holds, (data["image_width"], data["image_height"]))
-    _write_pathfinding(args, path, args.image)
+    _write_pathfinding(args, path, holds, args.image)
 
 
 def _depth_eval(args: argparse.Namespace) -> None:
