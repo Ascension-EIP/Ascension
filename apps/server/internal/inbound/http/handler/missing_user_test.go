@@ -34,6 +34,8 @@ func TestHandlersWithoutAuthenticatedUser(t *testing.T) {
 		"PoseAnalysisHandler.List":    poseAnalysisH.List,
 		"PoseAnalysisHandler.GetByID": poseAnalysisH.GetByID,
 		"AdviceHandler.Trigger":       adviceH.Trigger,
+		"AdviceHandler.GetByID":       adviceH.GetByID,
+		"AdviceHandler.Retry":         adviceH.Retry,
 	}
 
 	for name, handle := range handlers {

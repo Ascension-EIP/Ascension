@@ -55,11 +55,17 @@ const docTemplate = `{
                     "401": {
                         "description": "Missing or invalid access token"
                     },
+                    "404": {
+                        "description": "No advice for this video, or not the user's video",
+                        "schema": {
+                            "$ref": "#/definitions/response.Error"
+                        }
+                    },
                     "429": {
                         "description": "Too many requests"
                     },
                     "500": {
-                        "description": "No advice for this video, or unexpected failure",
+                        "description": "Unexpected failure",
                         "schema": {
                             "$ref": "#/definitions/response.Error"
                         }
@@ -157,11 +163,17 @@ const docTemplate = `{
                     "401": {
                         "description": "Missing or invalid access token"
                     },
+                    "404": {
+                        "description": "No failed advice for this video, or not the user's video",
+                        "schema": {
+                            "$ref": "#/definitions/response.Error"
+                        }
+                    },
                     "429": {
                         "description": "Too many requests"
                     },
                     "500": {
-                        "description": "No failed advice for this video, or unexpected failure",
+                        "description": "Unexpected failure",
                         "schema": {
                             "$ref": "#/definitions/response.Error"
                         }

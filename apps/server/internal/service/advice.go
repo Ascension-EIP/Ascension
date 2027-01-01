@@ -56,12 +56,40 @@ func (s *AdviceService) TriggerAdvice(ctx context.Context, userID uuid.UUID, vid
 	return advice, nil
 }
 
-func (s *AdviceService) GetAdviceByVideoID(ctx context.Context, videoID uuid.UUID) (model.Advice, error) {
-	return s.adviceR.GetAdviceByFilter(ctx, model.AdviceFilter{ID: &videoID})
+// GetAdviceByVideoID returns the advice of one of the user's videos, or model.ErrAdviceNotFound.
+func (s *AdviceService) GetAdviceByVideoID(ctx context.Context, userID uuid.UUID, videoID uuid.UUID) (model.Advice, error) {
+	return s.ownedAdvice(ctx, userID, model.AdviceFilter{ID: &videoID})
 }
 
-func (s *AdviceService) RetryAdvice(ctx context.Context, videoID uuid.UUID) (model.Advice, error) {
-	advice, err := s.adviceR.GetAdviceByFilter(ctx, model.AdviceFilter{ID: &videoID, Status: new(model.JobStatusFailed)})
+// ownedAdvice returns the advice matching the filter when its video belongs to the user.
+// Advice has no visibility, so only the owner reads it. The advice of somebody else gives the
+// same model.ErrAdviceNotFound as a missing one, so its existence does not leak.
+func (s *AdviceService) ownedAdvice(ctx context.Context, userID uuid.UUID, filter model.AdviceFilter) (model.Advice, error) {
+	if _, err := s.videoR.GetVideoByFilter(ctx, model.VideoFilter{ID: filter.ID, UserID: &userID}); err != nil {
+		return model.Advice{}, adviceNotFound(err)
+	}
+
+	advice, err := s.adviceR.GetAdviceByFilter(ctx, filter)
+	if err != nil {
+		return model.Advice{}, adviceNotFound(err)
+	}
+
+	return advice, nil
+}
+
+// adviceNotFound turns the repository's generic model.ErrNotFound into model.ErrAdviceNotFound.
+func adviceNotFound(err error) error {
+	if errors.Is(err, model.ErrNotFound) {
+		return model.ErrAdviceNotFound
+	}
+
+	return err
+}
+
+// RetryAdvice queues the failed advice of one of the user's videos again. Without a failed
+// advice it returns model.ErrAdviceNotFound.
+func (s *AdviceService) RetryAdvice(ctx context.Context, userID uuid.UUID, videoID uuid.UUID) (model.Advice, error) {
+	advice, err := s.ownedAdvice(ctx, userID, model.AdviceFilter{ID: &videoID, Status: new(model.JobStatusFailed)})
 	if err != nil {
 		return model.Advice{}, err
 	}

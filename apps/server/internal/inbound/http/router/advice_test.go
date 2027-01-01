@@ -95,7 +95,7 @@ func TestRetryAdvice(t *testing.T) {
 	expect(t, api.do(http.MethodPost, "/v1/advices/"+video.ID.String(), token, nil), http.StatusAccepted, nil)
 
 	// Retry before failure should fail (status is still pending)
-	expect(t, api.do(http.MethodPost, "/v1/advices/"+video.ID.String()+"/retry", token, nil), http.StatusInternalServerError, nil)
+	expect(t, api.do(http.MethodPost, "/v1/advices/"+video.ID.String()+"/retry", token, nil), http.StatusNotFound, nil)
 
 	// Mark advice failed
 	failedErr := "worker crashed"
@@ -119,7 +119,58 @@ func TestAdviceEndpointsNotFound(t *testing.T) {
 	token := api.token(uuid.NewV7())
 	id := uuid.NewV7().String()
 
-	expect(t, api.do(http.MethodGet, "/v1/advices/"+id, token, nil), http.StatusInternalServerError, nil)
+	expect(t, api.do(http.MethodGet, "/v1/advices/"+id, token, nil), http.StatusNotFound, nil)
 	expect(t, api.do(http.MethodPost, "/v1/advices/"+id, token, nil), http.StatusInternalServerError, nil)
-	expect(t, api.do(http.MethodPost, "/v1/advices/"+id+"/retry", token, nil), http.StatusInternalServerError, nil)
+	expect(t, api.do(http.MethodPost, "/v1/advices/"+id+"/retry", token, nil), http.StatusNotFound, nil)
+}
+
+func TestAdviceAccess(t *testing.T) {
+	repo := memrepo.New()
+	testAdviceAccess(t, repo, repo.AddUser("bob"), repo.AddUser("alice"))
+}
+
+// testAdviceAccess checks that only bob reads and retries the advice of his video: memrepo
+// in the unit test, PostgreSQL in the integration test.
+func testAdviceAccess(t *testing.T, repo testRepo, bob uuid.UUID, alice uuid.UUID) {
+	t.Helper()
+
+	ctx := context.Background()
+	video := model.Video{ID: uuid.NewV7(), UserID: bob, ObjectKey: uuid.NewV7().String() + ".mp4", Status: model.VideoStatusCompleted, Visibility: model.VisibilityPublic, ContentType: "video/mp4"}
+	if err := repo.CreateVideo(ctx, video); err != nil {
+		t.Fatalf("CreateVideo() error = %v", err)
+	}
+	if _, err := repo.CreateAdvice(ctx, video.ID); err != nil {
+		t.Fatalf("CreateAdvice() error = %v", err)
+	}
+	if _, err := repo.UpdateAdvice(ctx, model.AdvicePartial{ID: video.ID, Status: new(model.JobStatusFailed), Error: new(new("worker crashed"))}); err != nil {
+		t.Fatalf("UpdateAdvice() error = %v", err)
+	}
+
+	api := newTestAPI(t, repo)
+	aliceToken, bobToken := api.token(alice), api.token(bob)
+	path, unknownPath := "/v1/advices/"+video.ID.String(), "/v1/advices/"+uuid.NewV7().String()
+
+	// The advice of somebody else must look exactly like a missing one.
+	for _, route := range []struct{ method, suffix string }{{http.MethodGet, ""}, {http.MethodPost, "/retry"}} {
+		hidden := api.do(route.method, path+route.suffix, aliceToken, nil)
+		unknown := api.do(route.method, unknownPath+route.suffix, aliceToken, nil)
+		expect(t, hidden, http.StatusNotFound, nil)
+		expect(t, unknown, http.StatusNotFound, nil)
+		if hidden.Body.String() != unknown.Body.String() {
+			t.Errorf("%s%s body = %s, want the one of a missing advice: %s", route.method, route.suffix, hidden.Body, unknown.Body)
+		}
+	}
+	if got := len(api.queue.published()); got != 0 {
+		t.Errorf("%d jobs published by somebody else, want 0", got)
+	}
+
+	var got adviceBody
+	expect(t, api.do(http.MethodGet, path, bobToken, nil), http.StatusOK, &got)
+	if got.Status != string(model.JobStatusFailed) {
+		t.Errorf("status = %s, want failed: the retry of somebody else must change nothing", got.Status)
+	}
+	expect(t, api.do(http.MethodPost, path+"/retry", bobToken, nil), http.StatusAccepted, nil)
+	if got := len(api.queue.published()); got != 1 {
+		t.Errorf("%d jobs published by the owner, want 1", got)
+	}
 }
