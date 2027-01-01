@@ -22,6 +22,11 @@ func TestAnalysisAccessWithPostgres(t *testing.T) {
 	})
 }
 
+func TestAdviceAccessWithPostgres(t *testing.T) {
+	db := pgtest.Open(t)
+	testAdviceAccess(t, db.Repo, db.CreateUser(t), db.CreateUser(t))
+}
+
 func TestPublicProfileWithPostgres(t *testing.T) {
 	db := pgtest.Open(t)
 	testPublicProfile(t, socialFixture{

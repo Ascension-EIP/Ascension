@@ -42,6 +42,7 @@ var (
 
 	// -- PoseAnalysis -- //
 	ErrAnalysisNotFound = errors.New("analysis not found")
+	ErrAdviceNotFound   = errors.New("advice not found")
 
 	// -- User body constraint -- //
 	ErrUserBodyConstraintNotFound = errors.New("body constraint not found")

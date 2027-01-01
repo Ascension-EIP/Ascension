@@ -75,9 +75,16 @@ func (h *AdviceHandler) Trigger(c *gin.Context) {
 //	@Failure	400	{string} string	"Invalid identifier or body, as a plain JSON string"
 //	@Failure	401	"Missing or invalid access token"
 //	@Failure	429	"Too many requests"
-//	@Failure	500	{object} response.Error	"No advice for this video, or unexpected failure"
+//	@Failure	404	{object} response.Error	"No advice for this video, or not the user's video"
+//	@Failure	500	{object} response.Error	"Unexpected failure"
 //	@Router	/advices/{id} [get]
 func (h *AdviceHandler) GetByID(c *gin.Context) {
+	user, err := utils.GetFromContext[model.User](c, macro.Me)
+	if err != nil {
+		c.Status(http.StatusInternalServerError)
+		return
+	}
+
 	videoIDStr := c.Param("id")
 	videoID, err := uuid.Parse(videoIDStr)
 	if err != nil {
@@ -85,7 +92,7 @@ func (h *AdviceHandler) GetByID(c *gin.Context) {
 		return
 	}
 
-	advice, err := h.s.GetAdviceByVideoID(c.Request.Context(), videoID)
+	advice, err := h.s.GetAdviceByVideoID(c.Request.Context(), user.ID, videoID)
 	if err != nil {
 		utils.Error(c, err)
 		return
@@ -105,9 +112,16 @@ func (h *AdviceHandler) GetByID(c *gin.Context) {
 //	@Failure	400	{string} string	"Invalid identifier or body, as a plain JSON string"
 //	@Failure	401	"Missing or invalid access token"
 //	@Failure	429	"Too many requests"
-//	@Failure	500	{object} response.Error	"No failed advice for this video, or unexpected failure"
+//	@Failure	404	{object} response.Error	"No failed advice for this video, or not the user's video"
+//	@Failure	500	{object} response.Error	"Unexpected failure"
 //	@Router	/advices/{id}/retry [post]
 func (h *AdviceHandler) Retry(c *gin.Context) {
+	user, err := utils.GetFromContext[model.User](c, macro.Me)
+	if err != nil {
+		c.Status(http.StatusInternalServerError)
+		return
+	}
+
 	videoIDStr := c.Param("id")
 	videoID, err := uuid.Parse(videoIDStr)
 	if err != nil {
@@ -115,7 +129,7 @@ func (h *AdviceHandler) Retry(c *gin.Context) {
 		return
 	}
 
-	advice, err := h.s.RetryAdvice(c.Request.Context(), videoID)
+	advice, err := h.s.RetryAdvice(c.Request.Context(), user.ID, videoID)
 	if err != nil {
 		utils.Error(c, err)
 		return

@@ -85,9 +85,9 @@ func TestRetryAdviceNotFailed(t *testing.T) {
 
 	s := NewAdviceService(config.StorageConfig{}, repo, repo, queue)
 
-	_, err := s.RetryAdvice(context.Background(), video.ID)
-	if err != model.ErrNotFound {
-		t.Errorf("RetryAdvice() error = %v, want ErrNotFound", err)
+	_, err := s.RetryAdvice(context.Background(), video.UserID, video.ID)
+	if !errors.Is(err, model.ErrAdviceNotFound) {
+		t.Errorf("RetryAdvice() error = %v, want ErrAdviceNotFound", err)
 	}
 }
 
@@ -107,7 +107,7 @@ func TestTriggerAdviceFailsWhenQueueFails(t *testing.T) {
 		t.Fatal("TriggerAdvice() error = nil, want queue error")
 	}
 
-	advice, err := s.GetAdviceByVideoID(context.Background(), video.ID)
+	advice, err := s.GetAdviceByVideoID(context.Background(), video.UserID, video.ID)
 	if err != nil {
 		t.Fatalf("GetAdviceByVideoID: %v", err)
 	}
@@ -128,9 +128,9 @@ func TestTriggerAdviceVideoNotFound(t *testing.T) {
 func TestGetAdviceByVideoIDNotFound(t *testing.T) {
 	repo := memrepo.New()
 	s := NewAdviceService(config.StorageConfig{}, repo, repo, &recordingQueue{})
-	_, err := s.GetAdviceByVideoID(context.Background(), uuid.NewV7())
-	if !errors.Is(err, model.ErrNotFound) {
-		t.Errorf("GetAdviceByVideoID() error = %v, want ErrNotFound", err)
+	_, err := s.GetAdviceByVideoID(context.Background(), uuid.NewV7(), uuid.NewV7())
+	if !errors.Is(err, model.ErrAdviceNotFound) {
+		t.Errorf("GetAdviceByVideoID() error = %v, want ErrAdviceNotFound", err)
 	}
 }
 
@@ -160,7 +160,7 @@ func TestRetryAdviceSuccess(t *testing.T) {
 		t.Fatalf("UpdateAdvice: %v", err)
 	}
 
-	retried, err := s.RetryAdvice(context.Background(), video.ID)
+	retried, err := s.RetryAdvice(context.Background(), video.UserID, video.ID)
 	if err != nil {
 		t.Fatalf("RetryAdvice() error = %v", err)
 	}
@@ -199,12 +199,12 @@ func TestRetryAdviceFailsWhenQueueFails(t *testing.T) {
 	}
 
 	queue.err = errors.New("queue error")
-	_, err = s.RetryAdvice(context.Background(), video.ID)
+	_, err = s.RetryAdvice(context.Background(), video.UserID, video.ID)
 	if err == nil {
 		t.Fatal("RetryAdvice() error = nil, want queue error")
 	}
 
-	got, _ := s.GetAdviceByVideoID(context.Background(), video.ID)
+	got, _ := s.GetAdviceByVideoID(context.Background(), video.UserID, video.ID)
 	if got.Status != model.JobStatusFailed {
 		t.Errorf("got.Status = %v, want failed", got.Status)
 	}
@@ -235,7 +235,7 @@ func TestAdviceStaleDetection(t *testing.T) {
 		t.Fatalf("AdviceStaleDetection() error = %v", err)
 	}
 
-	stale, err := s.GetAdviceByVideoID(ctx, staleVideo.ID)
+	stale, err := s.GetAdviceByVideoID(ctx, staleVideo.UserID, staleVideo.ID)
 	if err != nil {
 		t.Fatalf("GetAdviceByVideoID: %v", err)
 	}
@@ -243,7 +243,7 @@ func TestAdviceStaleDetection(t *testing.T) {
 		t.Errorf("stale.Status = %v, want failed", stale.Status)
 	}
 
-	recent, err := s.GetAdviceByVideoID(ctx, recentVideo.ID)
+	recent, err := s.GetAdviceByVideoID(ctx, recentVideo.UserID, recentVideo.ID)
 	if err != nil {
 		t.Fatalf("GetAdviceByVideoID: %v", err)
 	}

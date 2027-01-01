@@ -64,6 +64,7 @@ func TestErrorMapping(t *testing.T) {
 		{model.ErrUserNotFound, http.StatusNotFound},
 		{model.ErrClimbingSessionNotFound, http.StatusNotFound},
 		{model.ErrAnalysisNotFound, http.StatusNotFound},
+		{model.ErrAdviceNotFound, http.StatusNotFound},
 		{model.ErrUserBodyConstraintNotFound, http.StatusNotFound},
 		{model.ErrFriendRequestNotFound, http.StatusNotFound},
 		{model.ErrFriendNotFound, http.StatusNotFound},
