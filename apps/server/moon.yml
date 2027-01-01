@@ -44,6 +44,28 @@ tasks:
       - "install"
       #- "root:format"
 
+  # Regenerates docs/swagger from the annotations of the handlers. Run it after changing a
+  # route, its annotations or a DTO, and commit the result: the tests compare it to the router.
+  swagger:
+    command: "go"
+    args:
+      - "run"
+      - "github.com/swaggo/swag/cmd/swag@v1.16.6"
+      - "init"
+      - "-g"
+      - "cmd/server/main.go"
+      - "-o"
+      - "docs/swagger"
+      - "--outputTypes"
+      - "go,json"
+      - "--parseInternal"
+      - "--propertyStrategy"
+      - "pascalcase"
+      - "--overridesFile"
+      - ".swaggo"
+    options:
+      cache: false
+
   lint:
     command: "go"
     args: ["vet", "./..."]

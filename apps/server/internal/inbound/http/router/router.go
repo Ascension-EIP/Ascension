@@ -11,11 +11,14 @@ import (
 	"net/http"
 	"time"
 
+	_ "github.com/Ascension-EIP/Ascension/apps/server/docs/swagger" // Registers the OpenAPI specification.
 	"github.com/Ascension-EIP/Ascension/apps/server/internal/inbound/http/handler"
 	"github.com/Ascension-EIP/Ascension/apps/server/internal/inbound/http/middleware"
 	"github.com/Ascension-EIP/Ascension/apps/server/internal/model"
 	"github.com/Ascension-EIP/Ascension/apps/server/internal/setup/config"
 	"github.com/gin-gonic/gin"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 )
 
 func New(
@@ -42,6 +45,8 @@ func New(
 
 	app.GET("/healthz", Healthz)
 	app.HEAD("/healthz", Healthz)
+
+	app.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	v1 := app.Group("/v1")
 
