@@ -16,7 +16,9 @@ from common.utils.logger import log
 from worker.runtime import get_broker
 
 
-def consume(model: type[BaseModel]) -> Callable[[Callable[[Any], None]], Callable[..., None]]:
+def consume(
+    model: type[BaseModel],
+) -> Callable[[Callable[[Any], None]], Callable[..., None]]:
     """Turn ``handler(payload)`` into a pika consumer callback.
 
     The body is validated against ``model``. An invalid payload is rejected at
@@ -40,7 +42,12 @@ def consume(model: type[BaseModel]) -> Callable[[Callable[[Any], None]], Callabl
             try:
                 payload = model.model_validate_json(body)
             except ValidationError as e:
-                log.error("%s: invalid %s payload, rejected: %s", handler.__name__, model.__name__, e)
+                log.error(
+                    "%s: invalid %s payload, rejected: %s",
+                    handler.__name__,
+                    model.__name__,
+                    e,
+                )
                 broker.nack(tag)
                 return
             broker.submit(_run, broker, handler, payload, tag)

@@ -34,7 +34,9 @@ def dist(a, b):
 def test_landmark_names_match_mediapipe():
     from mediapipe.tasks.python import vision
 
-    expected = [vision.PoseLandmark(i).name.lower() for i in range(len(vision.PoseLandmark))]
+    expected = [
+        vision.PoseLandmark(i).name.lower() for i in range(len(vision.PoseLandmark))
+    ]
     assert list(LANDMARK_NAMES) == expected
     assert len(LANDMARK_NAMES) == 33
 
@@ -61,20 +63,38 @@ def test_out_of_reach_contact_gives_a_straight_limb_towards_it():
     contacts = {**CONTACTS, Limb.RIGHT_HAND: (0.0, 330.0), Limb.RIGHT_FOOT: (0.0, 0.0)}
     pose = pose_from_contacts(contacts, H)
     for side, root, mid, end, total, target in (
-        ("hand", "right_shoulder", "right_elbow", "right_wrist", ARM1 + ARM2, contacts[Limb.RIGHT_HAND]),
-        ("foot", "right_hip", "right_knee", "right_ankle", LEG1 + LEG2, contacts[Limb.RIGHT_FOOT]),
+        (
+            "hand",
+            "right_shoulder",
+            "right_elbow",
+            "right_wrist",
+            ARM1 + ARM2,
+            contacts[Limb.RIGHT_HAND],
+        ),
+        (
+            "foot",
+            "right_hip",
+            "right_knee",
+            "right_ankle",
+            LEG1 + LEG2,
+            contacts[Limb.RIGHT_FOOT],
+        ),
     ):
         r, m, e = pose[root], pose[mid], pose[end]
         assert abs(dist(r, e) - total) < 0.5, side
         assert abs(dist(r, m) + dist(m, e) - total) < 0.5, side
         to_target = (target[0] - r[0], target[1] - r[1])
         to_end = (e[0] - r[0], e[1] - r[1])
-        cos = (to_target[0] * to_end[0] + to_target[1] * to_end[1]) / (math.hypot(*to_target) * math.hypot(*to_end))
+        cos = (to_target[0] * to_end[0] + to_target[1] * to_end[1]) / (
+            math.hypot(*to_target) * math.hypot(*to_end)
+        )
         assert cos > 0.999, side
 
 
 def test_limb_without_contact_hangs():
-    pose = pose_from_contacts({**CONTACTS, Limb.LEFT_HAND: None, Limb.LEFT_FOOT: None}, H)
+    pose = pose_from_contacts(
+        {**CONTACTS, Limb.LEFT_HAND: None, Limb.LEFT_FOOT: None}, H
+    )
     assert abs(pose["left_wrist"][0] - pose["left_shoulder"][0]) < 5.0
     assert pose["left_wrist"][1] < pose["left_shoulder"][1] - 0.8 * (ARM1 + ARM2)
     assert abs(pose["left_ankle"][0] - pose["left_hip"][0]) < 5.0
@@ -90,13 +110,27 @@ def test_no_contact_at_all_still_gives_a_pose():
 def test_vertical_ordering_of_the_body():
     pose = pose_from_contacts(CONTACTS, H)
     assert pose["nose"][1] > max(pose["left_shoulder"][1], pose["right_shoulder"][1])
-    assert min(pose["left_shoulder"][1], pose["right_shoulder"][1]) > max(pose["left_hip"][1], pose["right_hip"][1])
+    assert min(pose["left_shoulder"][1], pose["right_shoulder"][1]) > max(
+        pose["left_hip"][1], pose["right_hip"][1]
+    )
     assert pose["left_ear"][1] > pose["left_shoulder"][1]
 
 
 def test_left_is_on_the_left_of_the_image():
     pose = pose_from_contacts(CONTACTS, H)
-    for part in ("shoulder", "elbow", "wrist", "hip", "knee", "ankle", "heel", "foot_index", "ear", "thumb", "pinky"):
+    for part in (
+        "shoulder",
+        "elbow",
+        "wrist",
+        "hip",
+        "knee",
+        "ankle",
+        "heel",
+        "foot_index",
+        "ear",
+        "thumb",
+        "pinky",
+    ):
         assert pose[f"left_{part}"][0] < pose[f"right_{part}"][0], part
     assert pose["left_eye"][0] < pose["nose"][0] < pose["right_eye"][0]
 
@@ -104,7 +138,10 @@ def test_left_is_on_the_left_of_the_image():
 def test_elbows_and_knees_bend_outwards():
     pose = pose_from_contacts(CONTACTS, H)
     for side, sign in (("left", -1), ("right", 1)):
-        for root, mid, end in (("shoulder", "elbow", "wrist"), ("hip", "knee", "ankle")):
+        for root, mid, end in (
+            ("shoulder", "elbow", "wrist"),
+            ("hip", "knee", "ankle"),
+        ):
             chord_x = (pose[f"{side}_{root}"][0] + pose[f"{side}_{end}"][0]) / 2
             assert sign * (pose[f"{side}_{mid}"][0] - chord_x) > 1.0, (side, mid)
 
@@ -112,7 +149,9 @@ def test_elbows_and_knees_bend_outwards():
 def test_torso_keeps_limbs_from_folding_on_close_contacts():
     pose = pose_from_contacts(CONTACTS, H)
     for side in ("left", "right"):
-        assert dist(pose[f"{side}_shoulder"], pose[f"{side}_wrist"]) > 0.5 * (ARM1 + ARM2)
+        assert dist(pose[f"{side}_shoulder"], pose[f"{side}_wrist"]) > 0.5 * (
+            ARM1 + ARM2
+        )
         assert dist(pose[f"{side}_hip"], pose[f"{side}_ankle"]) > 0.5 * (LEG1 + LEG2)
 
 
@@ -167,6 +206,13 @@ def test_contacts_that_a_torso_can_reach_are_all_hit():
     for _ in range(200):
         contacts = _reachable_contacts(rng, H)
         pose = pose_from_contacts(contacts, H)
-        for limb, end in ((Limb.LEFT_HAND, "left_wrist"), (Limb.RIGHT_HAND, "right_wrist"), (Limb.LEFT_FOOT, "left_ankle"), (Limb.RIGHT_FOOT, "right_ankle")):
+        for limb, end in (
+            (Limb.LEFT_HAND, "left_wrist"),
+            (Limb.RIGHT_HAND, "right_wrist"),
+            (Limb.LEFT_FOOT, "left_ankle"),
+            (Limb.RIGHT_FOOT, "right_ankle"),
+        ):
             worst = max(worst, dist(pose[end], contacts[limb]))
-    assert worst < 1.5, f"a limb stays {worst:.1f} cm away from a contact its torso could reach"
+    assert worst < 1.5, (
+        f"a limb stays {worst:.1f} cm away from a contact its torso could reach"
+    )

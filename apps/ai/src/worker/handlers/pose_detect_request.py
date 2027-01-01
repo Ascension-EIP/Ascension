@@ -40,9 +40,15 @@ def pose_detect_request(payload: PoseDetectRequest):
         from worker._1_mediapipe._0_pose_detect import detect_pose
 
         with_retry(lambda: db.mark_started(job_id))
-        broker.publish(RoutingKey.POSE_DETECT_STATUS, JobStatus(job_id=job_id, status=Status.STARTED))
+        broker.publish(
+            RoutingKey.POSE_DETECT_STATUS,
+            JobStatus(job_id=job_id, status=Status.STARTED),
+        )
         with_retry(lambda: db.update_progress(job_id, PROGRESS_SKELETON_START))
-        broker.publish(RoutingKey.POSE_DETECT_STATUS, JobStatus(job_id=job_id, status=Status.RUNNING))
+        broker.publish(
+            RoutingKey.POSE_DETECT_STATUS,
+            JobStatus(job_id=job_id, status=Status.RUNNING),
+        )
 
         written = PROGRESS_SKELETON_START
 
@@ -50,17 +56,29 @@ def pose_detect_request(payload: PoseDetectRequest):
             # At most one database write per 5% of progress. A failed write must never
             # abort (or stall in retries) a MediaPipe run that may have been going for minutes.
             nonlocal written
-            scaled = PROGRESS_SKELETON_START + percent * (PROGRESS_SKELETON_END - PROGRESS_SKELETON_START) // 100
+            scaled = (
+                PROGRESS_SKELETON_START
+                + percent * (PROGRESS_SKELETON_END - PROGRESS_SKELETON_START) // 100
+            )
             if scaled >= written + PROGRESS_STEP:
                 written = scaled
                 try:
                     db.update_progress(job_id, scaled)
                 except Exception as exc:  # noqa: BLE001
-                    log.warning("Job %s: progress %d%% not written, continuing: %s", job_id, scaled, exc)
+                    log.warning(
+                        "Job %s: progress %d%% not written, continuing: %s",
+                        job_id,
+                        scaled,
+                        exc,
+                    )
 
         with ExitStack() as stack:
             stage = "storage"
-            path = with_retry(lambda: stack.enter_context(get_storage().download_temp(payload.object_key)))
+            path = with_retry(
+                lambda: stack.enter_context(
+                    get_storage().download_temp(payload.object_key)
+                )
+            )
             stage = "pose"
             result = detect_pose(str(path), on_progress=on_progress)
 
@@ -69,6 +87,9 @@ def pose_detect_request(payload: PoseDetectRequest):
         with_retry(lambda: db.update_progress(job_id, PROGRESS_STEPS_DONE))
         with_retry(lambda: db.save_result(job_id, result))
         with_retry(lambda: db.complete(job_id))
-        broker.publish(RoutingKey.POSE_DETECT_STATUS, JobStatus(job_id=job_id, status=Status.SUCCESS))
+        broker.publish(
+            RoutingKey.POSE_DETECT_STATUS,
+            JobStatus(job_id=job_id, status=Status.SUCCESS),
+        )
     except Exception as exc:
         raise fail_job(job_id, RoutingKey.POSE_DETECT_STATUS, stage, exc) from exc

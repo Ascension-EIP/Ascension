@@ -144,7 +144,9 @@ class TestAgainstDatabase:
         db.mark_started(job_id)
         db.save_result(job_id, RESULT)
         db.complete(job_id)
-        video = db.connection.execute("SELECT video_id FROM pose_analyses WHERE id = %s", (job_id,)).fetchone()[0]
+        video = db.connection.execute(
+            "SELECT video_id FROM pose_analyses WHERE id = %s", (job_id,)
+        ).fetchone()[0]
         db.connection.execute("INSERT INTO advices (id) VALUES (%s)", (video,))
         video = str(video)
         assert db.get_advice_status(video) == Status.PENDING
@@ -153,15 +155,20 @@ class TestAgainstDatabase:
         db.update_advice_progress(video, 90)
         db.complete_advice(video, HINTS)
         status, progress, has_result, completed_at = db.connection.execute(
-            "SELECT status, progress, result IS NOT NULL, completed_at FROM advices WHERE id = %s", (video,)
+            "SELECT status, progress, result IS NOT NULL, completed_at FROM advices WHERE id = %s",
+            (video,),
         ).fetchone()
         assert (status, progress, has_result) == ("success", 100, True) and completed_at
 
     def test_fail_advice_sets_error(self, db, job_id):
-        video = db.connection.execute("SELECT video_id FROM pose_analyses WHERE id = %s", (job_id,)).fetchone()[0]
+        video = db.connection.execute(
+            "SELECT video_id FROM pose_analyses WHERE id = %s", (job_id,)
+        ).fetchone()[0]
         db.connection.execute("INSERT INTO advices (id) VALUES (%s)", (video,))
         db.fail_advice(str(video), "LLM unavailable")
-        assert db.connection.execute("SELECT status, error FROM advices WHERE id = %s", (video,)).fetchone() == (
+        assert db.connection.execute(
+            "SELECT status, error FROM advices WHERE id = %s", (video,)
+        ).fetchone() == (
             "failed",
             "LLM unavailable",
         )

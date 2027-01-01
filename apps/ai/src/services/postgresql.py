@@ -51,7 +51,9 @@ class PathfindingInput(NamedTuple):
     feet_free: bool
     wall: WallPlane | None
     holds: list[dict]  # rows {id, type, contour, usable, start_limbs, finish_limbs}
-    selected_ids: list[str]  # `pathfinding_holds`: empty means every usable hold of the route
+    selected_ids: list[
+        str
+    ]  # `pathfinding_holds`: empty means every usable hold of the route
 
 
 class PostgreSQL:
@@ -239,7 +241,9 @@ class PostgreSQL:
         try:
             return AnalysisResult.model_validate(value)
         except ValidationError as error:
-            raise PermanentError(f"video {video_id}: stored result is invalid") from error
+            raise PermanentError(
+                f"video {video_id}: stored result is invalid"
+            ) from error
 
     def mark_advice_started(self, video_id: str) -> None:
         """Takes the advice job: resets the state a previous delivery may have left."""
@@ -334,7 +338,12 @@ class PostgreSQL:
                     "UPDATE routes SET image_width = %s, image_height = %s, progress = %s"
                     " WHERE id = %s RETURNING id"
                 ),
-                (result.image_width, result.image_height, PROGRESS_HOLDS_SAVED, route_id),
+                (
+                    result.image_width,
+                    result.image_height,
+                    PROGRESS_HOLDS_SAVED,
+                    route_id,
+                ),
             ),
             (
                 "DELETE FROM holds WHERE route_id = %s AND source = 'ai' AND corrected_at IS NULL",
@@ -349,7 +358,9 @@ class PostgreSQL:
                     "UPDATE routes SET wall_plane = %s, wall_angle_deg = %s WHERE id = %s RETURNING id",
                     (
                         Jsonb(result.wall.model_dump(mode="json", exclude_none=True)),
-                        None if result.wall.angle_deg is None else round(result.wall.angle_deg, 2),
+                        None
+                        if result.wall.angle_deg is None
+                        else round(result.wall.angle_deg, 2),
                         route_id,
                     ),
                 ),
@@ -360,7 +371,16 @@ class PostgreSQL:
             statements.append(
                 (
                     _INSERT_HOLD,
-                    (route_id, hold.type.value, contour, color, hold.type.value, hold.confidence, contour, color),
+                    (
+                        route_id,
+                        hold.type.value,
+                        contour,
+                        color,
+                        hold.type.value,
+                        hold.confidence,
+                        contour,
+                        color,
+                    ),
                 )
             )
         self._transaction(route_id, statements)
@@ -385,7 +405,11 @@ class PostgreSQL:
 
     def get_pathfinding_status(self, pathfinding_id: str) -> Status:
         """Returns the pathfinding status (the handler skips a pathfinding already in `success`)."""
-        (value,) = self._execute("SELECT status FROM pathfindings WHERE id = %s", (pathfinding_id,), pathfinding_id)
+        (value,) = self._execute(
+            "SELECT status FROM pathfindings WHERE id = %s",
+            (pathfinding_id,),
+            pathfinding_id,
+        )
         return Status(value)
 
     def mark_pathfinding_started(self, pathfinding_id: str) -> None:
@@ -424,7 +448,9 @@ class PostgreSQL:
             parsed_morphology = ClimberMorphology.model_validate(morphology)
             parsed_wall = None if wall is None else WallPlane.model_validate(wall)
         except ValidationError as error:
-            raise PermanentError(f"pathfinding {pathfinding_id}: stored morphology or wall plane is invalid") from error
+            raise PermanentError(
+                f"pathfinding {pathfinding_id}: stored morphology or wall plane is invalid"
+            ) from error
         holds = self._execute(
             "SELECT id, type, contour, usable, start_limbs, finish_limbs FROM holds WHERE route_id = %s ORDER BY id",
             (route_id,),
@@ -444,13 +470,22 @@ class PostgreSQL:
             feet_free,
             parsed_wall,
             [
-                {"id": str(i), "type": kind, "contour": contour, "usable": usable, "start_limbs": start, "finish_limbs": finish}
+                {
+                    "id": str(i),
+                    "type": kind,
+                    "contour": contour,
+                    "usable": usable,
+                    "start_limbs": start,
+                    "finish_limbs": finish,
+                }
                 for i, kind, contour, usable, start, finish in holds
             ],
             [str(h) for (h,) in selected],
         )
 
-    def complete_pathfinding(self, pathfinding_id: str, result: PathfindingResult) -> None:
+    def complete_pathfinding(
+        self, pathfinding_id: str, result: PathfindingResult
+    ) -> None:
         """Stores ``result`` and ends the pathfinding with `success` in one statement (`processing_time_ms` is an integer)."""
         self._update(
             pathfinding_id,
@@ -463,4 +498,10 @@ class PostgreSQL:
 
     def fail_pathfinding(self, pathfinding_id: str, message: str) -> None:
         """Ends the pathfinding with `failed`; `message` must be short, without traceback."""
-        self._update(pathfinding_id, _SET_FAILED, Status.FAILED.value, message, table="pathfindings")
+        self._update(
+            pathfinding_id,
+            _SET_FAILED,
+            Status.FAILED.value,
+            message,
+            table="pathfindings",
+        )

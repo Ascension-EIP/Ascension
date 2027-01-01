@@ -47,7 +47,11 @@ def _merge_and_filter(runs, speeds, frame_ms, merge_gap_ms, min_move_ms):
     for run in runs:
         gap = range(merged[-1][1] + 1, run[0]) if merged else None
         # Never bridge a stretch where the speed is unknown.
-        if merged and len(gap) * frame_ms < merge_gap_ms and all(speeds[k] is not None for k in gap):
+        if (
+            merged
+            and len(gap) * frame_ms < merge_gap_ms
+            and all(speeds[k] is not None for k in gap)
+        ):
             merged[-1][1] = run[1]
         else:
             merged.append(run)
@@ -79,7 +83,9 @@ def detect_movements(
     for limb, joint in LIMB_JOINTS.items():
         speeds = [f.get("speeds", {}).get(joint) for f in frames]
         runs = _runs(speeds, move_speed, stop_speed)
-        for a, b in _merge_and_filter(runs, speeds, frame_ms, merge_gap_ms, min_move_ms):
+        for a, b in _merge_and_filter(
+            runs, speeds, frame_ms, merge_gap_ms, min_move_ms
+        ):
             movements.append(_interval(frames, a, b, limb=limb))
             for k in range(a, b + 1):
                 in_motion[k] = True
@@ -87,7 +93,11 @@ def detect_movements(
     pauses = []
     start = None
     for i, f in enumerate(frames + [None]):  # sentinel closes the last stretch
-        still = f is not None and not in_motion[i] and all(j in f.get("speeds", {}) for j in LIMB_JOINTS.values())
+        still = (
+            f is not None
+            and not in_motion[i]
+            and all(j in f.get("speeds", {}) for j in LIMB_JOINTS.values())
+        )
         if still and start is None:
             start = i
         elif not still and start is not None:

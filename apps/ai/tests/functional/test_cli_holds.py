@@ -16,7 +16,10 @@ from tests.functional.test_cli import APP, run
 
 pytestmark = [
     pytest.mark.functional,
-    pytest.mark.skipif(not (APP / "resources" / "holds_seg.onnx").is_file(), reason="resources/holds_seg.onnx is missing"),
+    pytest.mark.skipif(
+        not (APP / "resources" / "holds_seg.onnx").is_file(),
+        reason="resources/holds_seg.onnx is missing",
+    ),
 ]
 
 
@@ -38,7 +41,9 @@ def test_holds_detect_rejects_a_file_that_is_not_an_image(tmp_path):
     bad.write_text("not an image")
     r = run("holds-detect", "--image", bad, "--out", tmp_path / "out.json")
     assert r.returncode == 1
-    assert "unreadable" in r.stdout + r.stderr  # the logger may wrap the rest of the message
+    assert (
+        "unreadable" in r.stdout + r.stderr
+    )  # the logger may wrap the rest of the message
 
 
 def test_holds_colors_eval_scores_a_labelled_dataset(tmp_path):
@@ -47,8 +52,12 @@ def test_holds_colors_eval_scores_a_labelled_dataset(tmp_path):
     wall = np.full((200, 200, 3), 150, np.uint8)
     wall[50:150, 50:150] = (200, 60, 20)  # blue square
     cv2.imwrite(str(tmp_path / "images" / "val" / "a.jpg"), wall)
-    (tmp_path / "labels" / "val" / "a.txt").write_text("0 0.25 0.25 0.75 0.25 0.75 0.75 0.25 0.75\n")
-    (tmp_path / "meta.json").write_text(json.dumps({"val/a.jpg": {"instances": ["blue_hold"]}}))
+    (tmp_path / "labels" / "val" / "a.txt").write_text(
+        "0 0.25 0.25 0.75 0.25 0.75 0.75 0.25 0.75\n"
+    )
+    (tmp_path / "meta.json").write_text(
+        json.dumps({"val/a.jpg": {"instances": ["blue_hold"]}})
+    )
     r = run("holds-colors-eval", "--dataset", tmp_path)
     assert r.returncode == 0, r.stderr
     assert "accuracy 1.000 on 1 holds" in r.stdout

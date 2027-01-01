@@ -74,11 +74,22 @@ def _spread(items: list, limit: int) -> list:
 def _sample_frames(frames: list[dict], movements: list[dict]) -> list[dict]:
     """Angles at the start and end of each movement, plus a regular sample, up to the cap."""
     by_number = {f["frame"]: f for f in frames if f.get("pose_detected")}
-    key = sorted({n for m in movements for n in (m["start_frame"], m["end_frame"]) if n in by_number})
+    key = sorted(
+        {
+            n
+            for m in movements
+            for n in (m["start_frame"], m["end_frame"])
+            if n in by_number
+        }
+    )
     key = _spread(key, MAX_PROMPT_FRAMES // 2)
     regular = _spread(sorted(by_number), MAX_PROMPT_FRAMES - len(key))
     return [
-        {"frame": n, "time_ms": by_number[n]["timestamp_ms"], "angles": by_number[n]["angles"]}
+        {
+            "frame": n,
+            "time_ms": by_number[n]["timestamp_ms"],
+            "angles": by_number[n]["angles"],
+        }
         for n in sorted(set(key) | set(regular))
     ]
 
@@ -98,7 +109,9 @@ def summarize(result: dict) -> dict:
     if metrics.get("avg_speed"):
         # An average over a few measured frames says nothing: do not hand it to the model.
         bad = {LIMB_JOINTS[k] for k in unreliable}
-        metrics["avg_speed"] = {j: v for j, v in metrics["avg_speed"].items() if j not in bad}
+        metrics["avg_speed"] = {
+            j: v for j, v in metrics["avg_speed"].items() if j not in bad
+        }
     summary = {
         "video": {
             "fps": result.get("fps"),
@@ -120,7 +133,11 @@ def summarize(result: dict) -> dict:
         ],
         "movements_total": len(movements),
         "pauses": [
-            {"start_frame": p["start_frame"], "end_frame": p["end_frame"], "duration_ms": p["end_ms"] - p["start_ms"]}
+            {
+                "start_frame": p["start_frame"],
+                "end_frame": p["end_frame"],
+                "duration_ms": p["end_ms"] - p["start_ms"],
+            }
             for p in _spread(pauses, MAX_PROMPT_PAUSES)
         ],
         "pauses_total": len(pauses),
@@ -179,13 +196,23 @@ class PoseAdvice:
             raise PermanentError("no pose detected: nothing to advise on")
         summary = summarize(result)
         try:
-            draft = HintsDraft.model_validate(self.client.generate_json(build_prompt(summary)))
+            draft = HintsDraft.model_validate(
+                self.client.generate_json(build_prompt(summary))
+            )
         except ValidationError as e:
             log.warning("LLM answer rejected: %s", e)
             raise TransientError("LLM answer does not match the Hints schema") from e
         first, last = summary["video"]["first_frame"], summary["video"]["last_frame"]
-        items = [Hint.model_validate(_clamp(h.model_dump(), first, last)) for h in draft.items]
-        return Hints(summary=draft.summary, items=items, model=self.model, generated_at=datetime.now(UTC))
+        items = [
+            Hint.model_validate(_clamp(h.model_dump(), first, last))
+            for h in draft.items
+        ]
+        return Hints(
+            summary=draft.summary,
+            items=items,
+            model=self.model,
+            generated_at=datetime.now(UTC),
+        )
 
 
 def _clamp(hint: dict, first: int, last: int) -> dict:
@@ -193,7 +220,14 @@ def _clamp(hint: dict, first: int, last: int) -> dict:
     for k in ("frame_start", "frame_end"):
         v = hint.get(k)
         if v is not None and not first <= v <= last:
-            log.warning("Hint %r: %s=%s outside frames %s-%s, dropped", hint["title"], k, v, first, last)
+            log.warning(
+                "Hint %r: %s=%s outside frames %s-%s, dropped",
+                hint["title"],
+                k,
+                v,
+                first,
+                last,
+            )
             hint[k] = None
     s, e = hint.get("frame_start"), hint.get("frame_end")
     if s is not None and e is not None and s > e:

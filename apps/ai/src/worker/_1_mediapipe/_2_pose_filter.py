@@ -22,7 +22,9 @@ SMOOTH_WINDOW = 5
 COORD_PRECISION = 4
 
 
-def _fill_gaps(values: np.ndarray, valid: np.ndarray, max_gap: int) -> tuple[np.ndarray, np.ndarray]:
+def _fill_gaps(
+    values: np.ndarray, valid: np.ndarray, max_gap: int
+) -> tuple[np.ndarray, np.ndarray]:
     """Linearly interpolate runs of invalid samples of at most ``max_gap`` frames.
 
     Leading/trailing runs are never filled. Returns the new values and validity.
@@ -33,7 +35,10 @@ def _fill_gaps(values: np.ndarray, valid: np.ndarray, max_gap: int) -> tuple[np.
         if 1 < right - left <= max_gap + 1:
             t = np.arange(left + 1, right)
             values[t] = np.array(
-                [np.interp(t, [left, right], [values[left, c], values[right, c]]) for c in range(values.shape[1])]
+                [
+                    np.interp(t, [left, right], [values[left, c], values[right, c]])
+                    for c in range(values.shape[1])
+                ]
             ).T
             valid[t] = True
     return values, valid

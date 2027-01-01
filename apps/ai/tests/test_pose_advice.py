@@ -19,20 +19,29 @@ from worker._2_advice.pose_advice import (
 )
 from worker.cli import main
 
-JOINTS = {"left_hand": "left_wrist", "right_hand": "right_wrist", "left_foot": "left_ankle", "right_foot": "right_ankle"}
+JOINTS = {
+    "left_hand": "left_wrist",
+    "right_hand": "right_wrist",
+    "left_foot": "left_ankle",
+    "right_foot": "right_ankle",
+}
 
 
 def make_result(n=100, blind=(), pose=True, movements=()):
     """``blind``: limbs whose speed is measured on only the first 30% of frames."""
     frames = []
     for i in range(n):
-        speeds = {j: 0.5 for limb, j in JOINTS.items() if limb not in blind or i < n * 0.3}
+        speeds = {
+            j: 0.5 for limb, j in JOINTS.items() if limb not in blind or i < n * 0.3
+        }
         frames.append(
             {
                 "frame": i,
                 "timestamp_ms": i * 33,
                 "pose_detected": pose,
-                "landmarks": {"nose": {"x": 0.1, "y": 0.2, "z": 0.0, "visibility": 1.0}},
+                "landmarks": {
+                    "nose": {"x": 0.1, "y": 0.2, "z": 0.0, "visibility": 1.0}
+                },
                 "angles": {"left_elbow": 90.0 + i % 7},
                 "speeds": speeds,
             }
@@ -48,7 +57,13 @@ def make_result(n=100, blind=(), pose=True, movements=()):
             "avg_speed": {"left_wrist": 0.4, "right_wrist": 0.3},
         },
         "movements": [
-            {"limb": "left_hand", "start_frame": s, "end_frame": e, "start_ms": s * 33, "end_ms": e * 33}
+            {
+                "limb": "left_hand",
+                "start_frame": s,
+                "end_frame": e,
+                "start_ms": s * 33,
+                "end_ms": e * 33,
+            }
             for s, e in movements
         ],
         "pauses": [],
@@ -67,7 +82,13 @@ class FakeClient:
 
 
 def hint(**kw):
-    return {"category": "technique", "priority": 3, "title": "t", "description": "d", **kw}
+    return {
+        "category": "technique",
+        "priority": 3,
+        "title": "t",
+        "description": "d",
+        **kw,
+    }
 
 
 def advise(answer, result=None):
@@ -76,14 +97,21 @@ def advise(answer, result=None):
 
 
 def test_valid_answer_gives_hints_with_model_and_date_set_by_code():
-    answer = {"summary": "ok", "items": [hint()], "model": "evil", "generated_at": "1999-01-01T00:00:00Z"}
+    answer = {
+        "summary": "ok",
+        "items": [hint()],
+        "model": "evil",
+        "generated_at": "1999-01-01T00:00:00Z",
+    }
     hints, _ = advise(answer)
     assert hints.model == "some-model"
     assert hints.generated_at.year >= 2026
     assert hints.items[0].priority == 3
 
 
-@pytest.mark.parametrize("bad", [hint(category="cardio"), hint(priority=9), hint(priority=0)])
+@pytest.mark.parametrize(
+    "bad", [hint(category="cardio"), hint(priority=9), hint(priority=0)]
+)
 def test_invalid_category_or_priority_is_rejected(bad):
     with pytest.raises(TransientError):
         advise({"summary": "s", "items": [bad]})
@@ -105,7 +133,12 @@ def test_out_of_bounds_frames_are_nulled_and_other_hints_kept():
         ],
     }
     items = advise(answer)[0].items
-    assert [(h.frame_start, h.frame_end) for h in items] == [(None, 40), (10, None), (None, None), (10, 20)]
+    assert [(h.frame_start, h.frame_end) for h in items] == [
+        (None, 40),
+        (10, None),
+        (None, None),
+        (10, 20),
+    ]
 
 
 def test_no_pose_is_permanent_and_model_not_called():
@@ -124,7 +157,11 @@ def test_client_errors_propagate():
 
 def test_prompt_is_bounded_and_has_no_identifier_or_landmark():
     result = make_result(n=20000, movements=[(i * 10, i * 10 + 4) for i in range(1500)])
-    result.update(job_id="JOB-SECRET-1", object_key="users/SECRET/video.mp4", user_id="USER-SECRET")
+    result.update(
+        job_id="JOB-SECRET-1",
+        object_key="users/SECRET/video.mp4",
+        user_id="USER-SECRET",
+    )
     summary = summarize(result)
     prompt = build_prompt(summary)
     assert len(summary["angle_samples"]) <= MAX_PROMPT_FRAMES

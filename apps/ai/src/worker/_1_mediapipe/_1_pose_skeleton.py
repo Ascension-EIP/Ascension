@@ -105,7 +105,9 @@ class PoseSkeleton:
                 landmark_list=pose_landmarks,
                 connections=vision.PoseLandmarksConnections.POSE_LANDMARKS,
                 landmark_drawing_spec=drawing_styles.get_default_pose_landmarks_style(),
-                connection_drawing_spec=drawing_utils.DrawingSpec(color=(0, 255, 0), thickness=2),
+                connection_drawing_spec=drawing_utils.DrawingSpec(
+                    color=(0, 255, 0), thickness=2
+                ),
             )
 
     def landmark_video(
@@ -138,14 +140,21 @@ class PoseSkeleton:
 
             with self.create_landmarker() as landmarker:
                 for index, frame in enumerate(
-                    track(self.read_frames(cap), description="Landmarking frames...", total=total_frames or None)
+                    track(
+                        self.read_frames(cap),
+                        description="Landmarking frames...",
+                        total=total_frames or None,
+                    )
                 ):
                     if index == 0:
                         height, width = frame.shape[:2]
                         self.frame_size = (width, height)
                         if render_path:
                             writer = cv2.VideoWriter(
-                                render_path, cv2.VideoWriter_fourcc(*"mp4v"), self.fps, self.frame_size
+                                render_path,
+                                cv2.VideoWriter_fourcc(*"mp4v"),
+                                self.fps,
+                                self.frame_size,
                             )
                     rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                     mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)

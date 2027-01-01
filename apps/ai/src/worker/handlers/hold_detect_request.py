@@ -31,7 +31,12 @@ from worker.runtime import (
 PROGRESS_DETECTION_START = 10
 
 
-def _estimate_wall(photo_path: str, result: HoldDetectResult, gravity: list[float] | None, route_id: str) -> WallPlane | None:
+def _estimate_wall(
+    photo_path: str,
+    result: HoldDetectResult,
+    gravity: list[float] | None,
+    route_id: str,
+) -> WallPlane | None:
     """Wall plane of the photo for the pathfinding, or ``None``: a failure here never fails the detection."""
     try:
         import numpy as np
@@ -40,11 +45,20 @@ def _estimate_wall(photo_path: str, result: HoldDetectResult, gravity: list[floa
         from worker._4_pathfinding._1_depth import depth_model_path
         from worker._4_pathfinding._4_pathfinding import estimate_photo_wall
 
-        polygons = [np.array([(p.x, p.y) for p in hold.contour.points]) for hold in result.holds]
+        polygons = [
+            np.array([(p.x, p.y) for p in hold.contour.points]) for hold in result.holds
+        ]
         model = Path(depth_model_path()).stem
-        return estimate_photo_wall(read_image(photo_path), polygons, get_depth_estimator(), gravity, model)
+        return estimate_photo_wall(
+            read_image(photo_path), polygons, get_depth_estimator(), gravity, model
+        )
     except Exception as exc:  # noqa: BLE001
-        log.warning("Route %s: wall geometry skipped (%s: %s)", route_id, type(exc).__name__, exc)
+        log.warning(
+            "Route %s: wall geometry skipped (%s: %s)",
+            route_id,
+            type(exc).__name__,
+            exc,
+        )
         return None
 
 
@@ -84,13 +98,23 @@ def hold_detect_request(payload: HoldDetectRequest):
 
         stage = "db"
         with_retry(lambda: db.mark_route_started(route_id))
-        broker.publish(RoutingKey.HOLDS_DETECT_STATUS, JobStatus(job_id=route_id, status=Status.STARTED))
+        broker.publish(
+            RoutingKey.HOLDS_DETECT_STATUS,
+            JobStatus(job_id=route_id, status=Status.STARTED),
+        )
         with_retry(lambda: db.update_route_progress(route_id, PROGRESS_DETECTION_START))
-        broker.publish(RoutingKey.HOLDS_DETECT_STATUS, JobStatus(job_id=route_id, status=Status.RUNNING))
+        broker.publish(
+            RoutingKey.HOLDS_DETECT_STATUS,
+            JobStatus(job_id=route_id, status=Status.RUNNING),
+        )
 
         with ExitStack() as stack:
             stage = "photo"
-            path = with_retry(lambda: stack.enter_context(get_storage().download_temp(payload.object_key)))
+            path = with_retry(
+                lambda: stack.enter_context(
+                    get_storage().download_temp(payload.object_key)
+                )
+            )
             stage = "holds"
             result = detect_holds(path, segmenter)
             if wall := _estimate_wall(path, result, payload.gravity, route_id):
@@ -100,6 +124,11 @@ def hold_detect_request(payload: HoldDetectRequest):
         stage = "db"
         with_retry(lambda: db.save_holds(route_id, result))
         with_retry(lambda: db.complete_route(route_id))
-        broker.publish(RoutingKey.HOLDS_DETECT_STATUS, JobStatus(job_id=route_id, status=Status.SUCCESS))
+        broker.publish(
+            RoutingKey.HOLDS_DETECT_STATUS,
+            JobStatus(job_id=route_id, status=Status.SUCCESS),
+        )
     except Exception as exc:
-        raise fail_job(route_id, RoutingKey.HOLDS_DETECT_STATUS, stage, exc, table="routes") from exc
+        raise fail_job(
+            route_id, RoutingKey.HOLDS_DETECT_STATUS, stage, exc, table="routes"
+        ) from exc

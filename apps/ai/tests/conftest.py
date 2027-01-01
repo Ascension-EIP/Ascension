@@ -10,5 +10,11 @@ def pytest_configure(config):
         "markers",
         "integration: needs a migrated PostgreSQL, read from TEST_POSTGRES_URL (skipped without it)",
     )
-    config.addinivalue_line("markers", "functional: runs the CLI in sub-processes; no infrastructure, no network")
-    config.addinivalue_line("markers", "e2e: needs RabbitMQ, PostgreSQL and RustFS (skipped when unreachable)")
+    config.addinivalue_line(
+        "markers",
+        "functional: runs the CLI in sub-processes; no infrastructure, no network",
+    )
+    config.addinivalue_line(
+        "markers",
+        "e2e: needs RabbitMQ, PostgreSQL and RustFS (skipped when unreachable)",
+    )

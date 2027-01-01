@@ -26,7 +26,10 @@ def rows(holds) -> list[dict]:
         {
             "id": h.id,
             "type": h.type.value,
-            "contour": {"points": [{"x": float(x), "y": float(y)} for x, y in h.polygon], "bbox": {"x": 0, "y": 0, "w": 1, "h": 1}},
+            "contour": {
+                "points": [{"x": float(x), "y": float(y)} for x, y in h.polygon],
+                "bbox": {"x": 0, "y": 0, "w": 1, "h": 1},
+            },
             "usable": h.usable,
             "start_limbs": h.start_limbs,
             "finish_limbs": h.finish_limbs,
@@ -111,7 +114,12 @@ def run(monkeypatch, job: Job, body: bytes = b'{"job_id": "g"}') -> None:
 
 def failed_message(job: Job) -> str:
     (message,) = [c[1] for c in job.calls if c[0] == "db.fail"]
-    assert ("publish", "pathfinding.compute.status", "failed", message) in job.calls  # same short message in the status
+    assert (
+        "publish",
+        "pathfinding.compute.status",
+        "failed",
+        message,
+    ) in job.calls  # same short message in the status
     assert job.names()[-3:] == ["db.fail", "pathfinding.compute.status=failed", "nack"]
     return message
 
@@ -132,7 +140,10 @@ def test_success_reads_the_input_computes_and_stores_the_path(monkeypatch):
     ]
     assert job.status == Status.SUCCESS
     PathfindingResult.model_validate(json.loads(job.path.model_dump_json()))
-    assert len(job.path.steps) >= 4 and (job.path.image_width, job.path.image_height) == (400, 800)
+    assert len(job.path.steps) >= 4 and (
+        job.path.image_width,
+        job.path.image_height,
+    ) == (400, 800)
     assert job.path.wall_angle_deg == WALL.angle_deg
 
 
@@ -147,7 +158,12 @@ def test_the_selection_and_feet_free_of_the_route_are_used(monkeypatch):
     job = Job(pathfinding_input(selected_ids=["0", "1", "2", "3", "4"], feet_free=True))
     run(monkeypatch, job)
     used = {v for s in job.path.steps for v in s.holds.model_dump().values() if v}
-    hands = {v for s in job.path.steps for k, v in s.holds.model_dump().items() if v and k.endswith("hand")}
+    hands = {
+        v
+        for s in job.path.steps
+        for k, v in s.holds.model_dump().items()
+        if v and k.endswith("hand")
+    }
     assert hands <= {"0", "1", "2", "3", "4"} and used
 
 
@@ -171,7 +187,11 @@ def test_route_without_wall_fails_permanently(monkeypatch):
 
 
 def test_a_homography_that_is_not_3x3_fails_permanently(monkeypatch):
-    job = Job(pathfinding_input(wall=WALL.model_copy(update={"homography": [[1, 0, 0], [0, 1, 0]]})))
+    job = Job(
+        pathfinding_input(
+            wall=WALL.model_copy(update={"homography": [[1, 0, 0], [0, 1, 0]]})
+        )
+    )
     run(monkeypatch, job)
     assert failed_message(job) == "Wall geometry invalid"
 
@@ -183,7 +203,12 @@ def test_no_beta_names_the_holds_around_the_missing_passage(monkeypatch):
     job = Job(pathfinding_input(holds=rows(holds)))
     run(monkeypatch, job)
     message = failed_message(job)
-    assert message.startswith("No beta") and "low" in message and "high" in message and len(message) < 120
+    assert (
+        message.startswith("No beta")
+        and "low" in message
+        and "high" in message
+        and len(message) < 120
+    )
 
 
 def test_no_usable_hold_fails_with_a_short_message(monkeypatch):
@@ -195,13 +220,26 @@ def test_no_usable_hold_fails_with_a_short_message(monkeypatch):
 
 def test_stored_data_that_cannot_be_read_fails_permanently(monkeypatch):
     job = Job()
-    job.input_errors = [PermanentError("pathfinding g: stored morphology or wall plane is invalid")]
+    job.input_errors = [
+        PermanentError("pathfinding g: stored morphology or wall plane is invalid")
+    ]
     run(monkeypatch, job)
     assert failed_message(job) == "Invalid pathfinding data"
 
 
 def test_an_invalid_hold_contour_fails_permanently(monkeypatch):
-    job = Job(pathfinding_input(holds=[{"id": "a", "type": "unknown", "contour": {"points": "nope"}, "usable": True}]))
+    job = Job(
+        pathfinding_input(
+            holds=[
+                {
+                    "id": "a",
+                    "type": "unknown",
+                    "contour": {"points": "nope"},
+                    "usable": True,
+                }
+            ]
+        )
+    )
     run(monkeypatch, job)
     assert failed_message(job) == "Invalid pathfinding data"
 
@@ -218,7 +256,11 @@ def test_transient_database_error_while_completing_is_retried(monkeypatch):
     job = Job()
     job.complete_errors = [TransientError("database unavailable")]
     run(monkeypatch, job)
-    assert job.names()[-3:] == ["db.complete", "pathfinding.compute.status=success", "ack"]
+    assert job.names()[-3:] == [
+        "db.complete",
+        "pathfinding.compute.status=success",
+        "ack",
+    ]
 
 
 def test_unexpected_error_has_no_detail_in_the_status(monkeypatch):
@@ -227,9 +269,10 @@ def test_unexpected_error_has_no_detail_in_the_status(monkeypatch):
     assert failed_message(job) == "Analysis failed"
 
 
-@pytest.mark.parametrize("body", [b'{"job_id": "g", "preference": "fast"}', b'{"preference": "easy"}'])
+@pytest.mark.parametrize(
+    "body", [b'{"job_id": "g", "preference": "fast"}', b'{"preference": "easy"}']
+)
 def test_an_invalid_request_goes_to_the_dead_letter_queue(monkeypatch, body):
     job = Job()
     run(monkeypatch, job, body)
     assert job.names() == ["nack"]
-

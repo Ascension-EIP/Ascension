@@ -46,28 +46,42 @@ def pose_advice_request(payload: Job):
             log.info("Job %s already done, redelivery ignored", job_id)
             return
         with_retry(lambda: db.mark_advice_started(job_id))
-        broker.publish(RoutingKey.POSE_ADVICE_STATUS, JobStatus(job_id=job_id, status=Status.STARTED))
+        broker.publish(
+            RoutingKey.POSE_ADVICE_STATUS,
+            JobStatus(job_id=job_id, status=Status.STARTED),
+        )
         stage = "result"
         result = with_retry(lambda: db.get_video_result(job_id))
         stage = "db"
         with_retry(lambda: db.update_advice_progress(job_id, PROGRESS_ADVICE))
-        broker.publish(RoutingKey.POSE_ADVICE_STATUS, JobStatus(job_id=job_id, status=Status.RUNNING))
+        broker.publish(
+            RoutingKey.POSE_ADVICE_STATUS,
+            JobStatus(job_id=job_id, status=Status.RUNNING),
+        )
 
         try:
             llm = get_llm()
             hints = with_retry(
-                lambda: PoseAdvice(llm, llm.config.model).process(result.model_dump(mode="json", exclude_none=True))
+                lambda: PoseAdvice(llm, llm.config.model).process(
+                    result.model_dump(mode="json", exclude_none=True)
+                )
             )
         except Exception as exc:  # noqa: BLE001
             log.error("Job %s: no advice generated", job_id, exc_info=exc)
             message = _llm_message(exc)
             with_retry(lambda: db.fail_advice(job_id, message))
             broker.publish(
-                RoutingKey.POSE_ADVICE_STATUS, JobStatus(job_id=job_id, status=Status.FAILED, message=message)
+                RoutingKey.POSE_ADVICE_STATUS,
+                JobStatus(job_id=job_id, status=Status.FAILED, message=message),
             )
             return
 
         with_retry(lambda: db.complete_advice(job_id, hints))
-        broker.publish(RoutingKey.POSE_ADVICE_STATUS, JobStatus(job_id=job_id, status=Status.SUCCESS))
+        broker.publish(
+            RoutingKey.POSE_ADVICE_STATUS,
+            JobStatus(job_id=job_id, status=Status.SUCCESS),
+        )
     except Exception as exc:
-        raise fail_job(job_id, RoutingKey.POSE_ADVICE_STATUS, stage, exc, table="advices") from exc
+        raise fail_job(
+            job_id, RoutingKey.POSE_ADVICE_STATUS, stage, exc, table="advices"
+        ) from exc

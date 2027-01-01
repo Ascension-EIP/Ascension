@@ -27,4 +27,6 @@ def detect_pose(
         PermanentError: The video cannot be read.
     """
     raw = PoseSkeleton().process(video_path, render_path, on_progress).result
-    return AnalysisResult.model_validate(detect_movements(compute_metrics(filter_frames(raw))))
+    return AnalysisResult.model_validate(
+        detect_movements(compute_metrics(filter_frames(raw)))
+    )

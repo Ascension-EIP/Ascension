@@ -17,9 +17,22 @@ from services.postgresql import PostgreSQL
 from shared.models import ClimberMorphology, PathfindingResult, Status, WallPlane
 
 URL = os.getenv("TEST_POSTGRES_URL")
-WALL = WallPlane(focal_px=2500.0, homography=[[0.1, 0, 0], [0, -0.1, 50], [0, 0, 1]], inlier_ratio=0.93, model="m", angle_deg=5.0)
-CONTOUR = {"points": [{"x": 1, "y": 2}, {"x": 5, "y": 2}, {"x": 5, "y": 6}], "bbox": {"x": 1, "y": 2, "w": 4, "h": 4}}
-MORPHOLOGY = {"height_cm": 175, "arm_span_cm": 178, "constraints": [{"type": "injured", "zone": "left_hand"}]}
+WALL = WallPlane(
+    focal_px=2500.0,
+    homography=[[0.1, 0, 0], [0, -0.1, 50], [0, 0, 1]],
+    inlier_ratio=0.93,
+    model="m",
+    angle_deg=5.0,
+)
+CONTOUR = {
+    "points": [{"x": 1, "y": 2}, {"x": 5, "y": 2}, {"x": 5, "y": 6}],
+    "bbox": {"x": 1, "y": 2, "w": 4, "h": 4},
+}
+MORPHOLOGY = {
+    "height_cm": 175,
+    "arm_span_cm": 178,
+    "constraints": [{"type": "injured", "zone": "left_hand"}],
+}
 PATH = PathfindingResult.model_validate(
     {
         "image_width": 400,
@@ -58,43 +71,83 @@ def test_pathfinding_job_updates_target_the_pathfindings_table():
     db, connection = service(**{"UPDATE pathfindings": [("g",)]})
     db.mark_pathfinding_started("g")
     sql, params = connection.execute.call_args.args
-    assert sql.startswith("UPDATE pathfindings SET") and "started_at = NOW()" in sql and params == ("started", "g")
+    assert (
+        sql.startswith("UPDATE pathfindings SET")
+        and "started_at = NOW()" in sql
+        and params == ("started", "g")
+    )
     db.update_pathfinding_progress("g", 150)
     assert connection.execute.call_args.args[1] == ("running", 99, "g")
     db.fail_pathfinding("g", "Wall geometry missing")
-    assert connection.execute.call_args.args[1] == ("failed", "Wall geometry missing", "g")
+    assert connection.execute.call_args.args[1] == (
+        "failed",
+        "Wall geometry missing",
+        "g",
+    )
 
 
 def test_complete_pathfinding_stores_the_path_and_the_status_together():
     db, connection = service(**{"UPDATE pathfindings": [("g",)]})
     db.complete_pathfinding("g", PATH)
     sql, params = connection.execute.call_args.args
-    assert "result = %s" in sql and "status = %s" in sql  # one statement: chk_pathfindings_completed needs both
+    assert (
+        "result = %s" in sql and "status = %s" in sql
+    )  # one statement: chk_pathfindings_completed needs both
     assert "::INTEGER" in sql  # processing_time_ms is an integer
-    assert params[0].obj["steps"][0]["holds"] == {"left_hand": "a"} and params[1:] == ("success", "g")
+    assert params[0].obj["steps"][0]["holds"] == {"left_hand": "a"} and params[1:] == (
+        "success",
+        "g",
+    )
 
 
 def test_get_pathfinding_input_reads_the_pathfinding_the_route_the_holds_and_the_selection():
     hold = ("h1", "unknown", CONTOUR, True, 2, None)
     db, _ = service(
         **{
-            "FROM pathfindings": [("r", MORPHOLOGY, 400, 800, True, WALL.model_dump(mode="json"))],
+            "FROM pathfindings": [
+                ("r", MORPHOLOGY, 400, 800, True, WALL.model_dump(mode="json"))
+            ],
             "FROM holds": [hold, ("h2", "volume", CONTOUR, False, None, 1)],
             "FROM pathfinding_holds": [("h1",)],
         }
     )
     pathfinding = db.get_pathfinding_input("g")
     assert pathfinding.morphology == ClimberMorphology.model_validate(MORPHOLOGY)
-    assert (pathfinding.image_width, pathfinding.image_height, pathfinding.feet_free, pathfinding.wall) == (400, 800, True, WALL)
+    assert (
+        pathfinding.image_width,
+        pathfinding.image_height,
+        pathfinding.feet_free,
+        pathfinding.wall,
+    ) == (400, 800, True, WALL)
     assert pathfinding.holds == [
-        {"id": "h1", "type": "unknown", "contour": CONTOUR, "usable": True, "start_limbs": 2, "finish_limbs": None},
-        {"id": "h2", "type": "volume", "contour": CONTOUR, "usable": False, "start_limbs": None, "finish_limbs": 1},
+        {
+            "id": "h1",
+            "type": "unknown",
+            "contour": CONTOUR,
+            "usable": True,
+            "start_limbs": 2,
+            "finish_limbs": None,
+        },
+        {
+            "id": "h2",
+            "type": "volume",
+            "contour": CONTOUR,
+            "usable": False,
+            "start_limbs": None,
+            "finish_limbs": 1,
+        },
     ]
     assert pathfinding.selected_ids == ["h1"]
 
 
 def test_a_route_without_wall_gives_none():
-    db, _ = service(**{"FROM pathfindings": [("r", MORPHOLOGY, 400, 800, False, None)], "FROM holds": [], "FROM pathfinding_holds": []})
+    db, _ = service(
+        **{
+            "FROM pathfindings": [("r", MORPHOLOGY, 400, 800, False, None)],
+            "FROM holds": [],
+            "FROM pathfinding_holds": [],
+        }
+    )
     assert db.get_pathfinding_input("g").wall is None
 
 
@@ -155,7 +208,10 @@ def pathfinding(db):
         "INSERT INTO pathfindings (route_id, user_id, morphology) VALUES (%s, %s, %s::jsonb) RETURNING id",
         (route, user, json.dumps(MORPHOLOGY)),
     ).fetchone()[0]
-    execute("INSERT INTO pathfinding_holds (pathfinding_id, hold_id, position) VALUES (%s, %s, 1)", (pathfinding_id, ids[0]))
+    execute(
+        "INSERT INTO pathfinding_holds (pathfinding_id, hold_id, position) VALUES (%s, %s, 1)",
+        (pathfinding_id, ids[0]),
+    )
     yield str(pathfinding_id), [str(i) for i in ids]
     execute("DELETE FROM users WHERE id = %s", (user,))
 
@@ -170,12 +226,20 @@ class TestPathfindingsAgainstDatabase:
         db.update_pathfinding_progress(pathfinding_id, 30)
         db.complete_pathfinding(pathfinding_id, PATH)
         status, progress, result, done, ms = db.connection.execute(
-            "SELECT status, progress, result, completed_at IS NOT NULL, processing_time_ms FROM pathfindings WHERE id = %s", (pathfinding_id,)
+            "SELECT status, progress, result, completed_at IS NOT NULL, processing_time_ms FROM pathfindings WHERE id = %s",
+            (pathfinding_id,),
         ).fetchone()
-        assert (status, progress, done) == ("success", 100, True) and isinstance(ms, int)
+        assert (status, progress, done) == ("success", 100, True) and isinstance(
+            ms, int
+        )
         assert PathfindingResult.model_validate(result) == PATH
-        db.mark_pathfinding_started(pathfinding_id)  # a redelivered job starts again from a clean row
-        assert db.connection.execute("SELECT status, completed_at FROM pathfindings WHERE id = %s", (pathfinding_id,)).fetchone() == ("started", None)
+        db.mark_pathfinding_started(
+            pathfinding_id
+        )  # a redelivered job starts again from a clean row
+        assert db.connection.execute(
+            "SELECT status, completed_at FROM pathfindings WHERE id = %s",
+            (pathfinding_id,),
+        ).fetchone() == ("started", None)
 
     def test_input_of_the_job(self, db, pathfinding):
         pathfinding_id, holds = pathfinding
@@ -184,12 +248,16 @@ class TestPathfindingsAgainstDatabase:
         assert (data.image_width, data.image_height) == (400, 800)
         assert sorted(h["id"] for h in data.holds) == sorted(holds)
         marked = {h["id"]: h for h in data.holds}
-        assert marked[holds[0]]["start_limbs"] == 2 and marked[holds[1]]["usable"] is False
+        assert (
+            marked[holds[0]]["start_limbs"] == 2 and marked[holds[1]]["usable"] is False
+        )
         assert data.selected_ids == [holds[0]]
 
     def test_failure_needs_a_message(self, db, pathfinding):
         db.fail_pathfinding(pathfinding[0], "No beta")
-        assert db.connection.execute("SELECT status, error FROM pathfindings WHERE id = %s", (pathfinding[0],)).fetchone() == ("failed", "No beta")
+        assert db.connection.execute(
+            "SELECT status, error FROM pathfindings WHERE id = %s", (pathfinding[0],)
+        ).fetchone() == ("failed", "No beta")
 
     def test_unknown_pathfinding(self, db):
         with pytest.raises(PermanentError):

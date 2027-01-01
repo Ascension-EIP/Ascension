@@ -50,7 +50,9 @@ def angle(a: np.ndarray, b: np.ndarray, c: np.ndarray) -> float | None:
     return float(np.degrees(np.arccos(np.clip(ba @ bc / norm, -1.0, 1.0))))
 
 
-def frame_angles(landmarks: dict[str, dict], width: int, height: int) -> dict[str, float]:
+def frame_angles(
+    landmarks: dict[str, dict], width: int, height: int
+) -> dict[str, float]:
     """Joint angles computable from the landmarks present; others are omitted."""
     out: dict[str, float] = {}
     for name, (a, b, c) in JOINTS.items():

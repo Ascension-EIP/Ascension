@@ -19,11 +19,16 @@ from shared.models import HoldDetectResult, Status, WallPlane
 HOLD = {
     "type": "unknown",
     "confidence": 0.9,
-    "contour": {"points": [{"x": 1, "y": 2}, {"x": 5, "y": 2}, {"x": 5, "y": 6}], "bbox": {"x": 1, "y": 2, "w": 4, "h": 4}},
+    "contour": {
+        "points": [{"x": 1, "y": 2}, {"x": 5, "y": 2}, {"x": 5, "y": 6}],
+        "bbox": {"x": 1, "y": 2, "w": 4, "h": 4},
+    },
     "color": {"name": "blue", "rgb": [20, 60, 200], "distance": 3.2},
 }
 VOLUME = {**HOLD, "type": "volume", "color": None}
-RESULT = HoldDetectResult.model_validate({"image_width": 4032, "image_height": 3024, "holds": [HOLD, VOLUME]})
+RESULT = HoldDetectResult.model_validate(
+    {"image_width": 4032, "image_height": 3024, "holds": [HOLD, VOLUME]}
+)
 URL = os.getenv("TEST_POSTGRES_URL")
 
 
@@ -43,7 +48,9 @@ def test_save_holds_updates_the_route_replaces_ai_holds_and_inserts_each_hold():
     statements = [c.args[0] for c in cursor.execute.call_args_list]
     assert statements[0].startswith("UPDATE routes SET image_width")
     assert cursor.execute.call_args_list[0].args[1] == (4032, 3024, 90, "r")
-    assert "source = 'ai' AND corrected_at IS NULL" in statements[1]  # user corrections are kept
+    assert (
+        "source = 'ai' AND corrected_at IS NULL" in statements[1]
+    )  # user corrections are kept
     assert [s.startswith("INSERT INTO holds") for s in statements[2:]] == [True, True]
     hold, volume = (c.args[1] for c in cursor.execute.call_args_list[2:])
     assert hold[1] == hold[4] == "unknown"  # current type and frozen prediction
@@ -61,7 +68,9 @@ def test_save_holds_on_an_unknown_route_is_permanent():
 
 def test_save_holds_retries_once_on_a_dropped_connection_then_is_transient():
     db, cursor = transactional()
-    cursor.execute.side_effect = psycopg.OperationalError("server closed the connection")
+    cursor.execute.side_effect = psycopg.OperationalError(
+        "server closed the connection"
+    )
     db.connect = lambda: db
     with pytest.raises(TransientError):
         db.save_holds("r", RESULT)
@@ -126,27 +135,45 @@ class TestRoutesAgainstDatabase:
         db.mark_route_started(route_id)
         db.update_route_progress(route_id, 10)
         db.save_holds(route_id, RESULT)
-        db.save_holds(route_id, RESULT)  # redelivered job: holds are replaced, not duplicated
+        db.save_holds(
+            route_id, RESULT
+        )  # redelivered job: holds are replaced, not duplicated
         db.complete_route(route_id)
         status, progress, width, height, done = db.connection.execute(
             "SELECT status, progress, image_width, image_height, completed_at IS NOT NULL FROM routes WHERE id = %s",
             (route_id,),
         ).fetchone()
-        assert (status, progress, width, height, done) == ("success", 100, 4032, 3024, True)
+        assert (status, progress, width, height, done) == (
+            "success",
+            100,
+            4032,
+            3024,
+            True,
+        )
         rows = self.holds(db, route_id)
-        assert [(r[0], r[1], r[2], r[4]) for r in rows] == [("ai", "volume", "volume", None), ("ai", "unknown", "unknown", "blue")]
+        assert [(r[0], r[1], r[2], r[4]) for r in rows] == [
+            ("ai", "volume", "volume", None),
+            ("ai", "unknown", "unknown", "blue"),
+        ]
 
     def test_user_corrections_survive_a_new_detection(self, db, route_id):
         db.save_holds(route_id, RESULT)
         db.connection.execute(
-            "UPDATE holds SET type = 'jug', corrected_at = NOW() WHERE route_id = %s AND type = 'unknown'", (route_id,)
+            "UPDATE holds SET type = 'jug', corrected_at = NOW() WHERE route_id = %s AND type = 'unknown'",
+            (route_id,),
         )
         db.save_holds(route_id, RESULT)
-        assert sorted(r[1] for r in self.holds(db, route_id)) == ["jug", "unknown", "volume"]
+        assert sorted(r[1] for r in self.holds(db, route_id)) == [
+            "jug",
+            "unknown",
+            "volume",
+        ]
 
     def test_failure_needs_a_message(self, db, route_id):
         db.fail_route(route_id, "Photo not found")
-        assert db.connection.execute("SELECT status, error FROM routes WHERE id = %s", (route_id,)).fetchone() == (
+        assert db.connection.execute(
+            "SELECT status, error FROM routes WHERE id = %s", (route_id,)
+        ).fetchone() == (
             "failed",
             "Photo not found",
         )
@@ -161,7 +188,11 @@ class TestRoutesAgainstDatabase:
 # --- wall plane stored with the holds ----------------------------------------------------------
 
 WALL = WallPlane(
-    focal_px=2500.0, homography=[[0.1, 0, 0], [0, -0.1, 50], [0, 0, 1]], inlier_ratio=0.93, model="moge-2-vits-normal", angle_deg=12.345
+    focal_px=2500.0,
+    homography=[[0.1, 0, 0], [0, -0.1, 50], [0, 0, 1]],
+    inlier_ratio=0.93,
+    model="moge-2-vits-normal",
+    angle_deg=12.345,
 )
 
 
@@ -169,11 +200,18 @@ def test_save_holds_with_a_wall_writes_it_in_the_same_transaction():
     db, cursor = transactional()
     db.save_holds("r", RESULT.model_copy(update={"wall": WALL}))
     statements = [c.args[0] for c in cursor.execute.call_args_list]
-    assert statements[1].startswith("UPDATE routes SET wall_plane")  # right after the image size
+    assert statements[1].startswith(
+        "UPDATE routes SET wall_plane"
+    )  # right after the image size
     params = cursor.execute.call_args_list[1].args[1]
-    assert params[0].obj["homography"] == WALL.homography and params[0].obj["model"] == "moge-2-vits-normal"
+    assert (
+        params[0].obj["homography"] == WALL.homography
+        and params[0].obj["model"] == "moge-2-vits-normal"
+    )
     assert params[1:] == (12.35, "r")  # NUMERIC(5, 2)
-    assert "DELETE FROM holds" in statements[2] and [s.startswith("INSERT INTO holds") for s in statements[3:]] == [True, True]
+    assert "DELETE FROM holds" in statements[2] and [
+        s.startswith("INSERT INTO holds") for s in statements[3:]
+    ] == [True, True]
 
 
 def test_save_holds_without_a_wall_keeps_the_stored_one():
@@ -186,8 +224,14 @@ def test_save_holds_without_a_wall_keeps_the_stored_one():
 @pytest.mark.skipif(not URL, reason="TEST_POSTGRES_URL not set")
 def test_the_wall_is_stored_on_the_route(db, route_id):
     db.save_holds(route_id, RESULT.model_copy(update={"wall": WALL}))
-    plane, angle = db.connection.execute("SELECT wall_plane, wall_angle_deg FROM routes WHERE id = %s", (route_id,)).fetchone()
+    plane, angle = db.connection.execute(
+        "SELECT wall_plane, wall_angle_deg FROM routes WHERE id = %s", (route_id,)
+    ).fetchone()
     assert WallPlane.model_validate(plane).homography == WALL.homography
     assert float(angle) == 12.35
-    db.save_holds(route_id, RESULT)  # a detection without a wall keeps the plane of the photo
-    assert db.connection.execute("SELECT wall_plane IS NOT NULL FROM routes WHERE id = %s", (route_id,)).fetchone() == (True,)
+    db.save_holds(
+        route_id, RESULT
+    )  # a detection without a wall keeps the plane of the photo
+    assert db.connection.execute(
+        "SELECT wall_plane IS NOT NULL FROM routes WHERE id = %s", (route_id,)
+    ).fetchone() == (True,)

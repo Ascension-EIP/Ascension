@@ -17,6 +17,7 @@ class Bind:
     routing_key: str
     callback: Callable
 
+
 class BrokerModel(BaseModel):
     host: str | None = None
     port: int | None = None

@@ -24,10 +24,15 @@ from worker._3_holds._2_hold_color import PALETTE, hold_colors
 
 def _polygons(label_file: Path, width: int, height: int) -> list[np.ndarray]:
     lines = label_file.read_text(encoding="utf-8").splitlines()
-    return [np.array(line.split()[1:], dtype=np.float64).reshape(-1, 2) * [width, height] for line in lines]
+    return [
+        np.array(line.split()[1:], dtype=np.float64).reshape(-1, 2) * [width, height]
+        for line in lines
+    ]
 
 
-def evaluate_colors(dataset_dir: str | Path, splits: tuple[str, ...] = ("val", "test")) -> dict:
+def evaluate_colors(
+    dataset_dir: str | Path, splits: tuple[str, ...] = ("val", "test")
+) -> dict:
     """Return the overall accuracy, the accuracy per colour and the most frequent confusions."""
     dataset_dir = Path(dataset_dir)
     meta = json.loads((dataset_dir / "meta.json").read_text(encoding="utf-8"))
@@ -38,7 +43,9 @@ def evaluate_colors(dataset_dir: str | Path, splits: tuple[str, ...] = ("val", "
             continue
         image = cv2.imread(str(dataset_dir / "images" / key))
         height, width = image.shape[:2]
-        polygons = _polygons((dataset_dir / "labels" / key).with_suffix(".txt"), width, height)
+        polygons = _polygons(
+            (dataset_dir / "labels" / key).with_suffix(".txt"), width, height
+        )
         for truth, color in zip(truths, hold_colors(image, polygons)):
             if truth not in PALETTE or color is None:
                 continue
@@ -49,6 +56,8 @@ def evaluate_colors(dataset_dir: str | Path, splits: tuple[str, ...] = ("val", "
     return {
         "accuracy": sum(correct.values()) / max(1, sum(total.values())),
         "holds": sum(total.values()),
-        "per_color": {name: (correct[name] / total[name], total[name]) for name in sorted(total)},
+        "per_color": {
+            name: (correct[name] / total[name], total[name]) for name in sorted(total)
+        },
         "confusions": confusions.most_common(5),
     }

@@ -24,7 +24,10 @@ RESULT = HoldDetectResult.model_validate(
             {
                 "type": "unknown",
                 "confidence": 0.9,
-                "contour": {"points": [{"x": 1, "y": 2}, {"x": 5, "y": 2}, {"x": 5, "y": 6}], "bbox": {"x": 1, "y": 2, "w": 4, "h": 4}},
+                "contour": {
+                    "points": [{"x": 1, "y": 2}, {"x": 5, "y": 2}, {"x": 5, "y": 6}],
+                    "bbox": {"x": 1, "y": 2, "w": 4, "h": 4},
+                },
                 "color": {"name": "blue", "rgb": [20, 60, 200], "distance": 3.2},
             }
         ],
@@ -120,7 +123,11 @@ def run(monkeypatch, w: Route) -> None:
         return RESULT
 
     monkeypatch.setattr(holds_mod, "get_hold_segmenter", get_hold_segmenter)
-    monkeypatch.setitem(sys.modules, "worker._3_holds._0_hold_detect", SimpleNamespace(detect_holds=detect_holds))
+    monkeypatch.setitem(
+        sys.modules,
+        "worker._3_holds._0_hold_detect",
+        SimpleNamespace(detect_holds=detect_holds),
+    )
     holds_mod.hold_detect_request(None, Method(), None, BODY)
 
 
@@ -234,19 +241,29 @@ def run_wall(monkeypatch, w: Route, depth_getter, body: bytes = BODY) -> None:
     monkeypatch.setattr(holds_mod, "get_hold_segmenter", lambda: "segmenter")
     monkeypatch.setattr(holds_mod, "get_depth_estimator", depth_getter)
     photo = np.zeros((300, 400, 3), np.uint8)
-    fake = SimpleNamespace(detect_holds=lambda path, segmenter: RESULT.model_copy(deep=True), read_image=lambda path: photo)
+    fake = SimpleNamespace(
+        detect_holds=lambda path, segmenter: RESULT.model_copy(deep=True),
+        read_image=lambda path: photo,
+    )
     monkeypatch.setitem(sys.modules, "worker._3_holds._0_hold_detect", fake)
     holds_mod.hold_detect_request(None, Method(), None, body)
 
 
 def test_the_wall_is_estimated_and_stored_with_the_holds(monkeypatch):
     w, depth = Route(), FakeDepth()
-    run_wall(monkeypatch, w, lambda: depth, b'{"job_id": "r", "object_key": "routes/r.jpg", "gravity": [0, 9.8, 0]}')
+    run_wall(
+        monkeypatch,
+        w,
+        lambda: depth,
+        b'{"job_id": "r", "object_key": "routes/r.jpg", "gravity": [0, 9.8, 0]}',
+    )
     assert w.status == Status.SUCCESS
     wall = w.saved.wall
     assert wall is not None and len(wall.homography) == 3 and wall.focal_px == 400.0
     assert wall.model == "moge-2-vits-normal" and wall.inlier_ratio > 0.99
-    assert wall.angle_deg == pytest.approx(0, abs=0.5)  # gravity along y: a vertical wall
+    assert wall.angle_deg == pytest.approx(
+        0, abs=0.5
+    )  # gravity along y: a vertical wall
     assert depth.images[0].shape == (300, 400, 3)
 
 
@@ -265,9 +282,15 @@ def missing_model():
     [
         missing_model,
         lambda: FakeDepth(error=RuntimeError("onnxruntime: out of memory")),
-        lambda: FakeDepth(depth=np.full((300, 400), np.nan, np.float32)),  # nothing valid: no plane
-        lambda: FakeDepth(depth=np.random.default_rng(0).uniform(1, 9, (300, 400)).astype(np.float32)),  # not a plane
-        lambda: FakeDepth(depth=np.full((10, 10), 3.0, np.float32)),  # not the size of the photo
+        lambda: FakeDepth(
+            depth=np.full((300, 400), np.nan, np.float32)
+        ),  # nothing valid: no plane
+        lambda: FakeDepth(
+            depth=np.random.default_rng(0).uniform(1, 9, (300, 400)).astype(np.float32)
+        ),  # not a plane
+        lambda: FakeDepth(
+            depth=np.full((10, 10), 3.0, np.float32)
+        ),  # not the size of the photo
     ],
     ids=["model-missing", "model-crashes", "all-nan", "not-planar", "wrong-size"],
 )
@@ -275,14 +298,25 @@ def test_a_wall_failure_never_fails_the_detection(monkeypatch, caplog, getter):
     w = Route()
     with caplog.at_level(logging.WARNING):
         run_wall(monkeypatch, w, getter)
-    assert w.status == Status.SUCCESS and w.names()[-3:] == ["db.complete", "holds.detect.status=success", "ack"]
-    assert w.saved.wall is None and len(w.saved.holds) == 1  # the holds are stored anyway
+    assert w.status == Status.SUCCESS and w.names()[-3:] == [
+        "db.complete",
+        "holds.detect.status=success",
+        "ack",
+    ]
+    assert (
+        w.saved.wall is None and len(w.saved.holds) == 1
+    )  # the holds are stored anyway
     assert "wall" in caplog.text.lower()
 
 
 @pytest.mark.parametrize("gravity", ["[0, 1]", "[0, 1, 0, 0]", "[0, 0, 0]"])
 def test_an_invalid_gravity_fails_the_job_with_a_clear_message(monkeypatch, gravity):
     w = Route()
-    run_wall(monkeypatch, w, lambda: FakeDepth(), f'{{"job_id": "r", "object_key": "k", "gravity": {gravity}}}'.encode())
+    run_wall(
+        monkeypatch,
+        w,
+        lambda: FakeDepth(),
+        f'{{"job_id": "r", "object_key": "k", "gravity": {gravity}}}'.encode(),
+    )
     assert w.names() == ["db.fail", "holds.detect.status=failed", "nack"]
     assert ("db.fail", "Invalid gravity") in w.calls

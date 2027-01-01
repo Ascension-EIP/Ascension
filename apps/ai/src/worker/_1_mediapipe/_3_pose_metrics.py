@@ -23,9 +23,18 @@ def _torso_length(frames: list[dict], width: int, height: int) -> float | None:
     lengths = []
     for f in frames:
         lm = f["landmarks"]
-        if all(k in lm for k in ("left_shoulder", "right_shoulder", "left_hip", "right_hip")):
-            shoulders = (to_px(lm["left_shoulder"], width, height) + to_px(lm["right_shoulder"], width, height)) / 2
-            hips = (to_px(lm["left_hip"], width, height) + to_px(lm["right_hip"], width, height)) / 2
+        if all(
+            k in lm
+            for k in ("left_shoulder", "right_shoulder", "left_hip", "right_hip")
+        ):
+            shoulders = (
+                to_px(lm["left_shoulder"], width, height)
+                + to_px(lm["right_shoulder"], width, height)
+            ) / 2
+            hips = (
+                to_px(lm["left_hip"], width, height)
+                + to_px(lm["right_hip"], width, height)
+            ) / 2
             lengths.append(float(np.linalg.norm(shoulders - hips)))
     return float(np.median(lengths)) if lengths else None
 
@@ -44,7 +53,9 @@ def _mean(values: list[float]) -> float | None:
     return round(float(np.mean(values)), PRECISION) if values else None
 
 
-def compute_metrics(result: dict, bent_arm_threshold: float = BENT_ARM_THRESHOLD) -> dict:
+def compute_metrics(
+    result: dict, bent_arm_threshold: float = BENT_ARM_THRESHOLD
+) -> dict:
     """Return a copy of an `AnalysisResult`-shaped dict with per-frame ``speeds`` /
     ``arm_extension`` and a ``metrics`` block. Uncomputable values are omitted.
 
@@ -66,7 +77,9 @@ def compute_metrics(result: dict, bent_arm_threshold: float = BENT_ARM_THRESHOLD
             speeds = {}
             for j in SPEED_JOINTS:
                 if j in lm and j in prev:
-                    dist = np.linalg.norm(to_px(lm[j], width, height) - to_px(prev[j], width, height))
+                    dist = np.linalg.norm(
+                        to_px(lm[j], width, height) - to_px(prev[j], width, height)
+                    )
                     speeds[j] = round(float(dist / torso * fps), PRECISION)
                     speed_samples.setdefault(j, []).append(speeds[j])
             if speeds:
@@ -81,15 +94,21 @@ def compute_metrics(result: dict, bent_arm_threshold: float = BENT_ARM_THRESHOLD
 
     metrics: dict = {
         "duration_ms": int(len(frames) / fps * 1000) if fps > 0 else 0,
-        "pose_detection_rate": round(sum(f["pose_detected"] for f in frames) / len(frames), PRECISION)
+        "pose_detection_rate": round(
+            sum(f["pose_detected"] for f in frames) / len(frames), PRECISION
+        )
         if frames
         else 0.0,
     }
     if speed_samples:
         metrics["avg_speed"] = {j: _mean(v) for j, v in speed_samples.items()}
     if any(ext_samples.values()):
-        metrics["avg_arm_extension"] = {s: _mean(v) for s, v in ext_samples.items() if v}
+        metrics["avg_arm_extension"] = {
+            s: _mean(v) for s, v in ext_samples.items() if v
+        }
         metrics["bent_arm_ratio"] = {
-            s: _mean([float(x < bent_arm_threshold) for x in v]) for s, v in ext_samples.items() if v
+            s: _mean([float(x < bent_arm_threshold) for x in v])
+            for s, v in ext_samples.items()
+            if v
         }
     return {**result, "frames": out_frames, "metrics": metrics}

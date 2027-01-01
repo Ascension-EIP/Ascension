@@ -108,14 +108,20 @@ def validate_wall(wall: WallPlane) -> np.ndarray:
     except ValueError as exc:  # ragged rows
         raise PermanentError("wall homography must be a 3x3 matrix") from exc
     if matrix.shape != (3, 3):
-        raise PermanentError(f"wall homography must be a 3x3 matrix, got shape {matrix.shape}")
+        raise PermanentError(
+            f"wall homography must be a 3x3 matrix, got shape {matrix.shape}"
+        )
     if not np.isfinite(matrix).all() or abs(np.linalg.det(matrix)) < 1e-12:
         raise PermanentError("wall homography must be finite and invertible")
     return matrix
 
 
 def estimate_photo_wall(
-    image_bgr: np.ndarray, hold_polygons: list[np.ndarray], estimator, gravity: Sequence[float] | None = None, model: str = ""
+    image_bgr: np.ndarray,
+    hold_polygons: list[np.ndarray],
+    estimator,
+    gravity: Sequence[float] | None = None,
+    model: str = "",
 ) -> WallPlane:
     """Wall plane of a photo: metric depth, then plane fit outside the holds.
 
@@ -129,8 +135,16 @@ def estimate_photo_wall(
     """
     depth, focal_px = estimator(image_bgr)
     if depth.shape != image_bgr.shape[:2]:
-        raise ValueError(f"depth map size {depth.shape} differs from the photo size {image_bgr.shape[:2]}")
-    return estimate_wall(depth, focal_px, hold_polygons, None if gravity is None else list(gravity), model)
+        raise ValueError(
+            f"depth map size {depth.shape} differs from the photo size {image_bgr.shape[:2]}"
+        )
+    return estimate_wall(
+        depth,
+        focal_px,
+        hold_polygons,
+        None if gravity is None else list(gravity),
+        model,
+    )
 
 
 def photo_holds_from_dicts(rows: list[dict]) -> list[PhotoHold]:
@@ -148,10 +162,19 @@ def photo_holds_from_dicts(rows: list[dict]) -> list[PhotoHold]:
             contour = HoldContour.model_validate(row["contour"])
             kind = HoldType(row.get("type") or "unknown")
         except (KeyError, ValueError) as exc:
-            raise PermanentError(f"hold {row.get('id', index)}: invalid contour or type") from exc
+            raise PermanentError(
+                f"hold {row.get('id', index)}: invalid contour or type"
+            ) from exc
         start, finish = row.get("start_limbs"), row.get("finish_limbs")
-        if start is not None and not 1 <= start <= 4 or finish is not None and not 1 <= finish <= 2:
-            raise PermanentError(f"hold {row.get('id', index)}: start_limbs must be 1-4 and finish_limbs 1-2")
+        if (
+            start is not None
+            and not 1 <= start <= 4
+            or finish is not None
+            and not 1 <= finish <= 2
+        ):
+            raise PermanentError(
+                f"hold {row.get('id', index)}: start_limbs must be 1-4 and finish_limbs 1-2"
+            )
         holds.append(
             PhotoHold(
                 str(row.get("id", index)),
@@ -167,7 +190,11 @@ def photo_holds_from_dicts(rows: list[dict]) -> list[PhotoHold]:
 
 def _centroid(points: np.ndarray) -> np.ndarray:
     m = cv2.moments(points.astype(np.float32))
-    return np.array([m["m10"] / m["m00"], m["m01"] / m["m00"]]) if m["m00"] else points.mean(axis=0)
+    return (
+        np.array([m["m10"] / m["m00"], m["m01"] / m["m00"]])
+        if m["m00"]
+        else points.mean(axis=0)
+    )
 
 
 def _area(points: np.ndarray) -> float:
@@ -176,7 +203,10 @@ def _area(points: np.ndarray) -> float:
 
 
 def build_holds(
-    holds_px: list[PhotoHold], homography: np.ndarray, feet_free: bool, selected_ids: Sequence[str] | None
+    holds_px: list[PhotoHold],
+    homography: np.ndarray,
+    feet_free: bool,
+    selected_ids: Sequence[str] | None,
 ) -> list[Hold]:
     """Holds of the beta search, in the wall plane (cm, y up).
 
@@ -191,7 +221,11 @@ def build_holds(
         raise PermanentError("duplicate hold ids")
     usable = [h for h in holds_px if h.usable]
     chosen = set(selected_ids or ())
-    route = [h for h in usable if h.id in chosen or h.start_limbs or h.finish_limbs] if chosen else usable
+    route = (
+        [h for h in usable if h.id in chosen or h.start_limbs or h.finish_limbs]
+        if chosen
+        else usable
+    )
     if not route:
         raise PermanentError("no usable hold on the route")
     on_route = {h.id for h in route}
@@ -232,10 +266,18 @@ def find_beta_for_route(
         NoBetaError: No beta exists.
     """
     holds = build_holds(holds_px, validate_wall(wall), feet_free, selected_ids)
-    return find_beta(holds, body_from_morphology(morphology), preference, wall.angle_deg)
+    return find_beta(
+        holds, body_from_morphology(morphology), preference, wall.angle_deg
+    )
 
 
-def pose_steps(steps: list[Step], holds_px: list[PhotoHold], wall: WallPlane, height_cm: float, image_size: tuple[int, int]) -> PathfindingResult:
+def pose_steps(
+    steps: list[Step],
+    holds_px: list[PhotoHold],
+    wall: WallPlane,
+    height_cm: float,
+    image_size: tuple[int, int],
+) -> PathfindingResult:
     """Posture of every step of a beta, in photo pixels.
 
     Args:
@@ -253,24 +295,41 @@ def pose_steps(steps: list[Step], holds_px: list[PhotoHold], wall: WallPlane, he
     out = []
     for index, step in enumerate(steps):
         try:
-            contacts = {limb: None if step.holds.get(limb) is None else tuple(centers[step.holds[limb]]) for limb in LIMBS}
+            contacts = {
+                limb: None
+                if step.holds.get(limb) is None
+                else tuple(centers[step.holds[limb]])
+                for limb in LIMBS
+            }
         except KeyError as exc:
             raise PermanentError(f"step {index}: unknown hold {exc.args[0]}") from exc
         pose = pose_from_contacts(contacts, height_cm)
         names = list(pose)
         points = to_image(homography, np.array([*pose.values(), center_of_mass(pose)]))
         if not np.isfinite(points).all():
-            raise PermanentError(f"step {index}: the posture does not project on the photo")
+            raise PermanentError(
+                f"step {index}: the posture does not project on the photo"
+            )
         out.append(
             PathfindingStep(
                 index=index,
                 holds=StepHolds(**{limb.value: step.holds.get(limb) for limb in LIMBS}),
                 moved_limb=step.moved,
-                landmarks={n: Point2D(x=round(float(x), 2), y=round(float(y), 2)) for n, (x, y) in zip(names, points[:-1], strict=True)},
-                center_of_mass=Point2D(x=round(float(points[-1][0]), 2), y=round(float(points[-1][1]), 2)),
+                landmarks={
+                    n: Point2D(x=round(float(x), 2), y=round(float(y), 2))
+                    for n, (x, y) in zip(names, points[:-1], strict=True)
+                },
+                center_of_mass=Point2D(
+                    x=round(float(points[-1][0]), 2), y=round(float(points[-1][1]), 2)
+                ),
             )
         )
-    return PathfindingResult(image_width=image_size[0], image_height=image_size[1], wall_angle_deg=wall.angle_deg, steps=out)
+    return PathfindingResult(
+        image_width=image_size[0],
+        image_height=image_size[1],
+        wall_angle_deg=wall.angle_deg,
+        steps=out,
+    )
 
 
 def compute_pathfinding(
@@ -288,17 +347,30 @@ def compute_pathfinding(
         PermanentError: Invalid input (wall, holds).
         NoBetaError: No beta exists.
     """
-    steps = find_beta_for_route(holds_px, wall, feet_free, selected_ids, morphology, preference)
+    steps = find_beta_for_route(
+        holds_px, wall, feet_free, selected_ids, morphology, preference
+    )
     return pose_steps(steps, holds_px, wall, morphology.height_cm, image_size)
 
 
-def beta_to_json(steps: list[Step], height_cm: float, preference: BetaPreference, wall_angle_deg: float | None = None) -> dict:
+def beta_to_json(
+    steps: list[Step],
+    height_cm: float,
+    preference: BetaPreference,
+    wall_angle_deg: float | None = None,
+) -> dict:
     """Beta as the JSON passed from ``pathfinding-beta`` to ``pathfinding-pose`` (format in the module docstring)."""
     return {
         "height_cm": height_cm,
         "preference": preference.value,
         "wall_angle_deg": wall_angle_deg,
-        "steps": [{"holds": {limb.value: step.holds.get(limb) for limb in LIMBS}, "moved": step.moved and step.moved.value} for step in steps],
+        "steps": [
+            {
+                "holds": {limb.value: step.holds.get(limb) for limb in LIMBS},
+                "moved": step.moved and step.moved.value,
+            }
+            for step in steps
+        ],
     }
 
 
@@ -313,7 +385,10 @@ def beta_from_json(data: dict) -> tuple[list[Step], float]:
         if not math.isfinite(height) or height <= 0:
             raise ValueError("height_cm")
         steps = [
-            Step({limb: s["holds"][limb.value] for limb in LIMBS}, None if s["moved"] is None else Limb(s["moved"]))
+            Step(
+                {limb: s["holds"][limb.value] for limb in LIMBS},
+                None if s["moved"] is None else Limb(s["moved"]),
+            )
             for s in data["steps"]
         ]
     except (KeyError, TypeError, ValueError) as exc:
@@ -321,7 +396,9 @@ def beta_from_json(data: dict) -> tuple[list[Step], float]:
     return steps, height
 
 
-def _ring(image: np.ndarray, hold: PhotoHold, color: tuple[int, int, int], thickness: int) -> None:
+def _ring(
+    image: np.ndarray, hold: PhotoHold, color: tuple[int, int, int], thickness: int
+) -> None:
     """Circle around a hold, with a dark outline so that it is visible on any hold or wall colour."""
     (x, y), radius = cv2.minEnclosingCircle(hold.polygon.astype(np.float32))
     center, r = (round(x), round(y)), round(radius) + 2 * thickness
@@ -329,7 +406,9 @@ def _ring(image: np.ndarray, hold: PhotoHold, color: tuple[int, int, int], thick
     cv2.circle(image, center, r, color, thickness, cv2.LINE_AA)
 
 
-def render_pathfinding(image: np.ndarray, path: PathfindingResult, holds_px: Sequence[PhotoHold] = ()) -> list[np.ndarray]:
+def render_pathfinding(
+    image: np.ndarray, path: PathfindingResult, holds_px: Sequence[PhotoHold] = ()
+) -> list[np.ndarray]:
     """One copy of the photo per step, each with only that step's skeleton and a ``step i/n`` caption.
 
     The colour goes from blue (start) to red (finish) so the pictures stay comparable side by side.
@@ -346,18 +425,52 @@ def render_pathfinding(image: np.ndarray, path: PathfindingResult, holds_px: Seq
         t = step.index / count
         color = (int(255 * (1 - t)), 60, int(255 * t))  # BGR
         target = step.moved_limb and getattr(step.holds, step.moved_limb.value)
-        for hold in sorted(route, key=lambda h: h.id == target):  # the target last, on top of its neighbours
-            _ring(out, hold, *((color, max(2, round(4 * scale))) if hold.id == target else ((255, 255, 255), max(1, round(2 * scale)))))
+        for hold in sorted(
+            route, key=lambda h: h.id == target
+        ):  # the target last, on top of its neighbours
+            _ring(
+                out,
+                hold,
+                *(
+                    (color, max(2, round(4 * scale)))
+                    if hold.id == target
+                    else ((255, 255, 255), max(1, round(2 * scale)))
+                ),
+            )
         pts = {n: (round(p.x), round(p.y)) for n, p in step.landmarks.items()}
         for a, b in BONES:
             cv2.line(out, pts[a], pts[b], color, max(1, round(2 * scale)), cv2.LINE_AA)
         for limb, hold in step.holds.model_dump().items():
             if hold is not None:
                 name = limb.replace("_hand", "_wrist").replace("_foot", "_ankle")
-                cv2.circle(out, pts[name], max(2, round(4 * scale)), color, -1, cv2.LINE_AA)
+                cv2.circle(
+                    out, pts[name], max(2, round(4 * scale)), color, -1, cv2.LINE_AA
+                )
         label = f"step {step.index + 1}/{len(path.steps)}"
-        org, font, size = (round(20 * scale), round(image.shape[0] * 0.9)), cv2.FONT_HERSHEY_SIMPLEX, scale
-        cv2.putText(out, label, org, font, size, (0, 0, 0), max(1, round(6 * scale)), cv2.LINE_AA)  # outline, readable on any photo
-        cv2.putText(out, label, org, font, size, (255, 255, 255), max(1, round(2 * scale)), cv2.LINE_AA)
+        org, font, size = (
+            (round(20 * scale), round(image.shape[0] * 0.9)),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            scale,
+        )
+        cv2.putText(
+            out,
+            label,
+            org,
+            font,
+            size,
+            (0, 0, 0),
+            max(1, round(6 * scale)),
+            cv2.LINE_AA,
+        )  # outline, readable on any photo
+        cv2.putText(
+            out,
+            label,
+            org,
+            font,
+            size,
+            (255, 255, 255),
+            max(1, round(2 * scale)),
+            cv2.LINE_AA,
+        )
         frames.append(out)
     return frames

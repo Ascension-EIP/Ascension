@@ -44,9 +44,14 @@ def _contour(polygon: np.ndarray) -> HoldContour:
     x1, y1 = polygon.min(axis=0)
     x2, y2 = polygon.max(axis=0)
     return HoldContour(
-        points=[HoldPoint(x=round(float(x), 1), y=round(float(y), 1)) for x, y in polygon],
+        points=[
+            HoldPoint(x=round(float(x), 1), y=round(float(y), 1)) for x, y in polygon
+        ],
         bbox=HoldBox(
-            x=round(float(x1), 1), y=round(float(y1), 1), w=round(float(x2 - x1), 1), h=round(float(y2 - y1), 1)
+            x=round(float(x1), 1),
+            y=round(float(y1), 1),
+            w=round(float(x2 - x1), 1),
+            h=round(float(y2 - y1), 1),
         ),
     )
 
@@ -70,7 +75,10 @@ def to_result(image: np.ndarray, segments: list[Segment]) -> HoldDetectResult:
 def render(image: np.ndarray, result: HoldDetectResult) -> np.ndarray:
     """Draw every hold filled with its measured colour and labelled with its colour name."""
     fill = image.copy()
-    polygons = [np.array([(p.x, p.y) for p in h.contour.points], dtype=np.int32) for h in result.holds]
+    polygons = [
+        np.array([(p.x, p.y) for p in h.contour.points], dtype=np.int32)
+        for h in result.holds
+    ]
     for hold, poly in zip(result.holds, polygons):
         if hold.color is not None:
             cv2.fillPoly(fill, [poly], tuple(hold.color.rgb[::-1]))
@@ -78,10 +86,25 @@ def render(image: np.ndarray, result: HoldDetectResult) -> np.ndarray:
     scale = max(image.shape[:2]) / 1600
     for hold, poly in zip(result.holds, polygons):
         cv2.polylines(out, [poly], True, (255, 255, 255), max(1, round(2 * scale)))
-        label = "volume" if hold.type == HoldType.VOLUME else (hold.color.name if hold.color else "?")
+        label = (
+            "volume"
+            if hold.type == HoldType.VOLUME
+            else (hold.color.name if hold.color else "?")
+        )
         x, y = int(hold.contour.bbox.x), int(hold.contour.bbox.y)
-        for thickness, ink in ((max(2, round(4 * scale)), (0, 0, 0)), (max(1, round(scale)), (255, 255, 255))):
-            cv2.putText(out, label, (x, y - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.6 * scale, ink, thickness)
+        for thickness, ink in (
+            (max(2, round(4 * scale)), (0, 0, 0)),
+            (max(1, round(scale)), (255, 255, 255)),
+        ):
+            cv2.putText(
+                out,
+                label,
+                (x, y - 4),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.6 * scale,
+                ink,
+                thickness,
+            )
     return out
 
 

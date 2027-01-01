@@ -19,7 +19,8 @@ from worker._1_mediapipe.pose_geometry import frame_angles
 AI_ROOT = Path(__file__).resolve().parents[1]
 VIDEO = AI_ROOT / "resources" / "example-2.mp4"
 needs_assets = pytest.mark.skipif(
-    not (VIDEO.exists() and Path(resolve_model_path()).exists()), reason="model or example video missing"
+    not (VIDEO.exists() and Path(resolve_model_path()).exists()),
+    reason="model or example video missing",
 )
 
 
@@ -33,7 +34,13 @@ def result(frames, width=1080, height=1920, fps=30.0):
         "width": width,
         "height": height,
         "frames": [
-            {"frame": i, "timestamp_ms": int(i / fps * 1000), "pose_detected": bool(f), "landmarks": f, "angles": {}}
+            {
+                "frame": i,
+                "timestamp_ms": int(i / fps * 1000),
+                "pose_detected": bool(f),
+                "landmarks": f,
+                "angles": {},
+            }
             for i, f in enumerate(frames)
         ],
     }
@@ -49,7 +56,9 @@ def test_angle_is_computed_in_pixels():
         "left_wrist": lm(0.5 + 100 / w, 0.5 - 100 / h),
     }
     assert frame_angles(pts, w, h)["left_elbow"] == 90.0
-    assert frame_angles(pts, 1, 1)["left_elbow"] != 90.0  # what normalized maths would give
+    assert (
+        frame_angles(pts, 1, 1)["left_elbow"] != 90.0
+    )  # what normalized maths would give
 
 
 def test_short_gap_filled_long_gap_left_and_angle_omitted():
@@ -65,18 +74,27 @@ def test_short_gap_filled_long_gap_left_and_angle_omitted():
     for i in (3, 4, 5):  # 3 missing frames <= MAX_GAP_FRAMES: filled
         assert "left_wrist" in out[i]["landmarks"] and "left_elbow" in out[i]["angles"]
     for i in range(9, 17):  # 8 missing frames: left empty, angle omitted
-        assert "left_wrist" not in out[i]["landmarks"] and "left_elbow" not in out[i]["angles"]
+        assert (
+            "left_wrist" not in out[i]["landmarks"]
+            and "left_elbow" not in out[i]["angles"]
+        )
     assert out[0]["angles"]["left_elbow"] == out[3]["angles"]["left_elbow"]
 
 
 def test_smoothing_averages_neighbours():
     frames = [{"left_wrist": lm(x, 0.5)} for x in (0.0, 0.0, 0.3, 0.0, 0.0)]
-    mid = filter_frames(result(frames), window=3)["frames"][2]["landmarks"]["left_wrist"]
+    mid = filter_frames(result(frames), window=3)["frames"][2]["landmarks"][
+        "left_wrist"
+    ]
     assert mid["x"] == pytest.approx(0.1)
 
 
 def arm_frame(wrist):
-    return {"left_shoulder": lm(0.5, 0.2), "left_elbow": lm(0.5, 0.4), "left_wrist": lm(*wrist)}
+    return {
+        "left_shoulder": lm(0.5, 0.2),
+        "left_elbow": lm(0.5, 0.4),
+        "left_wrist": lm(*wrist),
+    }
 
 
 def test_arm_extension_straight_vs_bent():
@@ -106,7 +124,9 @@ def test_speed_in_torso_lengths_per_second():
         }
 
     # Torso = 0.2 * 1920 = 384 px. The wrist moves 0.1 * 1080 = 108 px in 1/30 s.
-    speed = compute_metrics(result([f(0.5), f(0.6)]))["frames"][1]["speeds"]["left_wrist"]
+    speed = compute_metrics(result([f(0.5), f(0.6)]))["frames"][1]["speeds"][
+        "left_wrist"
+    ]
     assert speed == pytest.approx(108 / 384 * 30, rel=1e-3)
 
 
@@ -127,7 +147,9 @@ def test_two_videos_in_a_row_and_progress(tmp_path):
     for _ in range(15):
         ok, frame = cap.read()
         assert ok
-        writer = writer or cv2.VideoWriter(str(clip), cv2.VideoWriter_fourcc(*"mp4v"), 30, frame.shape[1::-1])
+        writer = writer or cv2.VideoWriter(
+            str(clip), cv2.VideoWriter_fourcc(*"mp4v"), 30, frame.shape[1::-1]
+        )
         writer.write(frame)
     writer.release()
     cap.release()
@@ -135,6 +157,8 @@ def test_two_videos_in_a_row_and_progress(tmp_path):
     skeleton = PoseSkeleton()  # same instance for both videos
     for _ in range(2):
         percents: list[int] = []
-        frames = skeleton.process(str(clip), on_progress=percents.append).result["frames"]
+        frames = skeleton.process(str(clip), on_progress=percents.append).result[
+            "frames"
+        ]
         assert len(frames) > 0
         assert percents == sorted(set(percents)) and percents[-1] == 100

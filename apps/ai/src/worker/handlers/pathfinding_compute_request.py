@@ -37,8 +37,13 @@ def pathfinding_compute_request(payload: PathfindingComputeRequest):
     broker, db = get_broker(), get_db()
     stage = "db"
     try:
-        if with_retry(lambda: db.get_pathfinding_status(pathfinding_id)) == Status.SUCCESS:
-            log.info("Pathfinding %s already computed, redelivery ignored", pathfinding_id)
+        if (
+            with_retry(lambda: db.get_pathfinding_status(pathfinding_id))
+            == Status.SUCCESS
+        ):
+            log.info(
+                "Pathfinding %s already computed, redelivery ignored", pathfinding_id
+            )
             return
         # Lazy: NumPy and OpenCV are only loaded by the first pathfinding job.
         from worker._4_pathfinding._4_pathfinding import (
@@ -48,9 +53,17 @@ def pathfinding_compute_request(payload: PathfindingComputeRequest):
         )
 
         with_retry(lambda: db.mark_pathfinding_started(pathfinding_id))
-        broker.publish(RoutingKey.PATHFINDING_COMPUTE_STATUS, JobStatus(job_id=pathfinding_id, status=Status.STARTED))
-        with_retry(lambda: db.update_pathfinding_progress(pathfinding_id, PROGRESS_START))
-        broker.publish(RoutingKey.PATHFINDING_COMPUTE_STATUS, JobStatus(job_id=pathfinding_id, status=Status.RUNNING))
+        broker.publish(
+            RoutingKey.PATHFINDING_COMPUTE_STATUS,
+            JobStatus(job_id=pathfinding_id, status=Status.STARTED),
+        )
+        with_retry(
+            lambda: db.update_pathfinding_progress(pathfinding_id, PROGRESS_START)
+        )
+        broker.publish(
+            RoutingKey.PATHFINDING_COMPUTE_STATUS,
+            JobStatus(job_id=pathfinding_id, status=Status.RUNNING),
+        )
 
         stage = "input"
         data = with_retry(lambda: db.get_pathfinding_input(pathfinding_id))
@@ -62,7 +75,9 @@ def pathfinding_compute_request(payload: PathfindingComputeRequest):
         stage = "input"
         holds = photo_holds_from_dicts(data.holds)
         stage = "db"
-        with_retry(lambda: db.update_pathfinding_progress(pathfinding_id, PROGRESS_INPUT_READ))
+        with_retry(
+            lambda: db.update_pathfinding_progress(pathfinding_id, PROGRESS_INPUT_READ)
+        )
 
         stage = "pathfinding"
         result = compute_pathfinding(
@@ -78,6 +93,15 @@ def pathfinding_compute_request(payload: PathfindingComputeRequest):
 
         stage = "db"
         with_retry(lambda: db.complete_pathfinding(pathfinding_id, result))
-        broker.publish(RoutingKey.PATHFINDING_COMPUTE_STATUS, JobStatus(job_id=pathfinding_id, status=Status.SUCCESS))
+        broker.publish(
+            RoutingKey.PATHFINDING_COMPUTE_STATUS,
+            JobStatus(job_id=pathfinding_id, status=Status.SUCCESS),
+        )
     except Exception as exc:
-        raise fail_job(pathfinding_id, RoutingKey.PATHFINDING_COMPUTE_STATUS, stage, exc, table="pathfindings") from exc
+        raise fail_job(
+            pathfinding_id,
+            RoutingKey.PATHFINDING_COMPUTE_STATUS,
+            stage,
+            exc,
+            table="pathfindings",
+        ) from exc

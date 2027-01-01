@@ -70,14 +70,19 @@ def test_pause_only_when_all_limbs_are_still():
     # One foot moves in the middle: the stretches before and after are separate pauses.
     ankle = [0] * 60 + [2] * 20 + [0] * 60
     out = run(left_ankle=ankle)
-    assert [(p["start_frame"], p["end_frame"]) for p in out["pauses"]] == [(0, 59), (80, 139)]
+    assert [(p["start_frame"], p["end_frame"]) for p in out["pauses"]] == [
+        (0, 59),
+        (80, 139),
+    ]
     # A pause shorter than 500 ms is not reported.
     assert run(left_wrist=[0.0] * 40)["pauses"] == []
 
 
 def test_lost_pose_makes_no_pause_and_no_movement():
     n = 80
-    lost = run(left_wrist=[None] * n)  # one limb never measured: nothing is known to be still
+    lost = run(
+        left_wrist=[None] * n
+    )  # one limb never measured: nothing is known to be still
     assert lost["pauses"] == [] and lost["movements"] == []
     # Lost speed closes a movement and is neither bridged nor counted as still.
     w = [0] * 5 + [2] * 10 + [None] * 3 + [2] * 10 + [0] * 5

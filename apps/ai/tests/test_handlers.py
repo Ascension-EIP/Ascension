@@ -23,7 +23,9 @@ from worker.handlers import pose_detect_request as detect_mod
 RESULT = AnalysisResult.model_validate(make_result(n=20))
 GOOD_ANSWER = {
     "summary": "ok",
-    "items": [{"category": "technique", "title": "t", "description": "d", "priority": 2}],
+    "items": [
+        {"category": "technique", "title": "t", "description": "d", "priority": 2}
+    ],
 }
 SECRET = "sk-secret-key"
 
@@ -31,13 +33,21 @@ SECRET = "sk-secret-key"
 class World:
     """One recorder shared by the fake broker, database, storage and LLM."""
 
-    def __init__(self, status=Status.PENDING, result=None, llm_error=None, llm_configured=True):
+    def __init__(
+        self, status=Status.PENDING, result=None, llm_error=None, llm_configured=True
+    ):
         self.calls: list[tuple] = []
-        self.status, self.result, self.hints = status, result, "previous" if status == Status.SUCCESS else None
+        self.status, self.result, self.hints = (
+            status,
+            result,
+            "previous" if status == Status.SUCCESS else None,
+        )
         self.llm_error, self.llm_configured = llm_error, llm_configured
         self.download_error: Exception | None = None
         self.progress: list[int] = []
-        self.progress_error: Exception | None = None  # raised by the writes made during the MediaPipe run
+        self.progress_error: Exception | None = (
+            None  # raised by the writes made during the MediaPipe run
+        )
 
     # broker
     def submit(self, fn, *args):
@@ -50,7 +60,14 @@ class World:
         self.calls.append(("nack",))
 
     def publish(self, key, payload):
-        self.calls.append(("publish", str(key), getattr(getattr(payload, "status", None), "value", ""), getattr(payload, "message", None)))
+        self.calls.append(
+            (
+                "publish",
+                str(key),
+                getattr(getattr(payload, "status", None), "value", ""),
+                getattr(payload, "message", None),
+            )
+        )
 
     # db
     def get_status(self, job_id):
@@ -155,11 +172,17 @@ def install(monkeypatch, w: World):
             on_progress(pct)
         return RESULT
 
-    monkeypatch.setitem(sys.modules, "worker._1_mediapipe._0_pose_detect", SimpleNamespace(detect_pose=detect_pose))
+    monkeypatch.setitem(
+        sys.modules,
+        "worker._1_mediapipe._0_pose_detect",
+        SimpleNamespace(detect_pose=detect_pose),
+    )
 
 
 def detect(w):
-    detect_mod.pose_detect_request(None, Method(), None, b'{"job_id": "j", "object_key": "videos/a.mp4"}')
+    detect_mod.pose_detect_request(
+        None, Method(), None, b'{"job_id": "j", "object_key": "videos/a.mp4"}'
+    )
 
 
 def advice(w):
@@ -189,7 +212,11 @@ def test_detect_success_stores_the_result_then_completes(monkeypatch):
         "pose.detect.status=success",
         "ack",
     ]
-    assert w.progress == [5, *range(10, 71, 5), 80]  # one write per 5%, then 80 (steps done)
+    assert w.progress == [
+        5,
+        *range(10, 71, 5),
+        80,
+    ]  # one write per 5%, then 80 (steps done)
     assert w.status == Status.SUCCESS and w.result == RESULT  # advice is a separate job
     assert "db.fail" not in names and "pose.detect.completed=" not in names
 
@@ -198,10 +225,14 @@ def test_failed_progress_write_does_not_fail_the_job(monkeypatch):
     w = World()
     w.progress_error = TransientError("database unavailable")
     install(monkeypatch, w)
-    monkeypatch.setattr("time.sleep", lambda s: pytest.fail("a progress write must not be retried"))
+    monkeypatch.setattr(
+        "time.sleep", lambda s: pytest.fail("a progress write must not be retried")
+    )
     detect(w)
     names = w.names()
-    assert w.progress == [5, 80] and w.result == RESULT  # computation kept, result stored
+    assert (
+        w.progress == [5, 80] and w.result == RESULT
+    )  # computation kept, result stored
     assert "db.fail" not in names and "nack" not in names and names[-1] == "ack"
     assert names[-3:] == ["db.complete", "pose.detect.status=success", "ack"]
 
@@ -286,8 +317,14 @@ def test_advice_success_stores_hints_in_one_write(monkeypatch):
 @pytest.mark.parametrize(
     "kwargs,message",
     [
-        ({"llm_error": TransientError(f"HTTP 503 https://x/?key={SECRET}")}, "LLM unavailable"),
-        ({"llm_error": PermanentError(f"rejected {SECRET}")}, "LLM could not produce advice"),
+        (
+            {"llm_error": TransientError(f"HTTP 503 https://x/?key={SECRET}")},
+            "LLM unavailable",
+        ),
+        (
+            {"llm_error": PermanentError(f"rejected {SECRET}")},
+            "LLM could not produce advice",
+        ),
         ({"llm_configured": False}, "LLM not configured"),
     ],
 )
@@ -315,7 +352,13 @@ def test_advice_without_analysis_result_fails_once_and_is_dead_lettered(monkeypa
     w = World(status=Status.PENDING, result=None)
     install(monkeypatch, w)
     advice(w)
-    assert w.names() == ["db.advice_started", "pose.advice.status=started", "db.fail_advice", "pose.advice.status=failed", "nack"]
+    assert w.names() == [
+        "db.advice_started",
+        "pose.advice.status=started",
+        "db.fail_advice",
+        "pose.advice.status=failed",
+        "nack",
+    ]
     assert ("db.fail_advice", "Result not found") in w.calls
     assert "db.fail" not in w.names()
 

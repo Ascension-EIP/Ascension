@@ -127,7 +127,9 @@ def _ccw(a: Point) -> Point:
     return (-a[1], a[0])
 
 
-def _two_link(root: Point, target: Point, l1: float, l2: float, bend: Point) -> tuple[Point, Point]:
+def _two_link(
+    root: Point, target: Point, l1: float, l2: float, bend: Point
+) -> tuple[Point, Point]:
     """Two-segment inverse kinematics (law of cosines).
 
     Args:
@@ -149,10 +151,16 @@ def _two_link(root: Point, target: Point, l1: float, l2: float, bend: Point) -> 
     candidates = []
     for angle in (a, -a):
         c, s = math.cos(angle), math.sin(angle)
-        rotated = (direction[0] * c - direction[1] * s, direction[0] * s + direction[1] * c)
+        rotated = (
+            direction[0] * c - direction[1] * s,
+            direction[0] * s + direction[1] * c,
+        )
         candidates.append(_add(root, _scale(rotated, l1)))
     chord_mid = _scale(_add(root, end), 0.5)
-    middle = max(candidates, key=lambda m: _sub(m, chord_mid)[0] * bend[0] + _sub(m, chord_mid)[1] * bend[1])
+    middle = max(
+        candidates,
+        key=lambda m: _sub(m, chord_mid)[0] * bend[0] + _sub(m, chord_mid)[1] * bend[1],
+    )
     return middle, end
 
 
@@ -176,12 +184,17 @@ def _nearest_in_discs(p: Point, discs: list[tuple[Point, float]]) -> Point | Non
         h = math.sqrt(max(r1 * r1 - a * a, 0.0))
         along = _unit(_sub(c2, c1))
         mid = _add(c1, _scale(along, a))
-        candidates += [_add(mid, _scale(_ccw(along), h)), _add(mid, _scale(_ccw(along), -h))]
+        candidates += [
+            _add(mid, _scale(_ccw(along), h)),
+            _add(mid, _scale(_ccw(along), -h)),
+        ]
     feasible = [q for q in candidates if inside(q)]
     return min(feasible, key=lambda q: math.dist(q, p)) if feasible else None
 
 
-def pose_from_contacts(contacts: dict[Limb, Point | None], height_cm: float) -> dict[str, Point]:
+def pose_from_contacts(
+    contacts: dict[Limb, Point | None], height_cm: float
+) -> dict[str, Point]:
     """Rebuild a plausible 33-landmark posture from the contacts of one pathfinding step.
 
     Torso heuristic (``ponytail:`` a vertical torso, no lean, no collision test; a pelvis-and-shoulders
@@ -204,13 +217,20 @@ def pose_from_contacts(contacts: dict[Limb, Point | None], height_cm: float) -> 
     half_torso = TORSO * h / 2
     roots = {
         limb: (_SIDE_SIGN[side] * sh, half_torso) for limb, side in _ARM_LIMBS.items()
-    } | {limb: (_SIDE_SIGN[side] * hw, -half_torso) for limb, side in _LEG_LIMBS.items()}
-    reach = {limb: (arm1 + arm2 if limb in _ARM_LIMBS else leg1 + leg2) for limb in roots}
+    } | {
+        limb: (_SIDE_SIGN[side] * hw, -half_torso) for limb, side in _LEG_LIMBS.items()
+    }
+    reach = {
+        limb: (arm1 + arm2 if limb in _ARM_LIMBS else leg1 + leg2) for limb in roots
+    }
 
     present = {limb: pt for limb, pt in contacts.items() if pt is not None}
     center = (0.0, 0.0)
     if present:
-        weights = {limb: _HAND_WEIGHT if limb in _ARM_LIMBS else _FOOT_WEIGHT for limb in present}
+        weights = {
+            limb: _HAND_WEIGHT if limb in _ARM_LIMBS else _FOOT_WEIGHT
+            for limb in present
+        }
         total = sum(weights.values())
         center = (
             sum(weights[limb] * pt[0] for limb, pt in present.items()) / total,
@@ -228,10 +248,24 @@ def pose_from_contacts(contacts: dict[Limb, Point | None], height_cm: float) -> 
                 moves.append(_scale(_unit(_sub(root, pt)), under))
         if not moves:
             break
-        center = _add(center, _scale((sum(m[0] for m in moves), sum(m[1] for m in moves)), 1 / len(moves)))
+        center = _add(
+            center,
+            _scale(
+                (sum(m[0] for m in moves), sum(m[1] for m in moves)), 1 / len(moves)
+            ),
+        )
     # The averaged moves can stop short of a torso position that reaches every contact: when one exists, take the
     # nearest one (when none does, the contacts conflict and the averaged compromise stays).
-    center = _nearest_in_discs(center, [(_sub(pt, roots[limb]), _FIT_REACH * reach[limb]) for limb, pt in present.items()]) or center
+    center = (
+        _nearest_in_discs(
+            center,
+            [
+                (_sub(pt, roots[limb]), _FIT_REACH * reach[limb])
+                for limb, pt in present.items()
+            ],
+        )
+        or center
+    )
 
     pose: dict[str, Point] = {}
     shoulder_mid = (center[0], center[1] + half_torso)
@@ -249,8 +283,14 @@ def pose_from_contacts(contacts: dict[Limb, Point | None], height_cm: float) -> 
         fore = _unit(_sub(wrist, elbow))
         out = _ccw(fore) if side == "left" else _scale(_ccw(fore), -1.0)
         hl = HAND * h
-        for name, along, lateral in (("pinky", 0.80, 0.25), ("index", 0.95, -0.10), ("thumb", 0.50, -0.30)):
-            pose[f"{side}_{name}"] = _add(wrist, _add(_scale(fore, along * hl), _scale(out, lateral * hl)))
+        for name, along, lateral in (
+            ("pinky", 0.80, 0.25),
+            ("index", 0.95, -0.10),
+            ("thumb", 0.50, -0.30),
+        ):
+            pose[f"{side}_{name}"] = _add(
+                wrist, _add(_scale(fore, along * hl), _scale(out, lateral * hl))
+            )
 
         foot = contacts.get(Limb(f"{side}_foot"))
         if foot is None:
@@ -259,8 +299,12 @@ def pose_from_contacts(contacts: dict[Limb, Point | None], height_cm: float) -> 
         pose[f"{side}_knee"], pose[f"{side}_ankle"] = knee, ankle
         shin = _unit(_sub(ankle, knee))
         out = _ccw(shin) if side == "left" else _scale(_ccw(shin), -1.0)
-        pose[f"{side}_heel"] = _add(ankle, _add(_scale(shin, HEEL_ALONG * h), _scale(out, HEEL_SIDE * h)))
-        pose[f"{side}_foot_index"] = _add(ankle, _add(_scale(shin, TOE_ALONG * h), _scale(out, TOE_SIDE * h)))
+        pose[f"{side}_heel"] = _add(
+            ankle, _add(_scale(shin, HEEL_ALONG * h), _scale(out, HEEL_SIDE * h))
+        )
+        pose[f"{side}_foot_index"] = _add(
+            ankle, _add(_scale(shin, TOE_ALONG * h), _scale(out, TOE_SIDE * h))
+        )
 
     def face(up: float, side_offset: float) -> Point:
         return (shoulder_mid[0] + side_offset * h, shoulder_mid[1] + up * h)
@@ -274,8 +318,13 @@ def pose_from_contacts(contacts: dict[Limb, Point | None], height_cm: float) -> 
     ):
         pose[f"left_{name}"] = face(up, -side)
         pose[f"right_{name}"] = face(up, side)
-    pose["mouth_left"], pose["mouth_right"] = face(MOUTH_UP, -MOUTH_SIDE), face(MOUTH_UP, MOUTH_SIDE)
-    return {name: (float(pose[name][0]), float(pose[name][1])) for name in LANDMARK_NAMES}
+    pose["mouth_left"], pose["mouth_right"] = (
+        face(MOUTH_UP, -MOUTH_SIDE),
+        face(MOUTH_UP, MOUTH_SIDE),
+    )
+    return {
+        name: (float(pose[name][0]), float(pose[name][1])) for name in LANDMARK_NAMES
+    }
 
 
 def center_of_mass(landmarks: dict[str, Point]) -> Point:

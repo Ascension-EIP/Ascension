@@ -42,7 +42,14 @@ VIDEO = APP / "resources" / "example-2.mp4"
 TIMEOUT_S = 240
 GOOD_ANSWER = {
     "summary": "Bonne séance.",
-    "items": [{"category": "technique", "priority": 2, "title": "Hanches", "description": "Rapproche les hanches du mur."}],
+    "items": [
+        {
+            "category": "technique",
+            "priority": 2,
+            "title": "Hanches",
+            "description": "Rapproche les hanches du mur.",
+        }
+    ],
 }
 STATUS_KEYS = (RoutingKey.POSE_DETECT_STATUS, RoutingKey.POSE_ADVICE_STATUS)
 
@@ -99,7 +106,11 @@ def _consumers(queue: str) -> int:
     """Number of consumers on ``queue`` (0 when it does not exist yet)."""
     with pika.BlockingConnection(_amqp_params()) as connection:
         try:
-            return connection.channel().queue_declare(queue=queue, passive=True).method.consumer_count
+            return (
+                connection.channel()
+                .queue_declare(queue=queue, passive=True)
+                .method.consumer_count
+            )
         except pika.exceptions.ChannelClosedByBroker as e:
             if e.reply_code == 404:
                 return 0
@@ -116,18 +127,26 @@ def url() -> str:
     except psycopg.errors.UndefinedTable:
         pytest.skip("PostgreSQL: migrations not applied (moon run server:migrate)")
     except psycopg.Error as e:
-        pytest.skip(f"PostgreSQL unreachable ({type(e).__name__}); set TEST_POSTGRES_URL or POSTGRES_*")
+        pytest.skip(
+            f"PostgreSQL unreachable ({type(e).__name__}); set TEST_POSTGRES_URL or POSTGRES_*"
+        )
     try:
         _consumers("poses.detect")
     except (AMQPError, OSError) as e:
         pytest.skip(f"RabbitMQ unreachable ({type(e).__name__})")
-    endpoint = os.getenv("STORAGE_ENDPOINT") or os.getenv("RUSTFS_ENDPOINT") or "http://localhost:9000"
+    endpoint = (
+        os.getenv("STORAGE_ENDPOINT")
+        or os.getenv("RUSTFS_ENDPOINT")
+        or "http://localhost:9000"
+    )
     try:
         urllib.request.urlopen(f"{endpoint}/health", timeout=3).close()
     except OSError as e:
         pytest.skip(f"RustFS unreachable at {endpoint} ({type(e).__name__})")
     if _consumers("poses.detect") or _consumers("poses.advice"):
-        pytest.skip("another worker is already consuming poses.detect / poses.advice: stop it first")
+        pytest.skip(
+            "another worker is already consuming poses.detect / poses.advice: stop it first"
+        )
     return url
 
 
@@ -163,7 +182,9 @@ def worker(url: str, storage: RustFS) -> Iterator[None]:
             break
         time.sleep(0.5)
     else:
-        pytest.fail(f"worker did not start consuming: {failure[0] if failure else 'timeout'}")
+        pytest.fail(
+            f"worker did not start consuming: {failure[0] if failure else 'timeout'}"
+        )
     yield
     broker = runtime.get_broker()
     broker.connection.add_callback_threadsafe(broker.channel.stop_consuming)
@@ -188,7 +209,9 @@ def storage() -> RustFS:
     try:
         store.connect()
     except PermanentError:
-        store.client.create_bucket(Bucket=store.config.bucket)  # the Go server normally does it
+        store.client.create_bucket(
+            Bucket=store.config.bucket
+        )  # the Go server normally does it
     return store
 
 
@@ -204,7 +227,9 @@ def seeded(db: PostgreSQL, storage: RustFS) -> Iterator[Callable[[], producer.Se
 
     yield seed
     for job in created:
-        db.connection.execute("DELETE FROM users WHERE id = %s", (job.user_id,))  # cascades to video and analysis
+        db.connection.execute(
+            "DELETE FROM users WHERE id = %s", (job.user_id,)
+        )  # cascades to video and analysis
         storage.client.delete_object(Bucket=storage.config.bucket, Key=job.object_key)
 
 
@@ -214,11 +239,17 @@ class Observer:
     def __init__(self):
         self.connection = pika.BlockingConnection(_amqp_params())
         self.channel = self.connection.channel()
-        self.channel.exchange_declare(exchange="events", exchange_type="topic", durable=True)
+        self.channel.exchange_declare(
+            exchange="events", exchange_type="topic", durable=True
+        )
         self.queue = self.channel.queue_declare(queue="", exclusive=True).method.queue
         for key in STATUS_KEYS:
-            self.channel.queue_bind(queue=self.queue, exchange="events", routing_key=key)
-        self.statuses: list[tuple[str, str, str | None, str | None]] = []  # (routing key, job_id, status, message)
+            self.channel.queue_bind(
+                queue=self.queue, exchange="events", routing_key=key
+            )
+        self.statuses: list[
+            tuple[str, str, str | None, str | None]
+        ] = []  # (routing key, job_id, status, message)
 
     def drain(self) -> None:
         while True:
@@ -226,16 +257,27 @@ class Observer:
             if method is None:
                 return
             data = json.loads(body)
-            self.statuses.append((method.routing_key, data["job_id"], data.get("status"), data.get("message")))
+            self.statuses.append(
+                (
+                    method.routing_key,
+                    data["job_id"],
+                    data.get("status"),
+                    data.get("message"),
+                )
+            )
 
     def seen(self, job_id: str, key: RoutingKey) -> list[str]:
         self.drain()
         return [s for k, j, s, _ in self.statuses if j == job_id and k == key]
 
-    def wait_status(self, job_id: str, key: RoutingKey, status: str, timeout: float = 30) -> bool:
+    def wait_status(
+        self, job_id: str, key: RoutingKey, status: str, timeout: float = 30
+    ) -> bool:
         return wait_until(lambda: status in self.seen(job_id, key), timeout)
 
-    def take_dead_letter(self, queue: str, job_id: str, timeout: float = 30) -> dict | None:
+    def take_dead_letter(
+        self, queue: str, job_id: str, timeout: float = 30
+    ) -> dict | None:
         """Remove and return the dead-lettered message of ``job_id`` (others are left in the queue)."""
         found: dict = {}
 
@@ -255,7 +297,9 @@ class Observer:
         return found if wait_until(look, timeout) else None
 
     def publish_raw(self, routing_key: RoutingKey, body: bytes) -> None:
-        self.channel.basic_publish(exchange="events", routing_key=routing_key, body=body)
+        self.channel.basic_publish(
+            exchange="events", routing_key=routing_key, body=body
+        )
 
     def close(self) -> None:
         self.connection.close()
@@ -268,7 +312,9 @@ def observer(worker: None) -> Iterator[Observer]:
     obs.close()
 
 
-def wait_until(condition: Callable[[], object], timeout: float = TIMEOUT_S, every: float = 0.5):
+def wait_until(
+    condition: Callable[[], object], timeout: float = TIMEOUT_S, every: float = 0.5
+):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         value = condition()

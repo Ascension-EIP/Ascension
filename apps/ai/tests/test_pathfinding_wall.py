@@ -428,12 +428,18 @@ def test_fit_plane_normal_is_within_two_degrees_with_proportional_noise():
     normal, offset, ratio = wall.fit_plane(points, np.ones((H, W), dtype=bool))
     assert angle_between_deg(normal, np.array([0.0, 0.0, -1.0])) < 2.0
     assert offset == pytest.approx(4.5, rel=0.02)
-    assert 0.35 < ratio < 0.56  # ~56 % of the points are wall, ~77 % of them within 1.2 %
+    assert (
+        0.35 < ratio < 0.56
+    )  # ~56 % of the points are wall, ~77 % of them within 1.2 %
 
 
 def test_ransac_threshold_scales_with_the_depth_and_has_a_floor():
-    assert wall.ransac_threshold_m(4.5) == pytest.approx(4.5 * wall.RANSAC_REL_THRESHOLD)
-    assert wall.ransac_threshold_m(9.0) == pytest.approx(2 * wall.ransac_threshold_m(4.5))
+    assert wall.ransac_threshold_m(4.5) == pytest.approx(
+        4.5 * wall.RANSAC_REL_THRESHOLD
+    )
+    assert wall.ransac_threshold_m(9.0) == pytest.approx(
+        2 * wall.ransac_threshold_m(4.5)
+    )
     assert wall.ransac_threshold_m(0.1) == wall.RANSAC_MIN_THRESHOLD_M
 
 

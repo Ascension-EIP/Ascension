@@ -29,7 +29,9 @@ from shared.models import HoldColor
 WORK_SIZE = 1600
 MIN_PIXELS = 20
 EROSION_RATIO = 0.1  # erosion radius, relative to the square root of the mask area
-KEEP_AFTER_EROSION = 0.3  # fall back to the raw mask when erosion removes more than this
+KEEP_AFTER_EROSION = (
+    0.3  # fall back to the raw mask when erosion removes more than this
+)
 SATURATED_PERCENTILE = 90
 LIGHTNESS_PERCENTILE = 25
 LIGHTNESS_WEIGHT = 0.5  # lightness counts half as much as colour in the distance
@@ -64,7 +66,9 @@ def name_color(descriptor: np.ndarray) -> tuple[str, float]:
 def _hold_pixels(lab: np.ndarray, mask: np.ndarray) -> np.ndarray:
     """Lab pixels covered by ``mask`` (uint8), without the hold border."""
     radius = max(1, int(EROSION_RATIO * np.sqrt(mask.sum())))
-    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * radius + 1, 2 * radius + 1))
+    kernel = cv2.getStructuringElement(
+        cv2.MORPH_ELLIPSE, (2 * radius + 1, 2 * radius + 1)
+    )
     eroded = cv2.erode(mask, kernel)
     keep = eroded if eroded.sum() > KEEP_AFTER_EROSION * mask.sum() else mask
     return lab[keep.astype(bool)]
@@ -79,11 +83,17 @@ def _describe(pixels: np.ndarray, cast: np.ndarray) -> HoldColor | None:
     lightness = float(np.percentile(pixels[:, 0], LIGHTNESS_PERCENTILE))
     name, distance = name_color(np.array([lightness, a - cast[0], b - cast[1]]))
     display = np.array([[[np.median(saturated[:, 0]), a, b]]], dtype=np.float32)
-    blue, green, red = (np.clip(cv2.cvtColor(display, cv2.COLOR_LAB2BGR)[0, 0], 0, 1) * 255).round()
-    return HoldColor(name=name, rgb=[int(red), int(green), int(blue)], distance=round(distance, 2))
+    blue, green, red = (
+        np.clip(cv2.cvtColor(display, cv2.COLOR_LAB2BGR)[0, 0], 0, 1) * 255
+    ).round()
+    return HoldColor(
+        name=name, rgb=[int(red), int(green), int(blue)], distance=round(distance, 2)
+    )
 
 
-def hold_colors(image: np.ndarray, polygons: list[np.ndarray]) -> list[HoldColor | None]:
+def hold_colors(
+    image: np.ndarray, polygons: list[np.ndarray]
+) -> list[HoldColor | None]:
     """Colour of every hold of a BGR image (None for a hold too small to measure).
 
     Args:
@@ -92,10 +102,15 @@ def hold_colors(image: np.ndarray, polygons: list[np.ndarray]) -> list[HoldColor
     """
     scale = min(1.0, WORK_SIZE / max(image.shape[:2]))
     if scale < 1:
-        image = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+        image = cv2.resize(
+            image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA
+        )
     lab = cv2.cvtColor(image.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
     height, width = lab.shape[:2]
-    points = [np.round(np.asarray(p, dtype=np.float64) * scale).astype(np.int32) for p in polygons]
+    points = [
+        np.round(np.asarray(p, dtype=np.float64) * scale).astype(np.int32)
+        for p in polygons
+    ]
 
     holds_mask = np.zeros((height, width), dtype=np.uint8)
     cv2.fillPoly(holds_mask, points, 1)

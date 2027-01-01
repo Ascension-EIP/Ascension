@@ -20,7 +20,10 @@ from services.rustfs import RustFS
 
 
 def client_error(code: str, status: int) -> ClientError:
-    return ClientError({"Error": {"Code": code}, "ResponseMetadata": {"HTTPStatusCode": status}}, "GetObject")
+    return ClientError(
+        {"Error": {"Code": code}, "ResponseMetadata": {"HTTPStatusCode": status}},
+        "GetObject",
+    )
 
 
 def make_storage(download=None) -> RustFS:
@@ -41,7 +44,9 @@ def test_download_temp_deletes_file_after_block():
         assert path.suffix == ".mp4"
         assert path.read_bytes() == b"video"
     assert not path.exists()
-    storage.client.download_file.assert_called_once_with("videos", "a/b/video.mp4", str(path))
+    storage.client.download_file.assert_called_once_with(
+        "videos", "a/b/video.mp4", str(path)
+    )
 
 
 def test_download_temp_deletes_file_on_exception():

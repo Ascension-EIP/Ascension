@@ -3,13 +3,24 @@
 import importlib.util
 from pathlib import Path
 
-_spec = importlib.util.spec_from_file_location("benchmark", Path(__file__).parents[1] / "scripts" / "benchmark.py")
+_spec = importlib.util.spec_from_file_location(
+    "benchmark", Path(__file__).parents[1] / "scripts" / "benchmark.py"
+)
 benchmark = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(benchmark)
 
 
 def _rows(values: list[float]) -> list[dict]:
-    return [{"item": f"r{i % 2}", "indicator": v, "total_s": v, "depth_s": v * 0.7, "beta_s": v * 0.3} for i, v in enumerate(values)]
+    return [
+        {
+            "item": f"r{i % 2}",
+            "indicator": v,
+            "total_s": v,
+            "depth_s": v * 0.7,
+            "beta_s": v * 0.3,
+        }
+        for i, v in enumerate(values)
+    ]
 
 
 def test_p95_interpolates_and_never_exceeds_the_max():

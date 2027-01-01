@@ -50,7 +50,9 @@ class Segment:
     polygon: np.ndarray  # (n, 2) x, y
 
 
-def letterbox(image: np.ndarray, size: int) -> tuple[np.ndarray, float, tuple[int, int]]:
+def letterbox(
+    image: np.ndarray, size: int
+) -> tuple[np.ndarray, float, tuple[int, int]]:
     """Resize ``image`` (BGR) to fit a ``size`` square, keeping its ratio, and pad it.
 
     Returns:
@@ -61,7 +63,9 @@ def letterbox(image: np.ndarray, size: int) -> tuple[np.ndarray, float, tuple[in
     new_w, new_h = round(width * gain), round(height * gain)
     left, top = (size - new_w) // 2, (size - new_h) // 2
     padded = np.full((size, size, 3), PAD_VALUE, dtype=np.uint8)
-    padded[top : top + new_h, left : left + new_w] = cv2.resize(image, (new_w, new_h), interpolation=cv2.INTER_LINEAR)
+    padded[top : top + new_h, left : left + new_w] = cv2.resize(
+        image, (new_w, new_h), interpolation=cv2.INTER_LINEAR
+    )
     return padded, gain, (left, top)
 
 
@@ -107,11 +111,15 @@ def select(
     return boxes[kept], scores[kept], classes[kept], candidates[kept, 4 + num_classes :]
 
 
-def mask_polygon(coefficients: np.ndarray, prototypes: np.ndarray, box: np.ndarray, size: int) -> np.ndarray | None:
+def mask_polygon(
+    coefficients: np.ndarray, prototypes: np.ndarray, box: np.ndarray, size: int
+) -> np.ndarray | None:
     """Polygon (n, 2) of one instance in the letterboxed frame, or None if its mask is empty."""
     channels, proto_h, proto_w = prototypes.shape
     logits = (coefficients @ prototypes.reshape(channels, -1)).reshape(proto_h, proto_w)
-    mask = cv2.resize(1 / (1 + np.exp(-logits)), (size, size), interpolation=cv2.INTER_LINEAR)
+    mask = cv2.resize(
+        1 / (1 + np.exp(-logits)), (size, size), interpolation=cv2.INTER_LINEAR
+    )
     x1, y1, x2, y2 = np.clip(box, 0, size).round().astype(int)
     binary = np.zeros((size, size), dtype=np.uint8)
     binary[y1:y2, x1:x2] = mask[y1:y2, x1:x2] > MASK_THRESHOLD
@@ -129,18 +137,28 @@ class HoldSegmenter:
 
         if not Path(model_path).is_file():
             raise FileNotFoundError(f"hold model not found: {model_path}")
-        self.session = ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
+        self.session = ort.InferenceSession(
+            str(model_path), providers=["CPUExecutionProvider"]
+        )
         self.input_name = self.session.get_inputs()[0].name
         self.size = int(self.session.get_inputs()[0].shape[-1])
-        names = self.session.get_modelmeta().custom_metadata_map.get("names", "{0: 'hold', 1: 'volume'}")
-        self.names = ast.literal_eval(names)  # written by ultralytics, e.g. "{0: 'hold', 1: 'volume'}"
+        names = self.session.get_modelmeta().custom_metadata_map.get(
+            "names", "{0: 'hold', 1: 'volume'}"
+        )
+        self.names = ast.literal_eval(
+            names
+        )  # written by ultralytics, e.g. "{0: 'hold', 1: 'volume'}"
 
-    def __call__(self, image: np.ndarray, confidence: float = CONFIDENCE) -> list[Segment]:
+    def __call__(
+        self, image: np.ndarray, confidence: float = CONFIDENCE
+    ) -> list[Segment]:
         """Segment a BGR image; coordinates of the result are pixels of ``image``."""
         padded, gain, (left, top) = letterbox(image, self.size)
         blob = padded[..., ::-1].transpose(2, 0, 1)[None].astype(np.float32) / 255
         raw, prototypes = self.session.run(None, {self.input_name: blob})
-        boxes, scores, classes, coefficients = select(raw[0], len(self.names), confidence)
+        boxes, scores, classes, coefficients = select(
+            raw[0], len(self.names), confidence
+        )
         shift = np.array([left, top], dtype=np.float32)
         segments = []
         for box, score, cls, coef in zip(boxes, scores, classes, coefficients):

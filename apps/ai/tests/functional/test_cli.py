@@ -23,7 +23,12 @@ TIMEOUT_S = 300
 
 def run(*args: object) -> subprocess.CompletedProcess:
     return subprocess.run(
-        [str(WORKER), *map(str, args)], cwd=APP, check=False, capture_output=True, text=True, timeout=TIMEOUT_S
+        [str(WORKER), *map(str, args)],
+        cwd=APP,
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=TIMEOUT_S,
     )
 
 
@@ -36,7 +41,10 @@ def ok(*args: object) -> None:
 def chain(tmp_path_factory) -> dict[str, Path]:
     """skeleton -> filter -> metrics -> movements, then detect on its own."""
     d = tmp_path_factory.mktemp("cli")
-    p = {n: d / f"{n}.json" for n in ("skeleton", "filter", "metrics", "movements", "detect")}
+    p = {
+        n: d / f"{n}.json"
+        for n in ("skeleton", "filter", "metrics", "movements", "detect")
+    }
     ok("pose-skeleton", "--video", VIDEO, "--out", p["skeleton"])
     ok("pose-filter", "--input", p["skeleton"], "--out", p["filter"])
     ok("pose-metrics", "--input", p["filter"], "--out", p["metrics"])
@@ -71,7 +79,9 @@ def test_advice_dry_run_writes_the_prompt_without_network(chain, tmp_path):
     out = tmp_path / "prompt.txt"
     ok("pose-advice", "--input", chain["detect"], "--out", out, "--dry-run")
     prompt = out.read_text()
-    assert "FRENCH" in prompt and str(VIDEO) not in prompt  # instructions in, no path or identifier out
+    assert (
+        "FRENCH" in prompt and str(VIDEO) not in prompt
+    )  # instructions in, no path or identifier out
 
 
 def test_advice_without_llm_configuration_fails_cleanly(chain, tmp_path, monkeypatch):
@@ -94,7 +104,9 @@ def test_invalid_video_gives_a_non_zero_code(tmp_path, step, flag):
     assert r.returncode != 0 and not out.exists()
 
 
-@pytest.mark.parametrize("step", ["pose-filter", "pose-metrics", "pose-movements", "pose-advice"])
+@pytest.mark.parametrize(
+    "step", ["pose-filter", "pose-metrics", "pose-movements", "pose-advice"]
+)
 def test_invalid_or_missing_input_gives_a_non_zero_code(tmp_path, step):
     extra = ["--dry-run"] if step == "pose-advice" else []
     out = tmp_path / "out.json"
@@ -112,5 +124,13 @@ def test_unknown_step_and_missing_argument_are_rejected():
 
 def test_render_option_writes_a_video(tmp_path):
     video = tmp_path / "skeleton.mp4"
-    ok("pose-skeleton", "--video", VIDEO, "--out", tmp_path / "raw.json", "--render", video)
+    ok(
+        "pose-skeleton",
+        "--video",
+        VIDEO,
+        "--out",
+        tmp_path / "raw.json",
+        "--render",
+        video,
+    )
     assert video.stat().st_size > 0

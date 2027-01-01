@@ -30,7 +30,11 @@ def make_llm(create):
 
 
 def answer(content):
-    return MagicMock(return_value=SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))]))
+    return MagicMock(
+        return_value=SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content=content))]
+        )
+    )
 
 
 def test_returns_parsed_json_in_json_mode():
@@ -53,7 +57,13 @@ def test_other_4xx_are_permanent(code):
         make_llm(MagicMock(side_effect=status_error(code))).generate_json("hi")
 
 
-@pytest.mark.parametrize("exc", [openai.APIConnectionError(request=REQUEST), openai.APITimeoutError(request=REQUEST)])
+@pytest.mark.parametrize(
+    "exc",
+    [
+        openai.APIConnectionError(request=REQUEST),
+        openai.APITimeoutError(request=REQUEST),
+    ],
+)
 def test_network_and_timeout_are_transient(exc):
     with pytest.raises(TransientError):
         make_llm(MagicMock(side_effect=exc)).generate_json("hi")
@@ -83,5 +93,7 @@ def test_config_log_does_not_expose_the_base_url_or_key(monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "sk-secret")
     LLM().setup_config("http://user:token@llm.test/v1", "any-model")
     logged = " ".join(str(a) for call in log.mock_calls for a in call.args)
-    assert "token" not in logged and "llm.test" not in logged and "sk-secret" not in logged
+    assert (
+        "token" not in logged and "llm.test" not in logged and "sk-secret" not in logged
+    )
     assert "any-model" in logged
