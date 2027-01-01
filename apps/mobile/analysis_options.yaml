@@ -1,5 +1,8 @@
 include: package:flutter_lints/flutter.yaml
 
+plugins:
+  riverpod_lint: ^3.1.0
+
 analyzer:
   exclude:
     - build/**
@@ -11,7 +14,6 @@ analyzer:
     - "**/*.freezed.dart"
     - web/**
   errors:
-    invalid_annotation_target: ignore
     missing_required_param: error
     missing_return: error
     todo: ignore
