@@ -1,6 +1,15 @@
 ---
 id: 8cf41e53-3baf-47cc-af69-f90665c3314f
-sort: desc
+sort: custom
+order:
+  - example
+  - 2026-12-09-hold-review
+  - 2026-11-18-projected-route-cues
+  - 2026-12-07-stratified-planning
+  - 2026-12-12-obuzabe
+  - 2026-12-25-yanxu-route-setter
+  - 2026-12-28-rock-sam-highlighter
+  - 2026-12-30-huehold
 ---
 
 :::success
