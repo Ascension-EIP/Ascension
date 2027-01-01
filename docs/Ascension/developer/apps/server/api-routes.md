@@ -3,7 +3,7 @@ id: bfb575e1-a621-48a9-8452-4d113ee0e10e
 ---
 
 :::success
-**Version:** 1.10
+**Version:** 1.11
 :::
 
 ---
@@ -539,14 +539,20 @@ Returns one page of the analyses of the caller's videos, newest first, in or out
 
 ### GET /v1/analysis/:id — Get analysis details & progress
 
-Returns the current progress, status, and results of an analysis.
+Returns the current progress, status, and results of an analysis the user may see:
+
+- their own analyses, whatever the `visibility`
+- the `friends` and `public` analyses of a friend
+- the `public` analyses of any other user, unless one of the two blocked the other
+
+Any other analysis answers `404`, exactly like an unknown one.
 
 **Responses:**
 
 | Status | Meaning | Body |
 | --- | --- | --- |
 | `200 OK` | Analysis found | `AnalysisResponse` |
-| `404 Not Found` | Analysis does not exist | `{"error": "<msg>"}` |
+| `404 Not Found` | Analysis does not exist, or the user may not see it | `{"error": "<msg>"}` |
 
 **Example response (200):**
 
