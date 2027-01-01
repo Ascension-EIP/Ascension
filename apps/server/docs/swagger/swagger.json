@@ -903,6 +903,61 @@
                 }
             }
         },
+        "/friends/{userId}": {
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Remove a friend",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Friend to remove",
+                        "name": "userId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Friend removed"
+                    },
+                    "400": {
+                        "description": "Invalid identifier, or yourself",
+                        "schema": {
+                            "$ref": "#/definitions/response.Error"
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token"
+                    },
+                    "404": {
+                        "description": "Not a friend",
+                        "schema": {
+                            "$ref": "#/definitions/response.Error"
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests"
+                    },
+                    "500": {
+                        "description": "Unexpected failure",
+                        "schema": {
+                            "$ref": "#/definitions/response.Error"
+                        }
+                    }
+                }
+            }
+        },
         "/profile": {
             "get": {
                 "security": [
@@ -1895,6 +1950,81 @@
                 }
             }
         },
+        "/users/{id}/profile": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Get the page of a user",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "User ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Page size",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 0,
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Items to skip",
+                        "name": "offset",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.PublicProfile"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid identifier, query or body",
+                        "schema": {
+                            "$ref": "#/definitions/response.Error"
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid access token"
+                    },
+                    "404": {
+                        "description": "Unknown user",
+                        "schema": {
+                            "$ref": "#/definitions/response.Error"
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests"
+                    },
+                    "500": {
+                        "description": "Unexpected failure",
+                        "schema": {
+                            "$ref": "#/definitions/response.Error"
+                        }
+                    }
+                }
+            }
+        },
         "/videos": {
             "get": {
                 "security": [
@@ -2259,12 +2389,14 @@
         "model.UserRelation": {
             "type": "string",
             "enum": [
+                "self",
                 "none",
                 "friends",
                 "request_sent",
                 "request_received"
             ],
             "x-enum-varnames": [
+                "UserRelationSelf",
                 "UserRelationNone",
                 "UserRelationFriends",
                 "UserRelationRequestSent",
@@ -3091,6 +3223,38 @@
                 },
                 "total": {
                     "type": "integer"
+                }
+            }
+        },
+        "response.PublicProfile": {
+            "type": "object",
+            "properties": {
+                "analyses": {
+                    "$ref": "#/definitions/response.PoseAnalysisSummaryList"
+                },
+                "avatar_object_key": {
+                    "type": "string"
+                },
+                "bio": {
+                    "type": "string"
+                },
+                "climbing_level": {
+                    "type": "string"
+                },
+                "friendship_id": {
+                    "type": "string"
+                },
+                "grading_system": {
+                    "$ref": "#/definitions/model.GradingSystem"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "relation": {
+                    "$ref": "#/definitions/model.UserRelation"
+                },
+                "username": {
+                    "type": "string"
                 }
             }
         },
