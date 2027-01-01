@@ -3,7 +3,7 @@ id: e0fc3689-6981-4255-a627-ec82bfb00ebd
 ---
 
 :::success
-**Version:** 1.0
+**Version:** 1.1
 :::
 
 # Choix de l'axe de mesure et des indicateurs de performance
@@ -47,8 +47,8 @@ Sans mesure ni optimisation structurée :
 | \# | Indicateur | Formule | Outil de mesure | Conditions de mesure | Objectif fin d'année | Justification de la cible |
 | --- | --- | --- | --- | --- | --- | --- |
 | **1** | **Facteur temps réel — Analyse de pose 2D (`RTF`, temps de calcul / durée vidéo)** | `RTF = t_pipeline_pose / d_video` | Instrumentation Python (`time.perf_counter()`) + profiling (`cProfile` / `py-spy`) | Jeu fixe de 5 vidéos d'escalade 1080p à 30 fps (durée 15 à 30 s), exécutées sur le VPS CPU de référence, 5 répétitions (médiane et p95) | **`RTF <= 1,0x`** en p95 (95 % des cas) | Une vidéo de 30 s est analysée en moins de 30 s (au moins aussi rapide que le temps réel), ce qui reste confortable le temps de redescendre du mur et de reprendre son téléphone. |
-| **2** | **Latence détection & segmentation des prises (`holds.detect`)** | `t_total = t_yolo_onnx + t_couleurs` (en secondes) | Commande CLI `holds-detect` instrumentée (`time.perf_counter()`) | Jeu fixe de 20 photos de murs réels (résolution smartphone standard), exécutées sur le VPS CPU de référence, 5 répétitions (médiane et p95) | **`< 5,0 s`** en p95 (95 % des cas) | Temps d'attente court après prise de photo pour afficher les prises détectées et laisser l'utilisateur valider sa voie, avec une marge réaliste face à la charge du VPS CPU. |
-| **3** | **Latence calcul Mode Fantôme (`pathfinding.compute`)** | `t_total = t_mur + t_profondeur + t_beta + t_pose` (en secondes) | Commande CLI pathfinding instrumentée (`time.perf_counter()`) | Jeu fixe de 10 voies de référence (12 à 20 prises, profils morphologiques fixés), hors attente RabbitMQ, sur le VPS CPU de référence, 5 répétitions (médiane et p95) | **`< 20,0 s`** en p95 (et `< 30,0 s` max) | Aligné avec le critère du point dur déjà validé (`< 25 s` en moyenne, `< 30 s` max pour une voie standard), tout en laissant de la marge à l'enrichissement du solveur. |
+| **2** | **Latence détection & segmentation des prises (`holds.detect`)** | `t_total = t_yolo_onnx + t_couleurs` (en secondes) | Commande CLI `holds-detect` instrumentée (`time.perf_counter()`) | Jeu fixe de 10 photos de murs réels (résolution smartphone standard), exécutées sur le VPS CPU de référence, 5 répétitions (médiane et p95) | **`< 5,0 s`** en p95 (95 % des cas) | Temps d'attente court après prise de photo pour afficher les prises détectées et laisser l'utilisateur valider sa voie, avec une marge réaliste face à la charge du VPS CPU. |
+| **3** | **Latence calcul Mode Fantôme (`pathfinding.compute`)** | `t_total = t_mur + t_profondeur + t_beta + t_pose` (en secondes) | Commande CLI pathfinding instrumentée (`time.perf_counter()`) | Jeu fixe de 5 voies de référence (12 à 20 prises, profils morphologiques fixés), hors attente RabbitMQ, sur le VPS CPU de référence, 5 répétitions (médiane et p95) | **`< 20,0 s`** en p95 (et `< 30,0 s` max) | Aligné avec le critère du point dur déjà validé (`< 25 s` en moyenne, `< 30 s` max pour une voie standard), tout en laissant de la marge à l'enrichissement du solveur. |
 
 ---
 
@@ -59,7 +59,7 @@ Conformément aux exigences du guide EIP, chaque boucle d'optimisation sera vali
 1. **Mémoire (pic `RSS`, c'est-à-dire la RAM physique maximale réellement consommée par le worker Python) :** mesurée via `psutil` / `tracemalloc` sur le même jeu de données. Seuil d'acceptation : aucune augmentation supérieure à **+10 %** du pic mémoire par rapport à la baseline.
 2. **Qualité de détection des prises (`mAP` et comptage) :**
    - `masks mAP@50` (précision moyenne de segmentation YOLO avec au moins 50 % de recouvrement avec la vraie prise) évaluée sur le split de test du modèle YOLO26-seg (`apps/ai/training/holds`).
-   - **Erreur moyenne absolue (`MAE`, écart moyen en nombre de prises entre la réalité et la détection)** par mur sur le jeu de 20 photos de référence (ex. vérifier que si un mur compte 20 prises, le modèle en détecte un nombre cohérent).
+   - **Erreur moyenne absolue (`MAE`, écart moyen en nombre de prises entre la réalité et la détection)** par mur sur le jeu de 10 photos de référence (ex. vérifier que si un mur compte 20 prises, le modèle en détecte un nombre cohérent).
    - Seuil d'acceptation : aucune baisse supérieure à **1 point de mAP@50** ni dégradation significative du comptage après optimisation (ex. quantification ONNX ou redimensionnement d'entrée).
 3. **Précision de la classification couleur :** vérifiée via la commande existante `holds-colors-eval` sans régression sur le score de référence.
 
