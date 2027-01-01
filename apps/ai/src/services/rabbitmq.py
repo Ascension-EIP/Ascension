@@ -95,7 +95,7 @@ class Broker:
                 )
                 return self
 
-        raise Exception(  # noqa: TRY002
+        raise ConnectionError(
             f"Could not connect to RabbitMQ after {self.config.max_retries} attempts."
         )
 
@@ -107,7 +107,9 @@ class Broker:
             exchange_type="topic",
             durable=True,
         )
-        self.channel.exchange_declare(exchange=DLX, exchange_type="direct", durable=True)
+        self.channel.exchange_declare(
+            exchange=DLX, exchange_type="direct", durable=True
+        )
         for queue in dict.fromkeys(bind.queue for bind in BROKER_BINDINGS):
             dlq = f"{queue}.dlq"
             self.channel.queue_declare(queue=dlq, durable=True)
@@ -133,9 +135,13 @@ class Broker:
         callbacks: dict[str, Callable] = {}
         for bind in BROKER_BINDINGS:
             if callbacks.setdefault(bind.queue, bind.callback) is not bind.callback:
-                raise ValueError(f"Queue {bind.queue} is bound with different callbacks.")
+                raise ValueError(
+                    f"Queue {bind.queue} is bound with different callbacks."
+                )
         for queue, callback in callbacks.items():
-            self.channel.basic_consume(queue=queue, on_message_callback=callback, auto_ack=False)
+            self.channel.basic_consume(
+                queue=queue, on_message_callback=callback, auto_ack=False
+            )
             log.info("Consuming jobs from %s...", queue)
         self._io_thread = threading.get_ident()
         # ponytail: no auto-reconnect. If the connection drops, this raises, the
@@ -160,11 +166,17 @@ class Broker:
             self.connection.add_callback_threadsafe(fn)
 
     def ack(self, delivery_tag: int) -> None:
-        self._on_io_thread(functools.partial(self.channel.basic_ack, delivery_tag=delivery_tag))
+        self._on_io_thread(
+            functools.partial(self.channel.basic_ack, delivery_tag=delivery_tag)
+        )
 
     def nack(self, delivery_tag: int) -> None:
         """Reject without requeue: the message goes to the queue's dead-letter queue."""
-        self._on_io_thread(functools.partial(self.channel.basic_nack, delivery_tag=delivery_tag, requeue=False))
+        self._on_io_thread(
+            functools.partial(
+                self.channel.basic_nack, delivery_tag=delivery_tag, requeue=False
+            )
+        )
 
     def publish(self, routing_key: str, payload) -> Self:
         """Publish a message; safe to call from the job thread."""
@@ -174,7 +186,9 @@ class Broker:
                 exchange=self.config.exchange,
                 routing_key=routing_key,
                 body=payload.model_dump_json().encode("utf-8"),
-                properties=pika.BasicProperties(content_type="application/json", delivery_mode=2),
+                properties=pika.BasicProperties(
+                    content_type="application/json", delivery_mode=2
+                ),
             )
         )
         log.info("Published to %s: %s", routing_key, payload)
