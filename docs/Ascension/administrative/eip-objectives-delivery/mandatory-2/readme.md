@@ -89,7 +89,7 @@ What it is for: it carries the trace of the reasoning, not just the result.
 | Decision record         | Fed October to May, 4 decisions minimum                                        | [Complete dated record](adr/readme.md)                                                 |
 | Technical documentation | First version before end of December, corrected after the reproducibility test | README, API and operations documentation                                               |
 | Pipeline                | Running before end of December                                                 | Link to the run history                                                                |
-| Code quality            | Baseline in December, final measurement in May                                 | Initial and final static analysis reports, debt log                                    |
+| Code quality            | Baseline in December, final measurement in May                                 | [Initial and final static analysis reports, debt log](code-quality.md)                 |
 | Tests                   | Critical path covered before end of March                                      | Coverage report, list of regressions caught                                            |
 | Code review             | Throughout the year                                                            | Merge request history and review comments                                              |
 | Reproducibility test    | Before end of March                                                            | Dated report: who, how long, blockers, fixes applied                                   |
@@ -100,9 +100,9 @@ What it is for: it carries the trace of the reasoning, not just the result.
 - [Complete dated record of technical decisions](adr/readme.md)
 - README, API documentation and operations documentation
 - Link to the pipeline run history
-- Initial and final static analysis reports
+- [Initial and final static analysis reports](code-quality.md)
 - Test coverage report
 - List of regressions caught, with dates and the tests concerned
 - Merge request history and review comments
 - Reproducibility test report, with who, when, how long and the blockers
-- Technical debt log
+- [Technical debt log](code-quality.md)
