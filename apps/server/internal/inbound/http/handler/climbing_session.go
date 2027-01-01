@@ -33,6 +33,20 @@ func NewClimbingSessionHandler(s *service.ClimbingSessionService) ClimbingSessio
 }
 
 // Create starts a climbing session (POST /v1/sessions).
+//
+//	@Summary	Start a climbing session
+//	@Tags	Sessions
+//	@Accept	json
+//	@Produce	json
+//	@Security	Bearer
+//	@Param	request body request.StartClimbingSession false "Body"
+//	@Success	201	{object} response.ClimbingSession	"Session started"
+//	@Failure	400	{object} response.Error	"Invalid identifier, query or body"
+//	@Failure	401	"Missing or invalid access token"
+//	@Failure	422	{object} response.Error	"Invalid value"
+//	@Failure	429	"Too many requests"
+//	@Failure	500	{object} response.Error	"Unexpected failure"
+//	@Router	/sessions [post]
 func (h *ClimbingSessionHandler) Create(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {
@@ -58,6 +72,19 @@ func (h *ClimbingSessionHandler) Create(c *gin.Context) {
 }
 
 // List returns one page of the user's climbing sessions (GET /v1/sessions?limit=&offset=).
+//
+//	@Summary	List my climbing sessions
+//	@Tags	Sessions
+//	@Produce	json
+//	@Security	Bearer
+//	@Param	limit query int false "Page size" minimum(1) maximum(100) default(20)
+//	@Param	offset query int false "Items to skip" minimum(0) default(0)
+//	@Success	200	{object} response.ClimbingSessionList	"OK"
+//	@Failure	400	{object} response.Error	"Invalid identifier, query or body"
+//	@Failure	401	"Missing or invalid access token"
+//	@Failure	429	"Too many requests"
+//	@Failure	500	{object} response.Error	"Unexpected failure"
+//	@Router	/sessions [get]
 func (h *ClimbingSessionHandler) List(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {
@@ -87,6 +114,19 @@ func (h *ClimbingSessionHandler) List(c *gin.Context) {
 }
 
 // GetByID returns a climbing session with its analyses (GET /v1/sessions/:id).
+//
+//	@Summary	Get a climbing session with its analyses
+//	@Tags	Sessions
+//	@Produce	json
+//	@Security	Bearer
+//	@Param	id path string true "Session ID" format(uuid)
+//	@Success	200	{object} response.ClimbingSessionDetails	"OK"
+//	@Failure	400	{object} response.Error	"Invalid identifier, query or body"
+//	@Failure	401	"Missing or invalid access token"
+//	@Failure	404	{object} response.Error	"Unknown session"
+//	@Failure	429	"Too many requests"
+//	@Failure	500	{object} response.Error	"Unexpected failure"
+//	@Router	/sessions/{id} [get]
 func (h *ClimbingSessionHandler) GetByID(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {
@@ -111,6 +151,17 @@ func (h *ClimbingSessionHandler) GetByID(c *gin.Context) {
 
 // GetActive returns the user's ongoing climbing session with its analyses, or 204 No Content
 // when every session has ended (GET /v1/sessions/active).
+//
+//	@Summary	Get my ongoing climbing session
+//	@Tags	Sessions
+//	@Produce	json
+//	@Security	Bearer
+//	@Success	200	{object} response.ClimbingSessionDetails	"OK"
+//	@Success	204	"No ongoing session"
+//	@Failure	401	"Missing or invalid access token"
+//	@Failure	429	"Too many requests"
+//	@Failure	500	{object} response.Error	"Unexpected failure"
+//	@Router	/sessions/active [get]
 func (h *ClimbingSessionHandler) GetActive(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {
@@ -132,6 +183,21 @@ func (h *ClimbingSessionHandler) GetActive(c *gin.Context) {
 }
 
 // AddAnalysis links one of the user's analyses to a climbing session (POST /v1/sessions/:id/analyses).
+//
+//	@Summary	Link an analysis to a climbing session
+//	@Tags	Sessions
+//	@Accept	json
+//	@Produce	json
+//	@Security	Bearer
+//	@Param	id path string true "Session ID" format(uuid)
+//	@Param	request body request.AddPoseAnalysisToClimbingSession true "Body"
+//	@Success	204	"Analysis linked"
+//	@Failure	400	{object} response.Error	"Invalid identifier, query or body"
+//	@Failure	401	"Missing or invalid access token"
+//	@Failure	404	{object} response.Error	"Unknown session or analysis"
+//	@Failure	429	"Too many requests"
+//	@Failure	500	{object} response.Error	"Unexpected failure"
+//	@Router	/sessions/{id}/analyses [post]
 func (h *ClimbingSessionHandler) AddAnalysis(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {
@@ -160,6 +226,22 @@ func (h *ClimbingSessionHandler) AddAnalysis(c *gin.Context) {
 }
 
 // Update changes the title, the notes or the end time of a climbing session (PUT /v1/sessions/:id).
+//
+//	@Summary	Update or end a climbing session
+//	@Tags	Sessions
+//	@Accept	json
+//	@Produce	json
+//	@Security	Bearer
+//	@Param	id path string true "Session ID" format(uuid)
+//	@Param	request body request.UpdateClimbingSession true "Body"
+//	@Success	200	{object} response.ClimbingSession	"Session updated"
+//	@Failure	400	{object} response.Error	"Invalid identifier, query or body"
+//	@Failure	401	"Missing or invalid access token"
+//	@Failure	404	{object} response.Error	"Unknown session"
+//	@Failure	422	{object} response.Error	"Invalid value"
+//	@Failure	429	"Too many requests"
+//	@Failure	500	{object} response.Error	"Unexpected failure"
+//	@Router	/sessions/{id} [put]
 func (h *ClimbingSessionHandler) Update(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {
@@ -189,6 +271,20 @@ func (h *ClimbingSessionHandler) Update(c *gin.Context) {
 }
 
 // Delete deletes a climbing session (DELETE /v1/sessions/:id?delete_analyses=true).
+//
+//	@Summary	Delete a climbing session
+//	@Tags	Sessions
+//	@Produce	json
+//	@Security	Bearer
+//	@Param	id path string true "Session ID" format(uuid)
+//	@Param	delete_analyses query bool false "Delete its analyses too" default(false)
+//	@Success	204	"Session deleted"
+//	@Failure	400	{object} response.Error	"Invalid identifier, query or body"
+//	@Failure	401	"Missing or invalid access token"
+//	@Failure	404	{object} response.Error	"Unknown session"
+//	@Failure	429	"Too many requests"
+//	@Failure	500	{object} response.Error	"Unexpected failure"
+//	@Router	/sessions/{id} [delete]
 func (h *ClimbingSessionHandler) Delete(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {

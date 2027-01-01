@@ -27,6 +27,17 @@ func NewUserProfileHandler(s *service.UserProfileService) ProfileHandler {
 	return ProfileHandler{s: s}
 }
 
+// GetMyProfile returns the profile of the user (GET /v1/profile).
+//
+//	@Summary	Get my profile
+//	@Tags	Profile
+//	@Produce	json
+//	@Security	Bearer
+//	@Success	200	{object} response.UserProfile	"OK"
+//	@Failure	401	"Missing or invalid access token"
+//	@Failure	429	"Too many requests"
+//	@Failure	500	{object} response.Error	"No profile, or unexpected failure"
+//	@Router	/profile [get]
 func (h *ProfileHandler) GetMyProfile(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {
@@ -43,6 +54,21 @@ func (h *ProfileHandler) GetMyProfile(c *gin.Context) {
 	c.JSON(http.StatusOK, response.UserProfileToResponse(userProfile))
 }
 
+// UpdateMyProfile changes the given fields of the profile (PUT /v1/profile).
+//
+//	@Summary	Update my profile
+//	@Tags	Profile
+//	@Accept	json
+//	@Produce	json
+//	@Security	Bearer
+//	@Param	request body request.UpdateUserProfile true "Body"
+//	@Success	200	{object} response.UserProfile	"Profile updated"
+//	@Failure	400	{object} response.Error	"Invalid identifier, query or body"
+//	@Failure	401	"Missing or invalid access token"
+//	@Failure	422	{object} response.Error	"Invalid value"
+//	@Failure	429	"Too many requests"
+//	@Failure	500	{object} response.Error	"Unknown enum value, nothing to change, or unexpected failure"
+//	@Router	/profile [put]
 func (h *ProfileHandler) UpdateMyProfile(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {

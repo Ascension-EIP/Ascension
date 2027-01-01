@@ -62,12 +62,12 @@ type AddPoseAnalysisToClimbingSession struct {
 // UpdateClimbingSession is the body of PUT /v1/sessions/:id. An absent field is left
 // unchanged and null clears it: "ended_at": null reopens an ended session.
 type UpdateClimbingSession struct {
-	Title          Optional[string]      `json:"title"`
-	Description    Optional[string]      `json:"description"`
-	Notes          Optional[string]      `json:"notes"`
-	EndedAt        Optional[time.Time]   `json:"ended_at"`
-	Visibility     Optional[string]      `json:"visibility"`
-	ParticipantIDs Optional[[]uuid.UUID] `json:"participant_ids"`
+	Title          Optional[string]      `json:"title" swaggertype:"string"`
+	Description    Optional[string]      `json:"description" swaggertype:"string"`
+	Notes          Optional[string]      `json:"notes" swaggertype:"string"`
+	EndedAt        Optional[time.Time]   `json:"ended_at" swaggertype:"string"`
+	Visibility     Optional[string]      `json:"visibility" swaggertype:"string"`
+	ParticipantIDs Optional[[]uuid.UUID] `json:"participant_ids" swaggertype:"array,string"`
 }
 
 // IntoPartial converts the body into a partial update of the user's session.

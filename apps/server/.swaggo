@@ -1,0 +1,3 @@
+// Types swag cannot read, and how encoding/json writes them.
+replace uuid.UUID string
+replace time.Duration integer

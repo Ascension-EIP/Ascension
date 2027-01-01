@@ -31,6 +31,21 @@ func NewFeedHandler(s *service.FeedService) FeedHandler {
 
 // Get returns one page of the climbing sessions shared with the user
 // (GET /v1/feed?scope=all|friends&limit=&offset=).
+//
+//	@Summary	Get the climbing sessions shared with me
+//	@Tags	Community
+//	@Produce	json
+//	@Security	Bearer
+//	@Param	scope query string false "Whose sessions" Enums(all, friends) default(all)
+//	@Param	limit query int false "Page size" minimum(1) maximum(100) default(20)
+//	@Param	offset query int false "Items to skip" minimum(0) default(0)
+//	@Success	200	{object} response.FeedList	"OK"
+//	@Failure	400	{object} response.Error	"Invalid identifier, query or body"
+//	@Failure	401	"Missing or invalid access token"
+//	@Failure	422	{object} response.Error	"Unknown scope"
+//	@Failure	429	"Too many requests"
+//	@Failure	500	{object} response.Error	"Unexpected failure"
+//	@Router	/feed [get]
 func (h *FeedHandler) Get(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {
