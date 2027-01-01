@@ -85,7 +85,7 @@ Dans `apps/mobile`, `missing_required_param` et `missing_return` sont relevés a
 
 | Exception | Où | Raison |
 | --- | --- | --- |
-| `invalid_annotation_target: ignore` | `apps/mobile` | Faux positif connu avec les annotations JSON des classes `freezed` |
+| `invalid_annotation_target: ignore` | `apps/mobile` | Prévue pour les annotations des classes `freezed`. `freezed` n'est pas utilisé dans `lib/` : à confirmer ou à retirer par l'équipe mobile |
 | `todo: ignore` | `apps/mobile` | Un `TODO` est un rappel, pas un défaut. Il n'en reste aucun dans `lib/` |
 | `*.g.dart`, `*.freezed.dart`, dossiers de plateforme | `apps/mobile` | Code généré, jamais modifié à la main |
 | `src/shared/models.py` | `apps/ai` | Généré depuis `schemas/` |
