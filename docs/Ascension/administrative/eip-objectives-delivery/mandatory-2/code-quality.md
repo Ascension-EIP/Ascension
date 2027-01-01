@@ -80,8 +80,8 @@ uv run ruff format --check src tests
 | Application | Règles | Ce qu'elles apportent |
 | --- | --- | --- |
 | `apps/server` | `go vet` et `gofmt`, réglages standards | Erreurs probables (formats, copies de verrous, code mort) et mise en forme unique |
-| `apps/mobile` | `flutter_lints`, plus 30 règles dans `analysis_options.yaml` | Fuites (`cancel_subscriptions`, `close_sinks`), erreurs asynchrones (`unawaited_futures`, `use_build_context_synchronously`), style homogène |
-| `apps/ai` | Règles par défaut de `ruff` | Erreurs Python (noms inconnus, imports inutiles) |
+| `apps/mobile` | `flutter_lints`, 30 règles dans `analysis_options.yaml` et plugin `riverpod_lint` | Fuites (`cancel_subscriptions`, `close_sinks`), erreurs asynchrones (`unawaited_futures`, `use_build_context_synchronously`), règles Riverpod, style homogène |
+| `apps/ai` | Règles par défaut de `ruff` et `ruff format` | Erreurs Python (noms inconnus, imports inutiles) et mise en forme unique |
 
 Dans `apps/mobile`, `missing_required_param` et `missing_return` sont relevés au niveau **erreur**.
 
@@ -89,15 +89,13 @@ Dans `apps/mobile`, `missing_required_param` et `missing_return` sont relevés a
 
 | Exception | Où | Raison |
 | --- | --- | --- |
-| `invalid_annotation_target: ignore` | `apps/mobile` | Prévue pour les annotations des classes `freezed`. `freezed` n'est pas utilisé dans `lib/` : à confirmer ou à retirer par l'équipe mobile |
 | `todo: ignore` | `apps/mobile` | Un `TODO` est un rappel, pas un défaut. Il n'en reste aucun dans `lib/` |
 | `*.g.dart`, `*.freezed.dart`, dossiers de plateforme | `apps/mobile` | Code généré, jamais modifié à la main |
 | `src/shared/models.py` | `apps/ai` | Généré depuis `schemas/` |
 | `training/` | `apps/ai` | Projets séparés, avec leur propre environnement |
 | 10 `noqa: BLE001` | `apps/ai` | Un worker doit attraper toute erreur d'un job pour le marquer en échec, sans s'arrêter |
-| 1 `noqa: TRY002` | `apps/ai`, `services/rabbitmq.py` | À justifier par l'équipe IA |
 
-Les règles `BLE001` et `TRY002` ne sont pas actives dans la configuration actuelle : ces 11 `noqa` n'ont donc pas d'effet aujourd'hui. Aucune exception n'est posée dans le code de `apps/server` ni de `apps/mobile`.
+Les exceptions `invalid_annotation_target: ignore` (`apps/mobile`, `freezed` inutilisé dans `lib/`) et `# noqa: TRY002` (`apps/ai`, `services/rabbitmq.py`, remplacé par `ConnectionError`) ont été retirées le 2 janvier 2027. La règle `BLE001` n'est pas active dans la configuration actuelle : ces 10 `noqa` n'ont donc pas d'effet aujourd'hui. Aucune exception n'est posée dans le code de `apps/server` ni de `apps/mobile`.
 
 ---
 
@@ -116,9 +114,9 @@ Les efforts sont des **estimations**, en jours de travail d'un développeur. Une
 | D7 | L'erreur des transactions de détection des jobs bloqués est ignorée (`errcheck`) | Un échec de la tâche planifiée passe inaperçu | Invisible sans `golangci-lint` | 0,25 j | [À faire](status:warning) |
 | D8 | `golangci-lint` n'est pas dans la CI | Les 17 signalements peuvent augmenter sans alerte | Il faut d'abord traiter D7 et choisir les règles | 0,5 j | [À faire](status:warning) |
 | D9 | GitHub Actions reformate le code au lieu de refuser un code mal formaté. Pour Python, `ai:lint` corrige même avant de vérifier | Une erreur de forme arrive sur `dev` sans faire échouer la CI | Les tâches `format` servent aussi en local | 0,5 j | [À faire](status:warning) |
-| D10 | `ruff format` n'est pas utilisé | 56 fichiers Python sans mise en forme commune | Gros diff, à faire hors d'une branche en cours | 0,25 j | [À faire](status:neutral) |
-| D11 | Pas de vérification de types en Python | Une erreur de type n'apparaît qu'à l'exécution | Jamais mis en place | 2 j | [À faire](status:neutral) |
-| D12 | `riverpod_lint` et `custom_lint` sont installés mais pas activés dans `analysis_options.yaml` | Les règles propres à Riverpod ne sont pas vérifiées | À confirmer par l'équipe mobile | 0,5 j | [À vérifier](status:neutral) |
+| D10 | `ruff format` n'est pas utilisé | 56 fichiers Python sans mise en forme commune | `src/` et `tests/` reformatés le 2 janvier 2027 (57 fichiers reformatés, 84/84 conformes) | 0,25 j | [Réglé le 02/01/2027](status:success) |
+| D11 | Pas de vérification de types en Python | Une erreur de type n'apparaît qu'à l'exécution | Issue [#407](https://github.com/Ascension-EIP/Ascension/issues/407) assignée à Gianni (`xJundo`) | 2 j | [À faire](status:neutral) |
+| D12 | `riverpod_lint` et `custom_lint` sont installés mais pas activés dans `analysis_options.yaml` | Les règles propres à Riverpod ne sont pas vérifiées | `riverpod_lint: ^3.1.0` activé via `plugins:` dans `analysis_options.yaml` le 2 janvier 2027 (`flutter analyze` : 0 erreur, 0 avertissement) | 0,5 j | [Réglé le 02/01/2027](status:success) |
 
 D1 à D6 viennent des 24 cas `knownbug` : chaque test décrit le comportement attendu et s'active quand le bug est corrigé. Pour les voir échouer :
 
@@ -131,6 +129,6 @@ RUN_KNOWN_BUGS=1 go test ./...
 ## 4\. Prochaines étapes
 
 1. Corriger D1, puis D2.
-2. Faire relire les exceptions de `apps/ai` et `apps/mobile` par leurs équipes.
-3. Ajouter `golangci-lint` à la CI (D7 puis D8).
+2. Ajouter `golangci-lint` à la CI (D7 puis D8).
+3. Mettre en place la vérification de types Python (D11, issue [#407](https://github.com/Ascension-EIP/Ascension/issues/407)).
 4. Refaire la mesure en mai 2027 et remplir la section 1.4.
