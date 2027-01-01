@@ -164,6 +164,31 @@ tasks:
       - 'install'
       - 'root:schemas-generate'
 
+  # Performance indicators of objective D (pose RTF, holds.detect, pathfinding.compute) on a fixed dataset.
+  # Usage: moon run ai:benchmark -- --dataset resources/benchmark --repetitions 5 [--only pose holds pathfinding]
+  # Writes benchmarks/<date>/runs.csv, summary.json and report.md (layout of the dataset: scripts/benchmark.py).
+  benchmark:
+    command: 'uv'
+    args: ['run', 'python', 'scripts/benchmark.py']
+    env:
+      LOG_LEVEL: 'warning'
+    options:
+      cache: false
+    deps:
+      - 'install'
+      - 'setup'
+      - 'setup-benchmark'
+      - 'root:schemas-generate'
+
+  # Benchmark videos (resources/benchmark/manifest.json, not versioned) and route photo copies: present videos are kept.
+  setup-benchmark:
+    command: 'uv'
+    args: ['run', 'python', 'scripts/download_benchmark.py']
+    options:
+      cache: false
+    deps:
+      - 'install'
+
   clean:
     script: |
       rm -rf .venv .ruff_cache .pytest_cache coverage.xml
