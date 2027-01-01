@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"uuid"
@@ -24,11 +25,12 @@ type PoseAnalysisService struct {
 	cfg           config.StorageConfig
 	poseAnalysisR model.PoseAnalysisRepository
 	videoR        model.VideoRepository
+	friendshipR   model.FriendshipRepository
 	queue         model.PoseAnalysisQueue
 }
 
-func NewPoseAnalysisService(cfg config.StorageConfig, poseAnalysisR model.PoseAnalysisRepository, videoR model.VideoRepository, queue model.PoseAnalysisQueue) PoseAnalysisService {
-	return PoseAnalysisService{cfg: cfg, poseAnalysisR: poseAnalysisR, videoR: videoR, queue: queue}
+func NewPoseAnalysisService(cfg config.StorageConfig, poseAnalysisR model.PoseAnalysisRepository, videoR model.VideoRepository, friendshipR model.FriendshipRepository, queue model.PoseAnalysisQueue) PoseAnalysisService {
+	return PoseAnalysisService{cfg: cfg, poseAnalysisR: poseAnalysisR, videoR: videoR, friendshipR: friendshipR, queue: queue}
 }
 
 func (s *PoseAnalysisService) TriggerPoseAnalysis(ctx context.Context, userID uuid.UUID, poseAnalysisConfig model.PoseAnalysisConfig) (model.PoseAnalysis, error) {
@@ -61,10 +63,30 @@ func (s *PoseAnalysisService) TriggerPoseAnalysis(ctx context.Context, userID uu
 	return analysis, nil
 }
 
-func (s *PoseAnalysisService) GetPoseAnalysisByID(ctx context.Context, videoID uuid.UUID) (model.PoseAnalysis, error) {
-	analysis, err := s.poseAnalysisR.GetPoseAnalysisByFilter(ctx, model.PoseAnalysisFilter{ID: &videoID})
+// GetPoseAnalysisByID returns an analysis viewerID may see: their own, a friend's one shared
+// with friends, or a public one. An analysis hidden from the viewer gives the same
+// model.ErrAnalysisNotFound as an unknown one, so its existence does not leak.
+func (s *PoseAnalysisService) GetPoseAnalysisByID(ctx context.Context, viewerID uuid.UUID, id uuid.UUID) (model.PoseAnalysis, error) {
+	analysis, err := s.poseAnalysisR.GetPoseAnalysisByFilter(ctx, model.PoseAnalysisFilter{ID: &id})
+	if err != nil {
+		return model.PoseAnalysis{}, analysisNotFound(err)
+	}
+
+	video, err := s.videoR.GetVideoByFilter(ctx, model.VideoFilter{ID: &analysis.VideoID})
+	if err != nil {
+		return model.PoseAnalysis{}, analysisNotFound(err)
+	}
+
+	relation, _, err := relationBetween(ctx, s.friendshipR, viewerID, video.UserID)
+	if errors.Is(err, model.ErrUserNotFound) {
+		return model.PoseAnalysis{}, model.ErrAnalysisNotFound
+	}
 	if err != nil {
 		return model.PoseAnalysis{}, err
+	}
+
+	if !slices.Contains(visibleTo(relation), analysis.Visibility) {
+		return model.PoseAnalysis{}, model.ErrAnalysisNotFound
 	}
 
 	return analysis, nil

@@ -271,7 +271,7 @@ func TestTriggeredAnalysisJoinsTheSessionOfItsVideo(t *testing.T) {
 	ctx := context.Background()
 	repo := memrepo.New()
 	sessionS := newTestClimbingSessionService(repo)
-	poseAnalysisS := NewPoseAnalysisService(config.StorageConfig{}, repo, repo, fakeQueue{})
+	poseAnalysisS := NewPoseAnalysisService(config.StorageConfig{}, repo, repo, repo, fakeQueue{})
 	userID := uuid.NewV7()
 	session := mustStart(t, sessionS, userID, model.ClimbingSessionConfig{Visibility: model.VisibilityPrivate})
 
@@ -380,7 +380,7 @@ func TestListAnalyses(t *testing.T) {
 	ctx := context.Background()
 	repo := memrepo.New()
 	sessionS := newTestClimbingSessionService(repo)
-	poseAnalysisS := NewPoseAnalysisService(config.StorageConfig{}, repo, repo, fakeQueue{})
+	poseAnalysisS := NewPoseAnalysisService(config.StorageConfig{}, repo, repo, repo, fakeQueue{})
 	userID := uuid.NewV7()
 	session := mustStart(t, sessionS, userID, model.ClimbingSessionConfig{Visibility: model.VisibilityPrivate})
 

@@ -80,7 +80,7 @@ func newTestAPI(t *testing.T, repo testRepo) *testAPI {
 	videoH := handler.NewVideoHandler(&videoS)
 	sessionS := service.NewClimbingSessionService(repo, repo, repo, repo)
 	sessionH := handler.NewClimbingSessionHandler(&sessionS)
-	poseAnalysisS := service.NewPoseAnalysisService(config.StorageConfig{}, repo, repo, queue)
+	poseAnalysisS := service.NewPoseAnalysisService(config.StorageConfig{}, repo, repo, repo, queue)
 	poseAnalysisH := handler.NewPoseAnalysisHandler(&poseAnalysisS)
 	adviceS := service.NewAdviceService(config.StorageConfig{}, repo, repo, queue)
 	adviceH := handler.NewAdviceHandler(&adviceS)

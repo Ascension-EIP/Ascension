@@ -324,11 +324,17 @@ const docTemplate = `{
                     "401": {
                         "description": "Missing or invalid access token"
                     },
+                    "404": {
+                        "description": "Unknown analysis, or not visible to the user",
+                        "schema": {
+                            "$ref": "#/definitions/response.Error"
+                        }
+                    },
                     "429": {
                         "description": "Too many requests"
                     },
                     "500": {
-                        "description": "Unknown analysis, or unexpected failure",
+                        "description": "Unexpected failure",
                         "schema": {
                             "$ref": "#/definitions/response.Error"
                         }

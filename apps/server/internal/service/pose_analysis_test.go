@@ -40,7 +40,7 @@ func (q *recordingQueue) PublishPoseDetectRequested(_ context.Context, req share
 func TestTriggerAnalysisPublishesThePoseDetectRequest(t *testing.T) {
 	repo := memrepo.New()
 	queue := &recordingQueue{}
-	s := NewPoseAnalysisService(config.StorageConfig{}, repo, repo, queue)
+	s := NewPoseAnalysisService(config.StorageConfig{}, repo, repo, repo, queue)
 	userID := uuid.NewV7()
 	video := model.Video{ID: uuid.NewV7(), UserID: userID, ObjectKey: "user/video.mp4", Status: model.VideoStatusCompleted}
 	repo.PutVideo(video)
@@ -65,7 +65,7 @@ func TestTriggerAnalysisPublishesThePoseDetectRequest(t *testing.T) {
 
 func TestTriggerAnalysisFailsWhenTheJobCannotBePublished(t *testing.T) {
 	repo := memrepo.New()
-	s := NewPoseAnalysisService(config.StorageConfig{}, repo, repo, &recordingQueue{err: errors.New("broker down")})
+	s := NewPoseAnalysisService(config.StorageConfig{}, repo, repo, repo, &recordingQueue{err: errors.New("broker down")})
 	userID := uuid.NewV7()
 	video := model.Video{ID: uuid.NewV7(), UserID: userID, ObjectKey: "k.mp4", Status: model.VideoStatusCompleted}
 	repo.PutVideo(video)
@@ -138,7 +138,7 @@ func TestTriggerAnalysisRejects(t *testing.T) {
 			repo.PutVideo(completed)
 			repo.PutVideo(pending)
 			queue := &recordingQueue{}
-			s := NewPoseAnalysisService(config.StorageConfig{}, repo, repo, queue)
+			s := NewPoseAnalysisService(config.StorageConfig{}, repo, repo, repo, queue)
 
 			_, err := s.TriggerPoseAnalysis(ctx, tt.userID, tt.config)
 			if err == nil || (tt.wantErr != nil && !errors.Is(err, tt.wantErr)) {
@@ -154,7 +154,7 @@ func TestTriggerAnalysisRejects(t *testing.T) {
 		repo := memrepo.New()
 		repo.PutVideo(completed)
 		queue := &recordingQueue{}
-		s := NewPoseAnalysisService(config.StorageConfig{}, failingAnalysisRepo{repo}, repo, queue)
+		s := NewPoseAnalysisService(config.StorageConfig{}, failingAnalysisRepo{repo}, repo, repo, queue)
 
 		if _, err := s.TriggerPoseAnalysis(ctx, userID, model.PoseAnalysisConfig{VideoID: completed.ID, Type: model.AnalysisType2D, Visibility: model.VisibilityPrivate}); !errors.Is(err, errRepo) {
 			t.Errorf("TriggerPoseAnalysis() error = %v, want %v", err, errRepo)
@@ -167,7 +167,7 @@ func TestTriggerAnalysisRejects(t *testing.T) {
 
 func TestTriggerAnalysisStoresAPendingAnalysis(t *testing.T) {
 	repo := memrepo.New()
-	s := NewPoseAnalysisService(config.StorageConfig{}, repo, repo, &recordingQueue{})
+	s := NewPoseAnalysisService(config.StorageConfig{}, repo, repo, repo, &recordingQueue{})
 	userID := uuid.NewV7()
 	video := model.Video{ID: uuid.NewV7(), UserID: userID, ObjectKey: "k.mp4", Status: model.VideoStatusCompleted}
 	repo.PutVideo(video)
@@ -177,22 +177,22 @@ func TestTriggerAnalysisStoresAPendingAnalysis(t *testing.T) {
 		t.Fatalf("TriggerPoseAnalysis() error = %v", err)
 	}
 
-	stored, err := s.GetPoseAnalysisByID(context.Background(), analysis.ID)
+	stored, err := s.GetPoseAnalysisByID(context.Background(), userID, analysis.ID)
 	if err != nil {
 		t.Fatalf("GetPoseAnalysisByID() error = %v", err)
 	}
 	if stored.VideoID != video.ID || stored.Type != model.AnalysisType3D || stored.Visibility != model.VisibilityPublic || stored.Status != model.JobStatusPending {
 		t.Errorf("stored = %+v, want a pending 3d public analysis of the video", stored)
 	}
-	if _, err := s.GetPoseAnalysisByID(context.Background(), uuid.NewV7()); !errors.Is(err, model.ErrNotFound) {
-		t.Errorf("GetPoseAnalysisByID(unknown) error = %v, want ErrNotFound", err)
+	if _, err := s.GetPoseAnalysisByID(context.Background(), userID, uuid.NewV7()); !errors.Is(err, model.ErrAnalysisNotFound) {
+		t.Errorf("GetPoseAnalysisByID(unknown) error = %v, want ErrAnalysisNotFound", err)
 	}
 }
 
 func TestListAnalysesPage(t *testing.T) {
 	ctx := context.Background()
 	repo := memrepo.New()
-	s := NewPoseAnalysisService(config.StorageConfig{}, repo, repo, &recordingQueue{})
+	s := NewPoseAnalysisService(config.StorageConfig{}, repo, repo, repo, &recordingQueue{})
 	userID := uuid.NewV7()
 	for range 3 {
 		video := model.Video{ID: uuid.NewV7(), UserID: userID, ObjectKey: "k.mp4", Status: model.VideoStatusCompleted}
@@ -211,7 +211,7 @@ func TestListAnalysesPage(t *testing.T) {
 		t.Errorf("page = (%d analyses, total %d, %+v), want (2, 3, %+v)", len(page.Analyses), page.Total, page.Pagination, pagination)
 	}
 
-	failing := NewPoseAnalysisService(config.StorageConfig{}, failingAnalysisRepo{repo}, repo, &recordingQueue{})
+	failing := NewPoseAnalysisService(config.StorageConfig{}, failingAnalysisRepo{repo}, repo, repo, &recordingQueue{})
 	if _, err := failing.ListPoseAnalyses(ctx, userID, pagination); !errors.Is(err, errRepo) {
 		t.Errorf("ListPoseAnalyses() error = %v, want %v", err, errRepo)
 	}
@@ -220,14 +220,14 @@ func TestListAnalysesPage(t *testing.T) {
 func TestPoseAnalysisStaleDetection(t *testing.T) {
 	ctx := context.Background()
 	repo := memrepo.New()
-	s := NewPoseAnalysisService(config.StorageConfig{}, repo, repo, &recordingQueue{})
+	s := NewPoseAnalysisService(config.StorageConfig{}, repo, repo, repo, &recordingQueue{})
 	video := model.Video{ID: uuid.NewV7(), UserID: uuid.NewV7(), Status: model.VideoStatusCompleted}
 	repo.PutVideo(video)
 
 	create := func(createdAt time.Time, status model.JobStatus) uuid.UUID {
 		t.Helper()
 		repo.SetNow(func() time.Time { return createdAt })
-		analysis, err := repo.CreatePoseAnalysis(ctx, model.PoseAnalysis{VideoID: video.ID, Type: model.AnalysisType2D})
+		analysis, err := repo.CreatePoseAnalysis(ctx, model.PoseAnalysis{VideoID: video.ID, Type: model.AnalysisType2D, Visibility: model.VisibilityPrivate})
 		if err != nil {
 			t.Fatalf("CreatePoseAnalysis() error = %v", err)
 		}
@@ -250,7 +250,7 @@ func TestPoseAnalysisStaleDetection(t *testing.T) {
 
 	want := map[uuid.UUID]model.JobStatus{stale: model.JobStatusFailed, recent: model.JobStatusPending, oldRunning: model.JobStatusRunning}
 	for id, status := range want {
-		analysis, err := s.GetPoseAnalysisByID(ctx, id)
+		analysis, err := s.GetPoseAnalysisByID(ctx, video.UserID, id)
 		if err != nil {
 			t.Fatalf("GetPoseAnalysisByID() error = %v", err)
 		}
@@ -258,13 +258,13 @@ func TestPoseAnalysisStaleDetection(t *testing.T) {
 			t.Errorf("analysis %v status = %q, want %q", id, analysis.Status, status)
 		}
 	}
-	failed, _ := s.GetPoseAnalysisByID(ctx, stale)
+	failed, _ := s.GetPoseAnalysisByID(ctx, video.UserID, stale)
 	if failed.Error == nil || *failed.Error != "Job processing timed out" {
 		t.Errorf("Error = %v, want the timeout message", failed.Error)
 	}
 
 	t.Run("forwards the listing error", func(t *testing.T) {
-		failing := NewPoseAnalysisService(config.StorageConfig{}, failingAnalysisRepo{repo}, repo, &recordingQueue{})
+		failing := NewPoseAnalysisService(config.StorageConfig{}, failingAnalysisRepo{repo}, repo, repo, &recordingQueue{})
 		if err := failing.PoseAnalysisStaleDetection(ctx); !errors.Is(err, errRepo) {
 			t.Errorf("PoseAnalysisStaleDetection() error = %v, want %v", err, errRepo)
 		}
@@ -275,7 +275,7 @@ func TestPoseAnalysisStaleDetection(t *testing.T) {
 		create(now.Add(-30*time.Minute), model.JobStatusPending)
 		repo.SetNow(time.Now)
 
-		failing := NewPoseAnalysisService(config.StorageConfig{}, failingAnalysisUpdateRepo{repo}, repo, &recordingQueue{})
+		failing := NewPoseAnalysisService(config.StorageConfig{}, failingAnalysisUpdateRepo{repo}, repo, repo, &recordingQueue{})
 		err := failing.PoseAnalysisStaleDetection(ctx)
 		if !errors.Is(err, errRepo) {
 			t.Fatalf("PoseAnalysisStaleDetection() error = %v, want %v", err, errRepo)

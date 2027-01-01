@@ -58,7 +58,7 @@ func Run(cfg config.Config) {
 	userProfileS := service.NewUserProfileService(&repo)
 	authS := service.NewAuthService(&jwtS, &sessionS, &userS, &userProfileS, &repo)
 	videoS := service.NewVideoService(cfg.Video, cfg.Storage, &storage, &repo, &repo)
-	poseAnalysisS := service.NewPoseAnalysisService(cfg.Storage, &repo, &repo, &queue)
+	poseAnalysisS := service.NewPoseAnalysisService(cfg.Storage, &repo, &repo, &repo, &queue)
 	adviceS := service.NewAdviceService(cfg.Storage, &repo, &repo, &queue)
 	climbingSessionS := service.NewClimbingSessionService(&repo, &repo, &repo, &repo)
 	bodyConstraintS := service.NewUserBodyConstraintService(&repo)
