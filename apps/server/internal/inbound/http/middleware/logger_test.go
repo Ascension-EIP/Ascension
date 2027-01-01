@@ -75,3 +75,36 @@ func TestLoggerLogsUnknownRoutes(t *testing.T) {
 		t.Errorf("logs = %v, want one 404 record", logs)
 	}
 }
+
+func TestLoggerSkipsSuccessfulHealthProbes(t *testing.T) {
+	tests := []struct {
+		name   string
+		method string
+		path   string
+		status int
+		logs   int
+	}{
+		{"GET probe", http.MethodGet, "/healthz", http.StatusOK, 0},
+		{"HEAD probe", http.MethodHead, "/healthz", http.StatusOK, 0},
+		{"failing probe", http.MethodGet, "/healthz", http.StatusServiceUnavailable, 1},
+		{"longer path", http.MethodGet, "/healthz/details", http.StatusOK, 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			records := captureLogs(t)
+			engine := gin.New()
+			engine.Use(Logger())
+			engine.Handle(tt.method, tt.path, func(c *gin.Context) { c.Status(tt.status) })
+
+			rec := serve(engine, tt.method, tt.path, "", nil)
+
+			if rec.Code != tt.status {
+				t.Errorf("status = %d, want %d", rec.Code, tt.status)
+			}
+			if logs := records(); len(logs) != tt.logs {
+				t.Errorf("%d log records, want %d", len(logs), tt.logs)
+			}
+		})
+	}
+}

@@ -15,6 +15,11 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// healthPath is the liveness probe, called every few seconds by Docker and Coolify.
+const healthPath = "/healthz"
+
+// Logger logs every completed request, except the successful liveness probes: they
+// would drown the real traffic. A failing probe is still logged.
 func Logger() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		start := time.Now()
@@ -22,6 +27,10 @@ func Logger() gin.HandlerFunc {
 		c.Next()
 
 		path := c.Request.URL.Path
+		if path == healthPath && c.Writer.Status() < 400 {
+			return
+		}
+
 		rawQuery := c.Request.URL.RawQuery
 		method := c.Request.Method
 		clientIP := c.ClientIP()
