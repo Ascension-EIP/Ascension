@@ -24,16 +24,21 @@ Dataset layout (``--dataset``)::
                            once, untimed, and every hold is on the route.
 
 Models are loaded and each pipeline is warmed up once (untimed) like a long-lived worker.
-Output: ``<out>/<YYYY-MM-DD_HHMMSS>/`` with ``runs.csv`` (every run), ``summary.json`` and ``report.md``.
+Output: ``<out>/<YYYY-MM-DD_HHMMSS>/`` with ``runs.csv`` (every run), ``summary.json`` and ``report.md``, plus
+``profile-<pipeline>.txt`` (cProfile of one extra, untimed run of the slowest item) with ``--profile``.
 
 Usage: moon run ai:benchmark -- --dataset resources/benchmark --repetitions 5
+Protocol (CPU and memory limits of production): docs, complementary-D/measurement-protocol.md.
 """
 
 import argparse
+import cProfile
 import csv
+import io
 import json
 import os
 import platform
+import pstats
 import statistics
 import subprocess
 import sys
@@ -64,6 +69,32 @@ def timed(stages: dict[str, float], name: str, fn: Callable, *args):
     out = fn(*args)
     stages[name] = time.perf_counter() - start
     return out
+
+
+def reset_peak_rss() -> None:
+    """Restart the peak memory counter of the process (Linux only), so that each pipeline has its own peak."""
+    Path("/proc/self/clear_refs").write_text("5")
+
+
+def peak_rss_mb() -> float:
+    """Peak physical memory (RSS) of the process since `reset_peak_rss`."""
+    line = next(line for line in Path("/proc/self/status").read_text().splitlines() if line.startswith("VmHWM"))
+    return round(int(line.split()[1]) / 1024, 1)
+
+
+def cpu_quota() -> float | None:
+    """CPU limit of the process (cgroup v2, set by Docker ``cpus`` or systemd ``CPUQuota``), None without limit."""
+    group = Path("/sys/fs/cgroup") / Path("/proc/self/cgroup").read_text().strip().rsplit(":", 1)[-1].lstrip("/")
+    limits = [(folder / "cpu.max").read_text().split() for folder in (group, *group.parents) if (folder / "cpu.max").exists()]
+    return min((int(quota) / int(period) for quota, period in limits if quota != "max"), default=None)
+
+
+def profile(runner, item: Path) -> str:
+    """The 40 functions with the highest cumulative time, for one run of ``item``."""
+    profiler, text = cProfile.Profile(), io.StringIO()
+    profiler.runcall(runner, item)
+    pstats.Stats(profiler, stream=text).sort_stats("cumulative").print_stats(40)
+    return text.getvalue()
 
 
 def files(folder: Path, patterns: tuple[str, ...]) -> list[Path]:
@@ -219,7 +250,8 @@ def environment(dataset: Path, repetitions: int) -> dict:
         "dirty": bool(git("status", "--porcelain")),
         "host": platform.node(),
         "cpu": cpu,
-        "cpu_count": os.cpu_count(),
+        "cpu_count": len(os.sched_getaffinity(0)),
+        "cpu_quota": cpu_quota(),
         "python": platform.python_version(),
         "versions": {p: version(p) for p in ("onnxruntime", "mediapipe", "opencv-contrib-python", "numpy")},
         "dataset": str(dataset),
@@ -237,7 +269,8 @@ def markdown(env: dict, summary: dict) -> str:
         f"# AI pipelines benchmark — {env['date'][:10]}",
         "",
         (
-            f"Commit `{env['commit']}`{' (uncommitted changes)' if env['dirty'] else ''}, {env['cpu']} ({env['cpu_count']} threads), "
+            f"Commit `{env['commit']}`{' (uncommitted changes)' if env['dirty'] else ''}, {env['cpu']} ({env['cpu_count']} threads, "
+            f"{'limited to ' + format(env['cpu_quota'], 'g') + ' CPUs' if env['cpu_quota'] else 'no CPU limit'}), "
             f"Python {env['python']}, {env['repetitions']} repetitions, dataset `{env['dataset']}`."
         ),
         "",
@@ -245,13 +278,13 @@ def markdown(env: dict, summary: dict) -> str:
         "",
         "## Indicators",
         "",
-        "| Pipeline | Indicator | Runs | Median | p95 | Max | Target | Result |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| Pipeline | Indicator | Runs | Median | p95 | Max | Peak RSS (MB) | Target | Result |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for pipeline, s in summary.items():
         target = f"p95 {'<=' if pipeline == 'pose' else '<'} {s['target_p95']} {s['unit']}" + (f", max < {s['target_max']} {s['unit']}" if s["target_max"] else "")
         lines.append(
-            f"| {pipeline} | {s['indicator']} ({s['unit']}) | {s['runs']} | {s['median']:.3f} | {s['p95']:.3f} | {s['max']:.3f} | {target} | {'**Pass**' if s['passed'] else '**Fail**'} |"
+            f"| {pipeline} | {s['indicator']} ({s['unit']}) | {s['runs']} | {s['median']:.3f} | {s['p95']:.3f} | {s['max']:.3f} | {s['peak_rss_mb']:.0f} | {target} | {'**Pass**' if s['passed'] else '**Fail**'} |"
         )
     lines += ["", "---", "", "## Stages (median seconds per run)", ""]
     for pipeline, s in summary.items():
@@ -267,6 +300,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=Path("benchmarks"))
     parser.add_argument("--repetitions", type=int, default=5)
     parser.add_argument("--only", nargs="+", choices=list(TARGETS), default=list(TARGETS))
+    parser.add_argument("--profile", action="store_true", help="also write the cProfile of the slowest item of each pipeline")
     args = parser.parse_args()
 
     sources = {
@@ -274,16 +308,21 @@ def main() -> None:
         "holds": (files(args.dataset / "photos", PHOTOS), holds_runner),
         "pathfinding": (files(args.dataset / "routes", PHOTOS), pathfinding_runner),
     }
-    rows, summary = [], {}
+    rows, summary, profiles = [], {}, {}
     for pipeline in args.only:
         items, make_runner = sources[pipeline]
         if not items:
             sys.exit(f"{pipeline}: no file in {args.dataset} (see the dataset layout in scripts/benchmark.py)")
-        measured = measure(pipeline, items, make_runner(), args.repetitions)
+        reset_peak_rss()
+        runner = make_runner()
+        measured = measure(pipeline, items, runner, args.repetitions)
         rows += measured
-        summary[pipeline] = summarize(pipeline, measured)
+        summary[pipeline] = summarize(pipeline, measured) | {"peak_rss_mb": peak_rss_mb()}
+        if args.profile:
+            slowest = summary[pipeline]["slowest_item"]
+            profiles[pipeline] = profile(runner, next(i for i in items if i.name == slowest))
 
-    env = environment(args.dataset.resolve(), args.repetitions)
+    env = environment(args.dataset, args.repetitions)
     out = args.out / datetime.now().strftime("%Y-%m-%d_%H%M%S")
     out.mkdir(parents=True)
     with (out / "runs.csv").open("w", newline="") as f:
@@ -292,6 +331,8 @@ def main() -> None:
         writer.writeheader()
         writer.writerows(rows)
     (out / "summary.json").write_text(json.dumps({"environment": env, "indicators": summary}, indent=2))
+    for pipeline, text in profiles.items():
+        (out / f"profile-{pipeline}.txt").write_text(text)
     (out / "report.md").write_text(markdown(env, summary) + "\n")
     print(markdown(env, summary))
     print(f"\nWrote {out}", file=sys.stderr)

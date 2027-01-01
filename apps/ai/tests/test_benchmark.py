@@ -29,3 +29,11 @@ def test_pathfinding_fails_on_max_even_with_a_good_p95():
 def test_pose_target_is_inclusive():
     assert benchmark.summarize("pose", _rows([1.0] * 5))["passed"]
     assert not benchmark.summarize("pose", _rows([1.1] * 5))["passed"]
+
+
+def test_peak_rss_restarts_for_each_pipeline():
+    block = bytearray(200 * 1024 * 1024)
+    high = benchmark.peak_rss_mb()
+    del block
+    benchmark.reset_peak_rss()
+    assert benchmark.peak_rss_mb() < high - 150

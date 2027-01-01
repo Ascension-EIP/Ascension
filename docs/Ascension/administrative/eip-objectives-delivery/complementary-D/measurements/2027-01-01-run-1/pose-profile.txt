@@ -1,0 +1,48 @@
+         846230 function calls (828557 primitive calls) in 11.920 seconds
+
+   Ordered by: cumulative time
+   List reduced from 515 to 40 due to restriction <40>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.004    0.004   11.926   11.926 apps/ai/scripts/benchmark.py:114(run)
+        2    0.000    0.000   11.922    5.961 apps/ai/scripts/benchmark.py:67(timed)
+        1    0.000    0.000   11.714   11.714 apps/ai/scripts/benchmark.py:116(<lambda>)
+        1    0.000    0.000   11.714   11.714 apps/ai/src/worker/_1_mediapipe/_1_pose_skeleton.py:175(process)
+        1    0.031    0.031   11.714   11.714 apps/ai/src/worker/_1_mediapipe/_1_pose_skeleton.py:111(landmark_video)
+     1102    0.009    0.000   10.521    0.010 apps/ai/.venv/lib/python3.11/site-packages/mediapipe/tasks/python/core/serial_dispatcher.py:70(shutdown_aware_handler)
+     1102    0.013    0.000   10.468    0.009 ~/.local/share/uv/python/cpython-3.11.16-linux-x86_64-gnu/lib/python3.11/concurrent/futures/_base.py:428(result)
+      552    0.003    0.000   10.457    0.019 apps/ai/.venv/lib/python3.11/site-packages/mediapipe/tasks/python/core/mediapipe_c_utils.py:124(dispatcher_wrapper)
+     1106    0.008    0.000   10.452    0.009 ~/.local/share/uv/python/cpython-3.11.16-linux-x86_64-gnu/lib/python3.11/threading.py:295(wait)
+     2224   10.438    0.005   10.438    0.005 {method 'acquire' of '_thread.lock' objects}
+      550    0.010    0.000   10.233    0.019 apps/ai/.venv/lib/python3.11/site-packages/mediapipe/tasks/python/vision/pose_landmarker.py:483(detect_for_video)
+      551    0.001    0.000    0.381    0.001 apps/ai/.venv/lib/python3.11/site-packages/rich/progress.py:104(track)
+      551    0.002    0.000    0.378    0.001 apps/ai/.venv/lib/python3.11/site-packages/rich/progress.py:1192(track)
+      551    0.002    0.000    0.375    0.001 apps/ai/src/worker/_1_mediapipe/_1_pose_skeleton.py:90(read_frames)
+      551    0.373    0.001    0.373    0.001 {method 'read' of 'cv2.VideoCapture' objects}
+        1    0.000    0.000    0.346    0.346 apps/ai/.venv/lib/python3.11/site-packages/mediapipe/tasks/python/vision/pose_landmarker.py:594(__exit__)
+        2    0.000    0.000    0.346    0.173 apps/ai/.venv/lib/python3.11/site-packages/mediapipe/tasks/python/vision/pose_landmarker.py:581(close)
+      550    0.004    0.000    0.308    0.001 apps/ai/src/worker/_1_mediapipe/_1_pose_skeleton.py:78(format_frame)
+      550    0.186    0.000    0.225    0.000 apps/ai/.venv/lib/python3.11/site-packages/mediapipe/tasks/python/vision/core/image.py:234(__init__)
+        1    0.003    0.003    0.208    0.208 apps/ai/scripts/benchmark.py:117(<lambda>)
+     1100    0.020    0.000    0.205    0.000 apps/ai/src/worker/_1_mediapipe/pose_geometry.py:53(frame_angles)
+     8196    0.056    0.000    0.146    0.000 apps/ai/src/worker/_1_mediapipe/pose_geometry.py:44(angle)
+      550    0.141    0.000    0.141    0.000 {cvtColor}
+      550    0.002    0.000    0.132    0.000 apps/ai/src/worker/_1_mediapipe/_1_pose_skeleton.py:64(format_landmarks)
+      550    0.047    0.000    0.130    0.000 apps/ai/src/worker/_1_mediapipe/_1_pose_skeleton.py:67(<dictcomp>)
+        1    0.035    0.035    0.118    0.118 apps/ai/src/worker/_1_mediapipe/_2_pose_filter.py:53(filter_frames)
+      550    0.012    0.000    0.089    0.000 apps/ai/.venv/lib/python3.11/site-packages/mediapipe/tasks/python/vision/pose_landmarker.py:77(from_ctypes)
+        1    0.000    0.000    0.064    0.064 apps/ai/.venv/lib/python3.11/site-packages/pydantic/main.py:748(model_validate)
+        1    0.064    0.064    0.064    0.064 {method 'validate_python' of 'pydantic_core._pydantic_core.SchemaValidator' objects}
+   138471    0.060    0.000    0.060    0.000 {built-in method builtins.round}
+    20814    0.031    0.000    0.060    0.000 apps/ai/.venv/lib/python3.11/site-packages/numpy/linalg/_linalg.py:2599(norm)
+      550    0.003    0.000    0.055    0.000 apps/ai/.venv/lib/python3.11/site-packages/mediapipe/tasks/python/core/mediapipe_c_utils.py:77(dispatcher_wrapper)
+        1    0.000    0.000    0.042    0.042 apps/ai/src/worker/_1_mediapipe/_1_pose_skeleton.py:51(create_landmarker)
+        1    0.000    0.000    0.042    0.042 apps/ai/.venv/lib/python3.11/site-packages/mediapipe/tasks/python/vision/pose_landmarker.py:386(create_from_options)
+      533    0.012    0.000    0.042    0.000 apps/ai/.venv/lib/python3.11/site-packages/mediapipe/tasks/python/vision/pose_landmarker.py:86(<listcomp>)
+     1102    0.010    0.000    0.037    0.000 ~/.local/share/uv/python/cpython-3.11.16-linux-x86_64-gnu/lib/python3.11/concurrent/futures/thread.py:161(submit)
+    32784    0.010    0.000    0.035    0.000 apps/ai/src/worker/_1_mediapipe/pose_geometry.py:58(<genexpr>)
+      533    0.008    0.000    0.034    0.000 apps/ai/.venv/lib/python3.11/site-packages/mediapipe/tasks/python/vision/pose_landmarker.py:94(<listcomp>)
+        1    0.000    0.000    0.033    0.033 apps/ai/src/worker/_1_mediapipe/_2_pose_filter.py:90(<listcomp>)
+     8196    0.008    0.000    0.033    0.000 apps/ai/.venv/lib/python3.11/site-packages/numpy/_core/fromnumeric.py:2207(clip)
+
+

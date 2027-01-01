@@ -1,0 +1,48 @@
+         3218732 function calls (3218692 primitive calls) in 12.581 seconds
+
+   Ordered by: cumulative time
+   List reduced from 302 to 40 due to restriction <40>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000   12.582   12.582 apps/ai/scripts/benchmark.py:164(run)
+        5    0.000    0.000   12.582    2.516 apps/ai/scripts/benchmark.py:67(timed)
+        1    0.001    0.001   10.172   10.172 apps/ai/src/worker/_4_pathfinding/_1_depth.py:100(__call__)
+        1    0.000    0.000    9.872    9.872 apps/ai/.venv/lib/python3.11/site-packages/onnxruntime/capi/onnxruntime_inference_collection.py:383(run)
+        1    9.872    9.872    9.872    9.872 {built-in method onnxruntime.capi.onnxruntime_pybind11_state.run}
+        1    0.010    0.010    1.423    1.423 apps/ai/src/worker/_4_pathfinding/_0_wall.py:253(estimate_wall)
+        1    0.534    0.534    1.224    1.224 apps/ai/src/worker/_4_pathfinding/_0_wall.py:81(fit_plane)
+        1    0.000    0.000    0.949    0.949 apps/ai/src/worker/_4_pathfinding/_4_pathfinding.py:220(find_beta_for_route)
+        1    0.007    0.007    0.948    0.948 apps/ai/src/worker/_4_pathfinding/_2_beta.py:450(find_beta)
+        1    0.153    0.153    0.941    0.941 apps/ai/src/worker/_4_pathfinding/_2_beta.py:203(_search)
+        1    0.535    0.535    0.535    0.535 apps/ai/.venv/lib/python3.11/site-packages/numpy/linalg/_linalg.py:1667(svd)
+   281479    0.208    0.000    0.496    0.000 apps/ai/src/worker/_4_pathfinding/_2_beta.py:348(successors)
+   276402    0.158    0.000    0.231    0.000 apps/ai/src/worker/_4_pathfinding/_2_beta.py:334(move_cost)
+     1550    0.216    0.000    0.216    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+    48416    0.045    0.000    0.169    0.000 apps/ai/src/worker/_4_pathfinding/_2_beta.py:307(heuristic)
+        3    0.000    0.000    0.115    0.038 apps/ai/.venv/lib/python3.11/site-packages/numpy/_core/_methods.py:115(_mean)
+        2    0.000    0.000    0.115    0.057 {method 'mean' of 'numpy.ndarray' objects}
+        1    0.000    0.000    0.105    0.105 apps/ai/src/worker/_4_pathfinding/_1_depth.py:53(solve_shift_focal)
+      377    0.101    0.000    0.105    0.000 apps/ai/src/worker/_4_pathfinding/_1_depth.py:73(fit)
+        5    0.103    0.021    0.103    0.021 {resize}
+     1333    0.000    0.000    0.102    0.000 {method 'sum' of 'numpy.ndarray' objects}
+     1333    0.000    0.000    0.101    0.000 apps/ai/.venv/lib/python3.11/site-packages/numpy/_core/_methods.py:47(_sum)
+        1    0.000    0.000    0.100    0.100 apps/ai/src/worker/_4_pathfinding/_1_depth.py:78(<listcomp>)
+        2    0.000    0.000    0.100    0.050 apps/ai/.venv/lib/python3.11/site-packages/numpy/lib/_function_base_impl.py:5050(meshgrid)
+        6    0.000    0.000    0.099    0.017 apps/ai/.venv/lib/python3.11/site-packages/numpy/lib/_function_base_impl.py:5196(<genexpr>)
+        4    0.099    0.025    0.099    0.025 {method 'copy' of 'numpy.ndarray' objects}
+    43336    0.050    0.000    0.096    0.000 apps/ai/src/worker/_4_pathfinding/_2_beta.py:297(climb_bound)
+        1    0.042    0.042    0.092    0.092 apps/ai/src/worker/_4_pathfinding/_0_wall.py:41(unproject)
+        1    0.000    0.000    0.089    0.089 apps/ai/src/worker/_4_pathfinding/_1_depth.py:44(view_plane_uv)
+   276404    0.077    0.000    0.077    0.000 apps/ai/src/worker/_4_pathfinding/_2_beta.py:283(canon)
+   281815    0.044    0.000    0.075    0.000 {built-in method builtins.sum}
+   791452    0.057    0.000    0.057    0.000 {built-in method builtins.max}
+        2    0.039    0.019    0.039    0.019 apps/ai/.venv/lib/python3.11/site-packages/numpy/_core/shape_base.py:378(stack)
+        1    0.000    0.000    0.035    0.035 apps/ai/src/worker/_3_holds/_0_hold_detect.py:31(read_image)
+        1    0.035    0.035    0.035    0.035 {imread}
+        1    0.000    0.000    0.032    0.032 apps/ai/.venv/lib/python3.11/site-packages/numpy/lib/_function_base_impl.py:3902(median)
+        1    0.000    0.000    0.032    0.032 apps/ai/.venv/lib/python3.11/site-packages/numpy/lib/_function_base_impl.py:3815(_ureduce)
+        1    0.000    0.000    0.032    0.032 apps/ai/.venv/lib/python3.11/site-packages/numpy/lib/_function_base_impl.py:3991(_median)
+        1    0.000    0.000    0.031    0.031 apps/ai/.venv/lib/python3.11/site-packages/numpy/_core/fromnumeric.py:732(partition)
+   314676    0.030    0.000    0.030    0.000 apps/ai/src/worker/_4_pathfinding/_2_beta.py:337(<genexpr>)
+
+
