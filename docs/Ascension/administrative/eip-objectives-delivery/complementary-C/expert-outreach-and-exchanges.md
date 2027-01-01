@@ -14,24 +14,24 @@ Ce document centralise le registre des prises de contact avec les experts techni
 
 ## Registre de suivi (Outreach Register)
 
-| Expert             | Profil / Affiliation                                                      | Canal & origine                                                       | Premier contact | Statut                                                                                | Détails                                    |
-| :----------------- | :------------------------------------------------------------------------ | :-------------------------------------------------------------------- | :-------------- | :------------------------------------------------------------------------------------ | :----------------------------------------- |
-| **Lionel Reveret** | Directeur de recherche, INRIA Grenoble Rhône-Alpes (projet PerfAnalytics) | Mise en relation par Ilyes Talbi (mentor EIP, ancien stagiaire IRMES) | 09/11/2026      | Clos — sans réponse après relance (abandonné suite au suivi mentorat n°5 du 05/12/2026) | [Voir les échanges](#lionel-reveret-inria) |
+| Expert | Profil / Affiliation | Canal & origine | Premier contact | Statut | Détails |
+| --- | --- | --- | --- | --- | --- |
+| **Lionel Reveret** | Directeur de recherche, INRIA Grenoble Rhône-Alpes (projet PerfAnalytics) | Mise en relation par Ilyes Talbi (mentor EIP, ancien stagiaire IRMES) | 09/11/2026 | Clos — sans réponse après relance (abandonné suite au suivi mentorat n°5 du 05/12/2026) | [Voir les échanges](#lionel-reveret-inria) |
 
 ---
 
 ## Lionel Reveret (INRIA)
 
-### 1. Transmission du questionnaire préparatoire au mentor
+### 1\. Transmission du questionnaire préparatoire au mentor
 
-| Métadonnée       | Détail                                                                                                                                                                                                                    |
-| :--------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Date**         | Vendredi 30 octobre 2026 à 14:19 (heure de Paris)                                                                                                                                                                         |
-| **De**           | Nicolas Toro `<nicolas.toro@epitech.eu>`                                                                                                                                                                                  |
-| **À**            | Ilyes TALBI `<ilyestalbi75@gmail.com>`                                                                                                                                                                                    |
-| **Cc**           | Christophe Vandevoir `<christophe.vandevoir@epitech.eu>`, Olivier Pouech `<olivier.pouech@epitech.eu>`, Lou Pellegrino `<lou.pellegrino@epitech.eu>`, Gianni Tuero `<gianni.tuero@epitech.eu>`, `ascension.eip@gmail.com` |
-| **Objet**        | Document pour Lionel - Groupe EIP Ascension                                                                                                                                                                               |
-| **Pièce jointe** | `Questionnaire pour Lionel REVERET - Ascension.pdf` ([Version Markdown](./questionnaire-for-lionel-reveret.md))                                                                                                           |
+| Métadonnée | Détail |
+| --- | --- |
+| **Date** | Vendredi 30 octobre 2026 à 14:19 (heure de Paris) |
+| **De** | Nicolas Toro `<nicolas.toro@epitech.eu>` |
+| **À** | Ilyes TALBI `<ilyestalbi75@gmail.com>` |
+| **Cc** | Christophe Vandevoir `<christophe.vandevoir@epitech.eu>`, Olivier Pouech `<olivier.pouech@epitech.eu>`, Lou Pellegrino `<lou.pellegrino@epitech.eu>`, Gianni Tuero `<gianni.tuero@epitech.eu>`, `ascension.eip@gmail.com` |
+| **Objet** | Document pour Lionel - Groupe EIP Ascension |
+| **Pièce jointe** | `Questionnaire pour Lionel REVERET - Ascension.pdf` ([Version Markdown](questionnaire-for-lionel-reveret.md)) |
 
 > Bonjour Ilyes,
 >
@@ -45,17 +45,17 @@ Ce document centralise le registre des prises de contact avec les experts techni
 >
 > Cordialement,
 >
-> **Nicolas TORO**  
-> _Chef d'équipe de l'EIP Ascension_
+> **Nicolas Toro**\
+> *Chef d'équipe de l'EIP Ascension*
 
-### 2. Mise en relation par le mentor avec Lionel Reveret
+### 2\. Mise en relation par le mentor avec Lionel Reveret
 
-| Métadonnée | Détail                                                                               |
-| :--------- | :----------------------------------------------------------------------------------- |
-| **Date**   | Lundi 9 novembre 2026 à 08:36 (heure de Paris / 15:36 +0800)                         |
-| **De**     | Ilyes TALBI `<ilyestalbi75@gmail.com>`                                               |
-| **À**      | Lionel REVERET `<lionel.reveret@inria.fr>`, Nicolas Toro `<nicolas.toro@epitech.eu>` |
-| **Objet**  | Computer vision et escalade - Mise en relation projet EPITECH                        |
+| Métadonnée | Détail |
+| --- | --- |
+| **Date** | Lundi 9 novembre 2026 à 08:36 (heure de Paris / 15:36 +0800) |
+| **De** | Ilyes TALBI `<ilyestalbi75@gmail.com>` |
+| **À** | Lionel REVERET `<lionel.reveret@inria.fr>`, Nicolas Toro `<nicolas.toro@epitech.eu>` |
+| **Objet** | Computer vision et escalade - Mise en relation projet EPITECH |
 
 > Bonjour Lionel,
 >
@@ -67,20 +67,20 @@ Ce document centralise le registre des prises de contact avec les experts techni
 >
 > @Nicolas Toro `<nicolas.toro@epitech.eu>` est en copie de ce mail, si tu peux lui proposer quelques disponibilités il assurera la coordination avec les autres membres du groupe.
 >
-> Merci d'avance, et au plaisir d'avoir de tes nouvelles,  
+> Merci d'avance, et au plaisir d'avoir de tes nouvelles,\
 > Ilyes
 
-### 3. Suivi intermédiaire auprès du mentor (délai de 3 jours sans réponse)
+### 3\. Suivi intermédiaire auprès du mentor (délai de 3 jours sans réponse)
 
 Conformément au processus convenu lors du suivi de mentorat (point d'étape à J+3 sans retour de l'expert, puis décision à J+10 d'un contact alternatif), Nicolas Toro a transmis un message de suivi au mentor technique pour faire le point sur la prise de contact et proposer une relance directe si nécessaire.
 
-| Métadonnée | Détail                                                                                                                                                                                                                                   |
-| :--------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Date**   | Vendredi 13 novembre 2026 à 08:51 (heure de Paris / 16:51 +0900)                                                                                                                                                                         |
-| **De**     | ascension `<ascension.eip@gmail.com>` (Nicolas TORO)                                                                                                                                                                                     |
-| **À**      | Ilyes TALBI `<ilyestalbi75@gmail.com>`                                                                                                                                                                                                   |
-| **Cc**     | Nicolas Toro `<nicolas.toro@epitech.eu>`, Christophe Vandevoir `<christophe.vandevoir@epitech.eu>`, Gianni Tuero `<gianni.tuero@epitech.eu>`, Lou Pellegrino `<lou.pellegrino@epitech.eu>`, Olivier Pouech `<olivier.pouech@epitech.eu>` |
-| **Objet**  | Rendez-vous avec Lionel REVERET - Groupe EIP Ascension                                                                                                                                                                                   |
+| Métadonnée | Détail |
+| --- | --- |
+| **Date** | Vendredi 13 novembre 2026 à 08:51 (heure de Paris / 16:51 +0900) |
+| **De** | ascension `<ascension.eip@gmail.com>` (Nicolas TORO) |
+| **À** | Ilyes TALBI `<ilyestalbi75@gmail.com>` |
+| **Cc** | Nicolas Toro `<nicolas.toro@epitech.eu>`, Christophe Vandevoir `<christophe.vandevoir@epitech.eu>`, Gianni Tuero `<gianni.tuero@epitech.eu>`, Lou Pellegrino `<lou.pellegrino@epitech.eu>`, Olivier Pouech `<olivier.pouech@epitech.eu>` |
+| **Objet** | Rendez-vous avec Lionel REVERET - Groupe EIP Ascension |
 
 > Bonjour Ilyes,
 >
@@ -92,22 +92,22 @@ Conformément au processus convenu lors du suivi de mentorat (point d'étape à 
 >
 > Passe une bonne journée.
 >
-> Cordialement,  
-> **Nicolas TORO**  
-> _Chef d'équipe de l'EIP Ascension_
+> Cordialement,\
+> **Nicolas Toro**\
+> *Chef d'équipe de l'EIP Ascension*
 
-### 4. Relance auprès du mentor (délai de 14 jours sans réponse)
+### 4\. Relance auprès du mentor (délai de 14 jours sans réponse)
 
 Après 14 jours sans réponse de Lionel Reveret, Nicolas Toro a recontacté Ilyes Talbi depuis son adresse `@epitech.eu` (en joignant une capture du mail envoyé le 13 novembre depuis `ascension.eip@gmail.com`, Outlook ayant été hors service ce jour-là) pour lui demander s'il convenait de relancer l'expert.
 
-| Métadonnée       | Détail                                                                                                                                                                                                                    |
-| :--------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Date**         | Dimanche 22 novembre 2026 à 08:56 (heure de Paris / 07:56 +0000)                                                                                                                                                          |
-| **De**           | Nicolas Toro `<nicolas.toro@epitech.eu>`                                                                                                                                                                                  |
-| **À**            | Ilyes TALBI `<ilyestalbi75@gmail.com>`                                                                                                                                                                                    |
-| **Cc**           | `ascension.eip@gmail.com`, Christophe Vandevoir `<christophe.vandevoir@epitech.eu>`, Gianni Tuero `<gianni.tuero@epitech.eu>`, Olivier Pouech `<olivier.pouech@epitech.eu>`, Lou Pellegrino `<lou.pellegrino@epitech.eu>` |
-| **Objet**        | Rendez-vous avec Lionel REVERET - Groupe EIP Ascension                                                                                                                                                                    |
-| **Pièce jointe** | `relance-lionel.png`                                                                                                                                                                                                      |
+| Métadonnée | Détail |
+| --- | --- |
+| **Date** | Dimanche 22 novembre 2026 à 08:56 (heure de Paris / 07:56 +0000) |
+| **De** | Nicolas Toro `<nicolas.toro@epitech.eu>` |
+| **À** | Ilyes TALBI `<ilyestalbi75@gmail.com>` |
+| **Cc** | `ascension.eip@gmail.com`, Christophe Vandevoir `<christophe.vandevoir@epitech.eu>`, Gianni Tuero `<gianni.tuero@epitech.eu>`, Olivier Pouech `<olivier.pouech@epitech.eu>`, Lou Pellegrino `<lou.pellegrino@epitech.eu>` |
+| **Objet** | Rendez-vous avec Lionel REVERET - Groupe EIP Ascension |
+| **Pièce jointe** | `relance-lionel.png` |
 
 > Bonjour Ilyes,
 >
@@ -121,17 +121,17 @@ Après 14 jours sans réponse de Lionel Reveret, Nicolas Toro a recontacté Ilye
 >
 > Cordialement,
 >
-> **Nicolas TORO**  
-> _Chef d'équipe de l'EIP Ascension_
+> **Nicolas Toro**\
+> *Chef d'équipe de l'EIP Ascension*
 
-### 5. Relance par le mentor auprès de Lionel Reveret
+### 5\. Relance par le mentor auprès de Lionel Reveret
 
-| Métadonnée | Détail                                                                               |
-| :--------- | :----------------------------------------------------------------------------------- |
-| **Date**   | Lundi 30 novembre 2026 à 05:46 (heure de Paris / 04:46 +0000)                        |
-| **De**     | Ilyes TALBI `<ilyestalbi75@gmail.com>`                                               |
-| **À**      | Lionel REVERET `<lionel.reveret@inria.fr>`, Nicolas Toro `<nicolas.toro@epitech.eu>` |
-| **Objet**  | Re: Computer vision et escalade - Mise en relation projet EPITECH                    |
+| Métadonnée | Détail |
+| --- | --- |
+| **Date** | Lundi 30 novembre 2026 à 05:46 (heure de Paris / 04:46 +0000) |
+| **De** | Ilyes TALBI `<ilyestalbi75@gmail.com>` |
+| **À** | Lionel REVERET `<lionel.reveret@inria.fr>`, Nicolas Toro `<nicolas.toro@epitech.eu>` |
+| **Objet** | Re: Computer vision et escalade - Mise en relation projet EPITECH |
 
 > Bonjour Lionel,
 >
@@ -139,12 +139,11 @@ Après 14 jours sans réponse de Lionel Reveret, Nicolas Toro a recontacté Ilye
 >
 > Nicolas est toujours en copie pour caler un créneau avec toi.
 >
-> Merci d'avance et bonne semaine,  
+> Merci d'avance et bonne semaine,\
 > Ilyes
 
-### 6. Clôture de la prise de contact (suivi mentorat n°5)
+### 6\. Clôture de la prise de contact (suivi mentorat n°5)
 
 Lors du [suivi mentorat n°5 du samedi 5 décembre 2026](../../../resources/follow-up/mentoring/5.md), il a été constaté qu'aucune réponse n'avait été reçue de la part de Lionel Reveret malgré la mise en relation initiale (09/11/2026) et la relance du mentor (30/11/2026).
 
 **Décision :** la prise de contact avec Lionel Reveret est **close / abandonnée**. Ilyes Talbi a proposé de se tourner vers un ancien collègue travaillant dans le même domaine (Thibaut, ingénieur IA ayant travaillé sur l'escalade), en parallèle des profils identifiés par l'équipe.
-
