@@ -3,7 +3,7 @@ id: 67f09eaf-15d6-4df0-88dc-a0b6e3d207d7
 ---
 
 :::success
-**Version:** 1.1
+**Version:** 1.2
 :::
 
 ---
@@ -127,13 +127,13 @@ Every variable is set in Coolify › `ascension-api` › _Environment Variables_
 | `POSTGRES_PASSWORD`                              | Password of `ascension-postgres` (Coolify › database › _General_)            |
 | `RABBITMQ_HOST`                                  | `rabbitmq-qqu2ictjftetdiyyif9ffctg`                                          |
 | `RABBITMQ_USER`, `RABBITMQ_PASS`                 | `SERVICE_USER_RABBITMQ`, `SERVICE_PASSWORD_RABBITMQ` of `ascension-rabbitmq` |
-| `MINIO_ENDPOINT`, `MINIO_REGION`, `MINIO_BUCKET` | `https://s3.gra.io.cloud.ovh.net`, `gra`, `ascension-videos`                 |
-| `MINIO_ID`, `MINIO_SECRET`                       | Keys of the OVHcloud user `ascension-app`                                    |
+| `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET` | `https://s3.gra.io.cloud.ovh.net`, `gra`, `ascension-videos`                 |
+| `STORAGE_ID`, `STORAGE_SECRET`                   | Keys of the OVHcloud user `ascension-app`                                    |
 | `AUTH_JWT_SECRET`, `AUTH_SESSION_SECRET`         | Random secrets of 64 characters, generated for production                    |
 
 Optional: `LOG_LEVEL` (default `info`), `POSTGRES_PORT` (`5432`), `POSTGRES_PARAMS` (`sslmode=disable`, the database is only reachable on the internal network), `RABBITMQ_PORT` (`5672`).
 
-The server reads its storage settings from `STORAGE_*` and its broker settings from `QUEUE_*`. The Coolify variables keep their `MINIO_*` and `RABBITMQ_*` names, and the compose file maps them: `MINIO_ENDPOINT` becomes `STORAGE_ENDPOINT`, `RABBITMQ_HOST` becomes `QUEUE_HOST`, and so on, for both the `api` and the `cron` services. When a variable is renamed in the server, map it in the compose file in the same pull request: otherwise both containers stop at boot, as after the `v0.3.0` release.
+The server reads its storage settings from `STORAGE_*` and its broker settings from `QUEUE_*`. The storage variables have the same name in Coolify. The broker ones keep their `RABBITMQ_*` names there, and the compose file maps them: `RABBITMQ_HOST` becomes `QUEUE_HOST`, and so on, for both the `api` and the `cron` services. When a variable is renamed in the server, map it in the compose file in the same pull request: otherwise both containers stop at boot, as after the `v0.3.0` release.
 
 :::danger
 Changing `AUTH_JWT_SECRET` logs every user out at once: their access tokens no longer verify. Changing `AUTH_SESSION_SECRET` invalidates the refresh sessions. Rotate them only on purpose, and expect every client to log in again.

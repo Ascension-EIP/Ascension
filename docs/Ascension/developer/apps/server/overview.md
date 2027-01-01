@@ -3,7 +3,7 @@ id: 2f835188-7fa7-46eb-84ab-0f2bcdda5321
 ---
 
 :::success
-**Version:** 1.6
+**Version:** 1.7
 :::
 
 ---
@@ -98,7 +98,7 @@ Copy `.env.example` to `.env` at the repository root and fill in the values. The
 | `STORAGE_UPLOAD_EXP` | ❌ | `1h` | Presigned PUT URL validity duration |
 | `STORAGE_DOWNLOAD_EXP` | ❌ | `1h` | Presigned GET URL validity duration |
 
-The AI worker reads its own `RUSTFS_*` variables for the same storage. In production, Coolify keeps the `MINIO_*` names and the compose file maps them to `STORAGE_*`, see the [API Deployment Guide](../../architecture/deployment/api-deployment-guide.md).
+The AI worker reads the same variables. In production they are set in Coolify, see the [API Deployment Guide](../../architecture/deployment/api-deployment-guide.md).
 
 ### Message Broker (`QUEUE_*`)
 

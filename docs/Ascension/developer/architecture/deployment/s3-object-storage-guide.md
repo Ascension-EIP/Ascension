@@ -3,7 +3,7 @@ id: 9a3156a1-fada-4467-b30e-27aafa64b9b8
 ---
 
 :::success
-**Version:** 1.1
+**Version:** 1.2
 :::
 
 ---
@@ -67,7 +67,7 @@ For a user that owns nothing, the `Allow` statements alone already restrict it: 
 
 1. In _Object Storage › Users_, open `…` on `ascension-app` and generate new S3 credentials.
 2. Download them, store them in the team's password storage.
-3. Update `MINIO_ID` / `MINIO_SECRET` of the API and `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` of the worker in Coolify, and redeploy both.
+3. Update `STORAGE_ID` and `STORAGE_SECRET` of the API and of the worker in Coolify, and redeploy both.
 4. Check an upload (see section 4), then delete the old credentials of the user.
 5. Delete the downloaded credential file from your machine.
 
@@ -75,18 +75,19 @@ For a user that owns nothing, the `Allow` statements alone already restrict it: 
 
 ## 3\. Application configuration
 
-The API (Go, AWS SDK for Go v2) and the worker (Python, boto3) read different variable names. The table gives the names set in Coolify: the compose file of the API maps its `MINIO_*` variables to the `STORAGE_*` names the server reads (`STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET`, `STORAGE_ID`, `STORAGE_SECRET`), see the [API Deployment Guide](./api-deployment-guide.md).
+The API (Go, AWS SDK for Go v2) and the worker (Python, boto3) read the same variables, set in Coolify on each of them.
 
-| Setting    | API                                              | Worker                                            |
-| ---------- | ------------------------------------------------ | ------------------------------------------------- |
-| Endpoint   | `MINIO_ENDPOINT=https://s3.gra.io.cloud.ovh.net` | `RUSTFS_ENDPOINT=https://s3.gra.io.cloud.ovh.net` |
-| Region     | `MINIO_REGION=gra`                               | `RUSTFS_REGION=gra`                               |
-| Bucket     | `MINIO_BUCKET=ascension-videos`                  | `RUSTFS_BUCKET=ascension-videos`                  |
-| Access key | `MINIO_ID`                                       | `RUSTFS_ACCESS_KEY`                               |
-| Secret key | `MINIO_SECRET`                                   | `RUSTFS_SECRET_KEY`                               |
+| Setting    | Variable                                           |
+| ---------- | -------------------------------------------------- |
+| Endpoint   | `STORAGE_ENDPOINT=https://s3.gra.io.cloud.ovh.net` |
+| Region     | `STORAGE_REGION=gra`                               |
+| Bucket     | `STORAGE_BUCKET=ascension-videos`                  |
+| Access key | `STORAGE_ID`                                       |
+| Secret key | `STORAGE_SECRET`                                   |
 
+- The worker still accepts its old `RUSTFS_*` names, but only when the matching `STORAGE_*` variable is empty. Changing an old name has no effect.
 - The endpoint is written without a final `/`.
-- The endpoint is written with its scheme: `https://` uses HTTPS, `http://` does not. The API has no TLS setting of its own since `v0.3.0` (`MINIO_SSL` is no longer read).
+- The endpoint is written with its scheme: `https://` uses HTTPS, `http://` does not. The API has no TLS setting of its own.
 - The region is part of every signature, presigned URLs included. With a wrong region, OVHcloud rejects the requests with `AuthorizationHeaderMalformed` or `SignatureDoesNotMatch`.
 - In development, the same variables point to the local RustFS container (`http://rustfs:9000`). Its region can be any value: the defaults in `.env.example` keep working.
 - The mobile app sends the video with a native HTTP client, not from a browser, so the bucket needs no CORS rule.
@@ -132,8 +133,8 @@ The last end-to-end check, on 12 November 2026, ran the real code against the bu
 
 | Symptom                                                        | Cause and fix                                                                                             |
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `AuthorizationHeaderMalformed` or `SignatureDoesNotMatch`      | Wrong region: set `MINIO_REGION=gra` and `RUSTFS_REGION=gra`                                              |
-| Presigned URLs start with `http://`                            | The endpoint is written with `http://`: write `https://` in `MINIO_ENDPOINT`                              |
+| `AuthorizationHeaderMalformed` or `SignatureDoesNotMatch`      | Wrong region: set `STORAGE_REGION=gra`                                                                    |
+| Presigned URLs start with `http://`                            | The endpoint is written with `http://`: write `https://` in `STORAGE_ENDPOINT`                            |
 | `AccessDenied` on an upload                                    | Keys of another user, or a policy that lost the `s3:PutObject` statement: re-import the versioned policy  |
 | The policy changes nothing                                     | The keys belong to the bucket owner: use the `ascension-app` keys (see section 2.1)                       |
 
