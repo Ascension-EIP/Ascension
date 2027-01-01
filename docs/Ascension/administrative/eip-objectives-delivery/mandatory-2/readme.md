@@ -1,6 +1,11 @@
 ---
 id: 40201d24-0cc9-4204-9c42-77b9bcc309ee
-sort: desc
+sort: custom
+order:
+  - folder-files
+  - architecture-and-data-diagrams
+  - adr
+  - code-quality
 ---
 
 # Structure, document and make your technical architecture reliable
