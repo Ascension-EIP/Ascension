@@ -3,7 +3,7 @@ id: 640467b8-79dd-4cd5-bd3f-7f2ce18fa2f3
 ---
 
 :::success
-**Version:** 1.0
+**Version:** 1.1
 :::
 
 ---
@@ -76,8 +76,8 @@ To change them, edit `apps/ai/docker-compose.coolify.yml`: the next deployment a
 | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Same database as the API (`i8hc7tklpho8bwo92gzdnzrl`)                              |
 | `RABBITMQ_HOST`, `RABBITMQ_USER`, `RABBITMQ_PASS`                    | Same broker as the API (`rabbitmq-qqu2ictjftetdiyyif9ffctg`)                       |
-| `RUSTFS_ENDPOINT`, `RUSTFS_REGION`, `RUSTFS_BUCKET`                  | `https://s3.gra.io.cloud.ovh.net`, `gra`, `ascension-videos`                       |
-| `RUSTFS_ACCESS_KEY`, `RUSTFS_SECRET_KEY`                             | Keys of the OVHcloud user `ascension-app`, as for the API                          |
+| `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET`               | `https://s3.gra.io.cloud.ovh.net`, `gra`, `ascension-videos`                       |
+| `STORAGE_ID`, `STORAGE_SECRET`                                       | Keys of the OVHcloud user `ascension-app`, as for the API                          |
 | `LLM_API_KEY`                                                        | Gemini API key                                                                     |
 | `LLM_BASE_URL`, `LLM_MODEL`                                          | Optional: Gemini OpenAI-compatible endpoint and `gemini-3.5-flash-lite` by default |
 
@@ -123,4 +123,4 @@ The first deployment, on 12 November 2026, was checked end to end: a real climbi
 | An analysis ends `failed`                      | Read its `error` column and the worker logs. The failed job is in the matching `.dlq` queue          |
 | `success` without advice                       | `LLM_API_KEY` missing or refused: check the logs around `POSE_ADVICE_REQUEST`, set the key, redeploy |
 | The container restarts with exit code `137`    | It hit the memory limit: raise `mem_limit` in the compose file                                       |
-| `AuthorizationHeaderMalformed` on the download | Wrong `RUSTFS_REGION`: see the [S3 Object Storage Guide](./s3-object-storage-guide.md)               |
+| `AuthorizationHeaderMalformed` on the download | Wrong `STORAGE_REGION`: see the [S3 Object Storage Guide](./s3-object-storage-guide.md)              |
