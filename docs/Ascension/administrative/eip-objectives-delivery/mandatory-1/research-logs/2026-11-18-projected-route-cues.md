@@ -3,19 +3,18 @@ id: 6984f4a2-cb23-406e-9f4a-294b76edbe3c
 ---
 
 :::success
-**Version:** 1.0
-**Présentation orale :** fiche retenue
+**Version:** 1.0 **Présentation orale :** fiche retenue
 :::
 
 ---
 
-# [RL-04] Projected Route Cues : quel repère visuel aide vraiment à lire un bloc ?
+# \[RL-02\] Projected Route Cues : quel repère visuel aide vraiment à lire un bloc ?
 
 - **Repéré par la veille le :** 2026-11-18
 - **Date d'analyse :** 2027-01-01
 - **Auteur :** Gianni TUERO (Pôle : IA)
 - **Thématique :** Affichage de la bêta, interaction humain-machine
-- **Source :** Y. Uranishi, T. Hamamoto, C. Liu, G. Yamamoto, M. Kobayashi, P. Ratsamee, H. Takemura, _Projected Route Cues for Bouldering: Effects of Circular, Linear, and Combined Highlighting on Route Observation and Climbing_, arXiv, 17 novembre 2026
+- **Source :** Y. Uranishi, T. Hamamoto, C. Liu, G. Yamamoto, M. Kobayashi, P. Ratsamee, H. Takemura, *Projected Route Cues for Bouldering: Effects of Circular, Linear, and Combined Highlighting on Route Observation and Climbing*, arXiv, 17 novembre 2026
 - **Lien :** [arXiv 2611.22093](https://arxiv.org/abs/2611.22093)
 
 ---
@@ -55,4 +54,4 @@ Limites données par les auteurs : un seul mur, quatre voies faciles, surtout de
 
 ![Trois étapes d'une bêta sur les prises jaunes : les prises utilisées sont entourées en blanc, et la prise qui vient d'être saisie a un cercle plus épais de la couleur du squelette](../../../../resources/research-logs/rl-04-render-circles.jpg)
 
-_Nouveau rendu sur notre photo de test, étapes 1, 5 et 9 sur 13._
+*Nouveau rendu sur notre photo de test, étapes 1, 5 et 9 sur 13.*

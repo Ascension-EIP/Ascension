@@ -8,7 +8,7 @@ id: 31dae0a9-8230-4cec-b744-72c63e868cdf
 
 ---
 
-# [RL-03] Hold Review : outil d'annotation de prises assisté par SAM 2
+# \[RL-01\] Hold Review : outil d'annotation de prises assisté par SAM 2
 
 - **Date d'analyse :** 2026-12-09
 - **Auteur :** Gianni TUERO (Pôle : IA)
@@ -24,7 +24,7 @@ Hold Review est un outil local d'annotation de photos de murs d'escalade. Il ne 
 
 ![Interface de Hold Review : photo de mur avec les contours des prises en vert et des volumes en orange, liste des photos annotées à gauche et choix du modèle (YOLO, SAM 2, SAM 2.1) en haut](../../../../resources/research-logs/rl-03-hold-review.png)
 
-_Capture issue du dépôt `Dias-UI/hold-review`._
+*Capture issue du dépôt `Dias-UI/hold-review`.*
 
 Le seul point technique notable est le script `tiled_sam.py`. L'image est découpée en tuiles de 768 à 1024 px avec 25 % de recouvrement, SAM est appelé sur une grille de points dans chaque tuile, puis les doublons entre tuiles sont fusionnés par NMS (suppression des non-maxima, seuil IoU 0,3). L'objectif est de mieux attraper les petites prises de pied sur des photos haute résolution.
 

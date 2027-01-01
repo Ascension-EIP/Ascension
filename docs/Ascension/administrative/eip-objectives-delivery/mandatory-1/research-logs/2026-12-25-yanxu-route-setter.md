@@ -8,7 +8,7 @@ id: 174e1e77-ee3d-4b9c-a090-00470c083049
 
 ---
 
-# [RL-07] Yanxu : ouverture automatique de blocs vérifiée par un grimpeur simulé
+# \[RL-05\] Yanxu : ouverture automatique de blocs vérifiée par un grimpeur simulé
 
 - **Repéré par la veille le :** 2026-12-25
 - **Date d'analyse :** 2027-01-01

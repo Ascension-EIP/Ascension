@@ -8,16 +8,16 @@ id: 95f6c217-feae-4656-bd9b-46c0958fd313
 
 ---
 
-# [RL-05] Planification discrète et continue sur espaces stratifiés
+# \[RL-03\] Planification discrète et continue sur espaces stratifiés
 
 - **Repéré par la veille le :** 2026-12-07
 - **Date d'analyse :** 2027-01-01
 - **Auteur :** Gianni TUERO (Pôle : IA)
 - **Thématique :** Pathfinding, planification de contacts
-- **Source :** P. T. Kyaw, J. Kelly, _Discrete-Continuous Planning on Stratified Configuration Spaces_, arXiv, 4 décembre 2026
+- **Source :** P. T. Kyaw, J. Kelly, *Discrete-Continuous Planning on Stratified Configuration Spaces*, arXiv, 4 décembre 2026
 - **Lien :** [arXiv 2612.06656](https://arxiv.org/abs/2612.06656)
 
-_Analyse faite sur le résumé de l'article, pas sur le texte complet._
+*Analyse faite sur le résumé de l'article, pas sur le texte complet.*
 
 ---
 

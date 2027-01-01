@@ -8,7 +8,7 @@ id: 5d614d1e-4ebb-472d-84ec-80aba63e03ad
 
 ---
 
-# [RL-08] Rock SAM : sélection de prises au clic avec MobileSAM
+# \[RL-06\] Rock SAM : sélection de prises au clic avec MobileSAM
 
 - **Repéré par la veille le :** 2026-12-28
 - **Date d'analyse :** 2027-01-01
