@@ -37,6 +37,7 @@ func New(
 	bodyConstraintH *handler.UserBodyConstraintHandler,
 	friendshipH *handler.FriendshipHandler,
 	feedH *handler.FeedHandler,
+	publicProfileH *handler.PublicProfileHandler,
 ) {
 	app.Use(middleware.RequestID())
 	app.Use(middleware.Logger())
@@ -59,8 +60,9 @@ func New(
 			usersGroup.PUT("/:id", userH.Update)
 			usersGroup.DELETE("/:id", userH.Delete)
 		}
-		// Outside the admin group: every user can search the others.
+		// Outside the admin group: every user can search the others and open their page.
 		v1.GET("/users/search", middleware.RateLimiter(time.Minute, 30), authMW(), friendshipH.SearchUsers)
+		v1.GET("/users/:id/profile", middleware.RateLimiter(time.Minute, 30), authMW(), publicProfileH.Get)
 
 		authGroup := v1.Group("/auth")
 		{
@@ -117,6 +119,7 @@ func New(
 		friendsGroup := v1.Group("/friends", middleware.RateLimiter(time.Minute, 10), authMW())
 		{
 			friendsGroup.GET("", friendshipH.ListFriends)
+			friendsGroup.DELETE("/:userId", friendshipH.RemoveFriend)
 			friendsGroup.GET("/requests", friendshipH.ListRequests)
 			friendsGroup.POST("/requests/:userId", friendshipH.SendRequest)
 			friendsGroup.PUT("/requests/:id", friendshipH.AnswerRequest)

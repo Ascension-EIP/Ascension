@@ -3,7 +3,7 @@ id: bfb575e1-a621-48a9-8452-4d113ee0e10e
 ---
 
 :::success
-**Version:** 1.9
+**Version:** 1.10
 :::
 
 ---
@@ -54,8 +54,8 @@ Authentication is enforced via `middleware.AuthMiddleware` (`internal/inbound/ht
 | Access Level | Routes | Required Role |
 | --- | --- | --- |
 | **Public** | `/healthz`, `/v1/auth/register`, `/v1/auth/login`, `/v1/auth/refresh` | None |
-| **Authenticated** | `DELETE /v1/auth/logout`, `/v1/videos/*`, `/v1/analysis/*`, `/v1/sessions/*`, `/v1/profile/*`, `/v1/friends/*`, `GET /v1/users/search`, `GET /v1/feed` | `user` or `admin` |
-| **Admin Only** | `/v1/users/*`, except `GET /v1/users/search` | `admin` |
+| **Authenticated** | `DELETE /v1/auth/logout`, `/v1/videos/*`, `/v1/analysis/*`, `/v1/sessions/*`, `/v1/profile/*`, `/v1/friends/*`, `GET /v1/users/search`, `GET /v1/users/:id/profile`, `GET /v1/feed` | `user` or `admin` |
+| **Admin Only** | `/v1/users/*`, except `GET /v1/users/search` and `GET /v1/users/:id/profile` | `admin` |
 
 ---
 
@@ -76,6 +76,7 @@ Rate limiting is enforced per client IP via `middleware.RateLimiter`:
 | `/v1/sessions/*` | 10 requests / minute |
 | `/v1/friends/*` | 10 requests / minute |
 | `GET /v1/users/search` | 30 requests / minute |
+| `GET /v1/users/:id/profile` | 30 requests / minute |
 | `GET /v1/feed` | 30 requests / minute |
 
 Excess requests receive `429 Too Many Requests`.
@@ -1009,7 +1010,7 @@ Removes one of the caller's active constraints:
 
 ## Community
 
-**Rate limit:** 10 req/min on `/v1/friends/*`, 30 req/min on `GET /v1/users/search` and on `GET /v1/feed`.\
+**Rate limit:** 10 req/min on `/v1/friends/*`, 30 req/min on `GET /v1/users/search`, on `GET /v1/users/:id/profile` and on `GET /v1/feed`.\
 **Authentication:** Required (`user` or `admin`).
 
 Friendships, the user search and the feed of the community features (F11). A friendship is symmetric: one side sends a request, the other accepts it. The `friendships` table holds one row per pair of users, whichever side asked.
@@ -1018,7 +1019,7 @@ Privacy rules applied by every route:
 
 - A user who is not active (deactivated account) never appears: not in the search, the friends, the requests or the feed, and a request to them answers `404 Not Found`.
 - A **blocked** pair hides everything in both directions, public sessions included. A request to or from a blocked user answers `404 Not Found`, so a blocked user cannot tell they were blocked. No route blocks a user yet: the rule is ready for it.
-- What any user sees of another one is their `id` and `username`. The first and last names are shown to friends only, in `GET /v1/friends`.
+- What any user sees of another one is their `id` and `username`, and on their page their bio, climbing level, avatar and visible analyses. The first and last names are shown to friends only, in `GET /v1/friends`.
 
 **`Friendship` object** (returned when a request is sent or accepted):
 
@@ -1133,6 +1134,79 @@ Returns one page of the caller's friends, by username.
 ```
 
 `400 Bad Request` answers an invalid `limit` or `offset`.
+
+---
+
+### DELETE /v1/friends/:userId — Remove a friend
+
+Ends the friendship between the caller and the user `:userId`. Either side can do it, whoever sent the request. The analyses and sessions shared with friends only are hidden at once, and either side can send a new request later.
+
+**Responses:**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `204 No Content` | Friend removed | empty |
+| `400 Bad Request` | Invalid UUID, or the caller's own id | `{"error": "<msg>"}` |
+| `404 Not Found` | Not a friend: no link, a request still pending, or a blocked pair | `{"error": "friend not found"}` |
+
+---
+
+### GET /v1/users/:id/profile — Get the page of a user
+
+Returns a user as the caller may see them: their relation, to show the right button, and one page of their visible analyses, newest first.
+
+**Query parameters:** `limit` and `offset` of the analyses, as `GET /v1/friends`.
+
+**Response `200 OK`:**
+
+```json
+{
+  "id": "018e6e5a-2222-7abc-8def-0123456789ab",
+  "username": "bob",
+  "bio": "Slab lover",
+  "climbing_level": "7a",
+  "grading_system": "font",
+  "avatar_object_key": null,
+  "relation": "friends",
+  "friendship_id": "018e6e5a-8888-7abc-8def-0123456789ab",
+  "analyses": {
+    "analyses": [
+      {
+        "id": "018e6e5a-9999-7abc-8def-0123456789ab",
+        "video_id": "018e6e5a-7777-7abc-8def-0123456789ab",
+        "climbing_session_id": null,
+        "type": "2d",
+        "status": "success",
+        "visibility": "friends",
+        "progress": 100,
+        "started_at": "2026-12-20T10:00:05Z",
+        "completed_at": "2026-12-20T10:01:00Z",
+        "created_at": "2026-12-20T10:00:00Z"
+      }
+    ],
+    "total": 1,
+    "limit": 20,
+    "offset": 0
+  }
+}
+
+```
+
+| `relation` | Analyses shown | `friendship_id` |
+| --- | --- | --- |
+| `self` | All, private ones included | `null` |
+| `friends` | `public` and `friends` | The friendship |
+| `request_sent`, `request_received` | `public` | The request |
+| `none` | `public` | `null` |
+
+The email, the names, the body measurements and the body constraints are never returned.
+
+**Other responses:**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `400 Bad Request` | Invalid UUID, `limit` or `offset` | `{"error": "<msg>"}` |
+| `404 Not Found` | Unknown or deactivated user, or blocked pair | `{"error": "user not found"}` |
 
 ---
 

@@ -308,6 +308,15 @@ func (r *Repo) ListPoseAnalysisSummariesByUserID(_ context.Context, userID uuid.
 	return summaries[start:end], total, nil
 }
 
+func (r *Repo) ListVisiblePoseAnalysisSummaries(_ context.Context, ownerID uuid.UUID, visibilities []model.Visibility, pagination model.Pagination) ([]model.PoseAnalysisSummary, int, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	return page(r.summaries(func(analysis model.PoseAnalysis, video model.Video) bool {
+		return video.UserID == ownerID && slices.Contains(visibilities, analysis.Visibility)
+	}), pagination)
+}
+
 func (r *Repo) ListPoseAnalysisByFilter(_ context.Context, filter model.PoseAnalysisFilter, pagination model.Pagination) ([]model.PoseAnalysis, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

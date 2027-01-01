@@ -90,9 +90,11 @@ func newTestAPI(t *testing.T, repo testRepo) *testAPI {
 	friendshipH := handler.NewFriendshipHandler(&friendshipS)
 	feedS := service.NewFeedService(repo)
 	feedH := handler.NewFeedHandler(&feedS)
+	publicProfileS := service.NewPublicProfileService(repo, repo, repo)
+	publicProfileH := handler.NewPublicProfileHandler(&publicProfileS)
 
 	engine := gin.New()
-	New(engine, config.Config{}, middleware.AuthMiddleware(&jwtS), &userH, &authH, &videoH, &poseAnalysisH, &adviceH, &profileH, &sessionH, &bodyConstraintH, &friendshipH, &feedH)
+	New(engine, config.Config{}, middleware.AuthMiddleware(&jwtS), &userH, &authH, &videoH, &poseAnalysisH, &adviceH, &profileH, &sessionH, &bodyConstraintH, &friendshipH, &feedH, &publicProfileH)
 
 	return &testAPI{t: t, engine: engine, jwt: jwtS, storage: storage, queue: queue}
 }

@@ -86,6 +86,17 @@ func (s *FriendshipService) DeclineFriendRequest(ctx context.Context, id uuid.UU
 	return friendRequestNotFound(s.repo.DeleteFriendRequest(ctx, id, userID))
 }
 
+// RemoveFriend ends the friendship of the user with friendID: either side can do it, and
+// either side can send a new request later.
+func (s *FriendshipService) RemoveFriend(ctx context.Context, userID uuid.UUID, friendID uuid.UUID) error {
+	err := s.repo.DeleteFriendship(ctx, userID, friendID)
+	if errors.Is(err, model.ErrNotFound) {
+		return model.ErrFriendNotFound
+	}
+
+	return err
+}
+
 // ListFriends returns one page of the user's friends.
 func (s *FriendshipService) ListFriends(ctx context.Context, userID uuid.UUID, pagination model.Pagination) (model.FriendPage, error) {
 	friends, total, err := s.repo.ListFriends(ctx, userID, pagination)

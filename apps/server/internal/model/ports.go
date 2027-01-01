@@ -72,6 +72,9 @@ type FriendshipRepository interface {
 	AcceptFriendRequest(ctx context.Context, id uuid.UUID, addresseeID uuid.UUID) (Friendship, error)
 	// DeleteFriendRequest deletes a pending request addressed to addresseeID, or returns ErrNotFound.
 	DeleteFriendRequest(ctx context.Context, id uuid.UUID, addresseeID uuid.UUID) error
+	// DeleteFriendship deletes the accepted friendship of the pair, whichever side requested,
+	// or returns ErrNotFound.
+	DeleteFriendship(ctx context.Context, userID uuid.UUID, friendID uuid.UUID) error
 	// ListFriends returns one page of the user's friends by username, and the total count.
 	ListFriends(ctx context.Context, userID uuid.UUID, pagination Pagination) ([]Friend, int, error)
 	// SearchUsers returns one page of the users whose username contains query, the exact
@@ -96,6 +99,9 @@ type PoseAnalysisRepository interface {
 	ListPoseAnalysisSummariesByClimbingSessionID(ctx context.Context, climbingSessionID uuid.UUID) ([]PoseAnalysisSummary, error)
 	// ListPoseAnalysisSummariesByUserID returns one page of the analyses of the user's videos, newest first, and the total count.
 	ListPoseAnalysisSummariesByUserID(ctx context.Context, userID uuid.UUID, pagination Pagination) ([]PoseAnalysisSummary, int, error)
+	// ListVisiblePoseAnalysisSummaries returns one page of the analyses of the owner's videos with
+	// one of the visibilities, newest first, and their total count.
+	ListVisiblePoseAnalysisSummaries(ctx context.Context, ownerID uuid.UUID, visibilities []Visibility, pagination Pagination) ([]PoseAnalysisSummary, int, error)
 	UpdatePoseAnalysis(ctx context.Context, partial PoseAnalysisPartial) (PoseAnalysis, error)
 	DeletePoseAnalysis(ctx context.Context, id uuid.UUID) error
 }

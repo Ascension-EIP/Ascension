@@ -64,6 +64,7 @@ func Run(cfg config.Config) {
 	bodyConstraintS := service.NewUserBodyConstraintService(&repo)
 	friendshipS := service.NewFriendshipService(&repo)
 	feedS := service.NewFeedService(&repo)
+	publicProfileS := service.NewPublicProfileService(&repo, &repo, &repo)
 
 	authMW := middleware.AuthMiddleware(&jwtS)
 
@@ -77,6 +78,7 @@ func Run(cfg config.Config) {
 	bodyConstraintH := handler.NewUserBodyConstraintHandler(&bodyConstraintS)
 	friendshipH := handler.NewFriendshipHandler(&friendshipS)
 	feedH := handler.NewFeedHandler(&feedS)
+	publicProfileH := handler.NewPublicProfileHandler(&publicProfileS)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -95,6 +97,7 @@ func Run(cfg config.Config) {
 		&bodyConstraintH,
 		&friendshipH,
 		&feedH,
+		&publicProfileH,
 	)
 	httpServ := &http.Server{
 		Addr:    ":" + strconv.Itoa(cfg.HTTP.Port),

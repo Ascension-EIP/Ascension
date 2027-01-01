@@ -49,6 +49,7 @@ var (
 	// -- Friendship -- //
 	ErrFriendRequestNotFound = errors.New("friend request not found")
 	ErrFriendshipExists      = errors.New("friendship already exists")
+	ErrFriendNotFound        = errors.New("friend not found")
 
 	ErrUnknown = errors.New("unknown error")
 )

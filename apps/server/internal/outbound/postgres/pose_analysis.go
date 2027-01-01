@@ -149,6 +149,37 @@ func (r *PostgresRepository) ListPoseAnalysisSummariesByUserID(ctx context.Conte
 	return dto.PoseAnalysisSummariesToPoseAnalysisSummaries(dbSummaries), total, nil
 }
 
+// ListVisiblePoseAnalysisSummaries returns one page of the analyses of the owner's videos with one
+// of the visibilities, newest first, and their total count.
+func (r *PostgresRepository) ListVisiblePoseAnalysisSummaries(ctx context.Context, ownerID uuid.UUID, visibilities []model.Visibility, pagination model.Pagination) ([]model.PoseAnalysisSummary, int, error) {
+	tx := r.getTx(ctx)
+
+	const visibleOf = " FROM pose_analyses a JOIN videos v ON v.id = a.video_id WHERE v.user_id = $1 AND a.visibility::text = ANY($2::text[])"
+	allowed := make([]string, 0, len(visibilities))
+	for _, visibility := range visibilities {
+		allowed = append(allowed, string(visibility))
+	}
+
+	var total int
+	if err := tx.QueryRow(ctx, "SELECT COUNT(*)"+visibleOf, ownerID, allowed).Scan(&total); err != nil {
+		return nil, 0, dto.Error(err)
+	}
+
+	rows, err := tx.Query(ctx,
+		"SELECT "+analysisSummaryColumns+visibleOf+" ORDER BY a.created_at DESC, a.id DESC LIMIT $3 OFFSET $4",
+		ownerID, allowed, pagination.Limit, pagination.Offset)
+	if err != nil {
+		return nil, 0, dto.Error(err)
+	}
+
+	dbSummaries, err := pgx.CollectRows(rows, pgx.RowToStructByName[dto.PoseAnalysisSummary])
+	if err != nil {
+		return nil, 0, dto.Error(err)
+	}
+
+	return dto.PoseAnalysisSummariesToPoseAnalysisSummaries(dbSummaries), total, nil
+}
+
 func (r *PostgresRepository) UpdatePoseAnalysis(ctx context.Context, partial model.PoseAnalysisPartial) (model.PoseAnalysis, error) {
 	tx := r.getTx(ctx)
 
