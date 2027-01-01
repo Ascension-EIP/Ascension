@@ -179,9 +179,8 @@ class AnalysisResponseModel {
       }
 
       metrics = AnalysisMetrics(
-        durationMs: (m['duration_ms'] as num?)?.toInt() ?? 0,
-        poseDetectionRate:
-            (m['pose_detection_rate'] as num?)?.toDouble() ?? 1.0,
+        durationMs: (m['duration_ms'] as num?)?.toInt(),
+        poseDetectionRate: (m['pose_detection_rate'] as num?)?.toDouble(),
         avgArmExtension: armExt,
         bentArmRatio: bentRatio,
         avgSpeed: avgSpeed,

@@ -66,20 +66,20 @@ func TestVideoUploadIntoVideoMetadataAndVideoConfig(t *testing.T) {
 	}
 }
 
-func TestCreateAnalyseRequestIntoAnalysisConfig(t *testing.T) {
+func TestCreatePoseAnalysisRequestIntoPoseAnalysisConfig(t *testing.T) {
 	videoID := uuid.NewV7()
 
-	var req CreateAnalyseRequest
+	var req CreatePoseAnalysisRequest
 	if err := bindJSON(`{"video_id":"`+videoID.String()+`","type":"2d","visibility":"public"}`, &req); err != nil {
 		t.Fatalf("bind error = %v", err)
 	}
-	want := model.AnalysisConfig{VideoID: videoID, Type: model.AnalysisType2D, Visibility: model.VisibilityPublic}
-	if got := req.IntoAnalysisConfig(); got != want {
-		t.Errorf("IntoAnalysisConfig() = %+v, want %+v", got, want)
+	want := model.PoseAnalysisConfig{VideoID: videoID, Type: model.AnalysisType2D, Visibility: model.VisibilityPublic}
+	if got := req.IntoPoseAnalysisConfig(); got != want {
+		t.Errorf("IntoPoseAnalysisConfig() = %+v, want %+v", got, want)
 	}
 
 	for _, body := range []string{`{"type":"2d","visibility":"public"}`, `{"video_id":"` + videoID.String() + `","visibility":"public"}`, `{"video_id":"` + videoID.String() + `","type":"2d"}`, `{"video_id":"nope","type":"2d","visibility":"public"}`} {
-		if err := bindJSON(body, &CreateAnalyseRequest{}); err == nil {
+		if err := bindJSON(body, &CreatePoseAnalysisRequest{}); err == nil {
 			t.Errorf("bind(%s) = nil, want an error", body)
 		}
 	}

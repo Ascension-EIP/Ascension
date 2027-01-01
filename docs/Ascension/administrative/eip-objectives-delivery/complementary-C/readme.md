@@ -5,6 +5,7 @@ order:
   - folder-files
   - questionnaire-for-lionel-reveret
   - expert-outreach-and-exchanges
+  - subjects-to-challenge
 ---
 
 # Work with technical experts

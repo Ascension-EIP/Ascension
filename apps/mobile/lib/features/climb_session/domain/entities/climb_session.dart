@@ -24,17 +24,6 @@ enum ClimbSessionVisibility {
     }
   }
 
-  String get label {
-    switch (this) {
-      case ClimbSessionVisibility.public:
-        return 'Publique';
-      case ClimbSessionVisibility.friends:
-        return 'Amis';
-      case ClimbSessionVisibility.private:
-        return 'Privée';
-    }
-  }
-
   static ClimbSessionVisibility fromString(String? value) {
     switch (value?.toLowerCase()) {
       case 'public':
@@ -65,19 +54,6 @@ enum AnalysisType {
         return 'sessions.analysisGhostTitle';
       case AnalysisType.assistedClimbing:
         return 'sessions.analysisAssistedTitle';
-    }
-  }
-
-  String get displayName {
-    switch (this) {
-      case AnalysisType.pose2d:
-        return 'Analyse de pose 2D';
-      case AnalysisType.pose3d:
-        return 'Analyse de pose 3D';
-      case AnalysisType.ghostMode:
-        return 'Mode fantôme';
-      case AnalysisType.assistedClimbing:
-        return 'Grimpe assistée';
     }
   }
 
@@ -128,17 +104,6 @@ enum AnalysisStatus {
         return 'sessions.status.completed';
       case AnalysisStatus.failed:
         return 'sessions.status.failed';
-    }
-  }
-
-  String get label {
-    switch (this) {
-      case AnalysisStatus.inProgress:
-        return 'En cours';
-      case AnalysisStatus.completed:
-        return 'Terminée';
-      case AnalysisStatus.failed:
-        return 'Échouée';
     }
   }
 

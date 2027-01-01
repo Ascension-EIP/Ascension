@@ -87,17 +87,17 @@ type FeedRepository interface {
 	ListFeed(ctx context.Context, viewerID uuid.UUID, scope FeedScope, pagination Pagination) ([]FeedItem, int, error)
 }
 
-type AnalysisRepository interface {
+type PoseAnalysisRepository interface {
 	TransactionRepository
-	CreateAnalysis(ctx context.Context, analysis Analysis) (Analysis, error)
-	GetAnalysisByFilter(ctx context.Context, filter AnalysisFilter) (Analysis, error)
-	ListAnalysisByFilter(ctx context.Context, filter AnalysisFilter, pagination Pagination) ([]Analysis, error)
-	// ListAnalysisSummariesByClimbingSessionID lists the analyses of the session's videos, newest first.
-	ListAnalysisSummariesByClimbingSessionID(ctx context.Context, climbingSessionID uuid.UUID) ([]AnalysisSummary, error)
-	// ListAnalysisSummariesByUserID returns one page of the analyses of the user's videos, newest first, and the total count.
-	ListAnalysisSummariesByUserID(ctx context.Context, userID uuid.UUID, pagination Pagination) ([]AnalysisSummary, int, error)
-	UpdateAnalysis(ctx context.Context, partial AnalysisPartial) (Analysis, error)
-	DeleteAnalysis(ctx context.Context, id uuid.UUID) error
+	CreatePoseAnalysis(ctx context.Context, analysis PoseAnalysis) (PoseAnalysis, error)
+	GetPoseAnalysisByFilter(ctx context.Context, filter PoseAnalysisFilter) (PoseAnalysis, error)
+	ListPoseAnalysisByFilter(ctx context.Context, filter PoseAnalysisFilter, pagination Pagination) ([]PoseAnalysis, error)
+	// ListPoseAnalysisSummariesByClimbingSessionID lists the analyses of the session's videos, newest first.
+	ListPoseAnalysisSummariesByClimbingSessionID(ctx context.Context, climbingSessionID uuid.UUID) ([]PoseAnalysisSummary, error)
+	// ListPoseAnalysisSummariesByUserID returns one page of the analyses of the user's videos, newest first, and the total count.
+	ListPoseAnalysisSummariesByUserID(ctx context.Context, userID uuid.UUID, pagination Pagination) ([]PoseAnalysisSummary, int, error)
+	UpdatePoseAnalysis(ctx context.Context, partial PoseAnalysisPartial) (PoseAnalysis, error)
+	DeletePoseAnalysis(ctx context.Context, id uuid.UUID) error
 }
 
 type ClimbingSessionRepository interface {
@@ -110,6 +110,12 @@ type ClimbingSessionRepository interface {
 	ListClimbingSessionsByUserID(ctx context.Context, userID uuid.UUID, pagination Pagination) ([]ClimbingSession, int, error)
 	UpdateClimbingSession(ctx context.Context, partial ClimbingSessionPartial) (ClimbingSession, error)
 	DeleteClimbingSession(ctx context.Context, id uuid.UUID, userID uuid.UUID) error
+	// SetClimbingSessionParticipants replaces the participants of a session: every previous
+	// participant is removed and userIDs become the new participants. It returns ErrNotFound
+	// when the session does not exist.
+	SetClimbingSessionParticipants(ctx context.Context, sessionID uuid.UUID, userIDs []uuid.UUID) error
+	// ListClimbingSessionParticipants returns the participants of a session, oldest first.
+	ListClimbingSessionParticipants(ctx context.Context, sessionID uuid.UUID) ([]SessionParticipant, error)
 }
 
 type VideoRepository interface {
@@ -157,7 +163,7 @@ type VideoStorage interface {
 
 // -- Queue -- //
 
-type AnalysisQueue interface {
+type PoseAnalysisQueue interface {
 	PublishPoseDetectRequested(ctx context.Context, req shared.PoseDetectRequest) error
 }
 

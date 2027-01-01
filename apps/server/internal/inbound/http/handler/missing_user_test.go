@@ -21,7 +21,7 @@ import (
 func TestHandlersWithoutAuthenticatedUser(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	videoH := NewVideoHandler(nil)
-	analysisH := NewAnalysisHandler(nil)
+	poseAnalysisH := NewPoseAnalysisHandler(nil)
 	adviceH := NewAdviceHandler(nil)
 
 	handlers := map[string]gin.HandlerFunc{
@@ -30,8 +30,8 @@ func TestHandlersWithoutAuthenticatedUser(t *testing.T) {
 		"VideoHandler.UploadComplete": videoH.UploadComplete,
 		"VideoHandler.GetVideo":       videoH.GetVideo,
 		"VideoHandler.ListVideos":     videoH.ListVideos,
-		"AnalysisHandler.Create":      analysisH.Create,
-		"AnalysisHandler.List":        analysisH.List,
+		"PoseAnalysisHandler.Create":  poseAnalysisH.Create,
+		"PoseAnalysisHandler.List":    poseAnalysisH.List,
 		"AdviceHandler.Trigger":       adviceH.Trigger,
 	}
 

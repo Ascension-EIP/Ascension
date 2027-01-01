@@ -41,7 +41,7 @@ type testRepo interface {
 	model.UserRepository
 	model.SessionRepository
 	model.ClimbingSessionRepository
-	model.AnalysisRepository
+	model.PoseAnalysisRepository
 	model.AdviceRepository
 	model.VideoRepository
 	model.UserBodyConstraintRepository
@@ -78,10 +78,10 @@ func newTestAPI(t *testing.T, repo testRepo) *testAPI {
 	authH := handler.NewAuthHandler(&authS)
 	videoS := service.NewVideoService(config.VideoConfig{Retention: time.Hour}, config.StorageConfig{UploadExp: time.Hour}, storage, repo, repo)
 	videoH := handler.NewVideoHandler(&videoS)
-	sessionS := service.NewClimbingSessionService(repo, repo, repo)
+	sessionS := service.NewClimbingSessionService(repo, repo, repo, repo)
 	sessionH := handler.NewClimbingSessionHandler(&sessionS)
-	analysisS := service.NewAnalysisService(config.StorageConfig{}, repo, repo, queue)
-	analysisH := handler.NewAnalysisHandler(&analysisS)
+	poseAnalysisS := service.NewPoseAnalysisService(config.StorageConfig{}, repo, repo, queue)
+	poseAnalysisH := handler.NewPoseAnalysisHandler(&poseAnalysisS)
 	adviceS := service.NewAdviceService(config.StorageConfig{}, repo, repo, queue)
 	adviceH := handler.NewAdviceHandler(&adviceS)
 	bodyConstraintS := service.NewUserBodyConstraintService(repo)
@@ -92,7 +92,7 @@ func newTestAPI(t *testing.T, repo testRepo) *testAPI {
 	feedH := handler.NewFeedHandler(&feedS)
 
 	engine := gin.New()
-	New(engine, config.Config{}, middleware.AuthMiddleware(&jwtS), &userH, &authH, &videoH, &analysisH, &adviceH, &profileH, &sessionH, &bodyConstraintH, &friendshipH, &feedH)
+	New(engine, config.Config{}, middleware.AuthMiddleware(&jwtS), &userH, &authH, &videoH, &poseAnalysisH, &adviceH, &profileH, &sessionH, &bodyConstraintH, &friendshipH, &feedH)
 
 	return &testAPI{t: t, engine: engine, jwt: jwtS, storage: storage, queue: queue}
 }

@@ -1,0 +1,490 @@
+Suivi Mentorat 5
+Sat, Dec 5, 2026
+
+9:15 - Nicolas TORO
+et de l'information.
+
+11:04 - Unidentified Speaker
+Hello. Hello. J'accepte tout le monde.
+
+11:17 - Ilyes TALBI
+J'accepte tout le monde.
+
+11:26 - Unidentified Speaker
+Bonjour. Bonjour. Christophe est là.
+
+11:35 - Ilyes TALBI
+On entend Gianni et Lou, j'imagine. Il n'a pas accès.
+
+11:53 - Ilyes TALBI
+Ok, parfait. Alors, je ne sais pas, mon wifi n'est pas génial. J'espère que ça va bien fonctionner comme ça. Est-ce qu'il n'y a pas à me couper à tout moment ? Ok. Merci pour le mail et désolé pour le décalage finalement, je ne pouvais pas l'envoyer, c'était trop compliqué. Merci pour votre flexibilité. En plus, ça m'arrange parce que je fais tous les groupes le même après-midi. À la suite, ça me prend trois heures et c'est fait.
+
+ Parce que c'est compliqué de se remettre dedans quand on doit switcher à chaque fois. Du coup, je n'ai pas plus de nouvelles que vous sur le mail que j'ai envoyé à Lionel. Je n'ai pas reçu d'informations de sa part.
+
+13:08 - Nicolas TORO
+Vous non plus, je crois que tu n'as pas répondu. Non, toujours pas de réponses.
+
+13:14 - Ilyes TALBI
+OK, je vais relancer. C'est vrai que c'est peut-être un peu compliqué de l'avoir, mais j'ai vu que vous aviez deux contacts qui pourraient être intéressants.
+
+13:26 - Olivier Pöuech
+Oui, on a eu le contact d'un développeur informatique d'un point de vue algorithmique qui est quand même très très calé et où du coup on va poser des questions sur le point de vue du password donc il faut encore que Jany me remonte encore... Pour l'instant je n'ai pas trop touché à cette partie là mais il faut que Jany me remonte un peu les problématiques qu'il a identifiées les questions qui se posent un peu là-dessus et tout ce qui s'est passé un peu à ce niveau-là pour que je puisse organiser cette réunion avec cet expert et d'un autre côté on a un autre expert mais c'est beaucoup plus du point de vue de l'escalade en lui-même qui travaille dans le monde de l'informatique.
+
+ Maintenant, ça fait plusieurs années que cette personne fait de l'escalade, donc d'un point de vue sûrement utilisateur, je pense que ça pourrait être très intéressant.
+
+14:25 - Unidentified Speaker
+Ok, trop bien.
+
+14:27 - Ilyes TALBI
+Ça permet d'avoir les deux côtés, partie user et partie tech, donc je pense que ça me paraît smart aussi. Très bien. Du coup, il y avait une deuxième personne qui travaillait avec nous, pour son projet. Il s'appelle Thibaut. Je vais essayer de trouver son contact. Peut-être qu'il sera un peu plus joignable que Lionel. Je lui envoie un petit mail et on voit si ça peut se faire. Mais sinon, oui, de votre côté, de toute façon, continuez à essayer de chercher des profils qui pourraient être intéressants Donc après sur la partie tech, donc détection et segmentation des prises, il y a un modèle qui tourne, c'est ça ?
+
+ Yes, ça c'était ma partie en gros.
+
+15:26 - Olivier Pöuech
+Je ne sais pas si la dernière réunion a été déjà fonctionnelle. On a un modèle qui tourne qui peut reconnaître les prises qui différencie les prises des pieds, les prises des mains qui connaît les couleurs et qui sépare les différentes voies pour l'instant ça je l'avais fait à part de toute la pipeline qu'on avait du coup j'ai du la rebrancher à tout ce qu'on avait fait ce qui m'a pris un peu de temps et pour l'instant le modèle il est très bien mais il n'est pas extraordinaire, c'est-à-dire qu'on n'a pas encore toutes les informations de manière très très précise sur l'orientation du mur, sur quels sont les types de prises exactement au niveau des mains, etc.
+
+ Et du coup, j'ai pensé un peu à une autre alternative pour pas que ça puisse bloquer l'avancement du reste de la pipeline. En escalade, on a ce qu'on appelle des kilterboards, c'est des gros murs avec énormément de prises dessus, et en gros l'idée les prises sont entourées de sortes de petites leds et les gens peuvent créer eux-mêmes leur voie avec tout cet ensemble de prises avec du coup on a l'écotation, on a l'orientation du mur et on a exactement les prises et du coup je m'étais dit que si moi je pré-anode directement juste quelle prise écore exactement ça permet de pouvoir pas bloquer tout le reste de la pavé parce que des DB de voix qui utilisent une kilterboard, il y en a des milliers.
+
+ J'ai une DB que j'ai trouvée avec environ 3000, ça permettrait au reste de la pipeline India de pouvoir avancer sans prendre en compte le fait que ça puisse prendre un peu plus de temps ou que ça ne soit pas assez précis. Je me suis dit que ça pouvait être intéressant et là j'étais en train de personnellement. OK, trop bien.
+
+17:26 - Ilyes TALBI
+Et du coup, sur la taille du dataset à peu près, tu avais combien d'images ?
+
+17:33 - Olivier Pöuech
+Sur le dataset que j'ai entraîné pour mon modèle, on était sur 300 ou 400 images du début, il y en avait seulement 60 ou 70 qui étaient annotées dans l'ensemble. En fait, j'ai pris trois datasets que j'ai émergés en un seul, c'est pour ça que les chiffres qui sont approximatifs, et ce qui est bien c'est qu'il n'y aurait pas besoin de modèles si on utilise une kilterboard, on aurait juste les data flats en entrée et il n'y aurait pas besoin de ça.
+
+
+
+18:12 - Ilyes TALBI
+Ok, parce que la board dont tu parles, tu récupères comment toutes les positions des prises ?
+
+18:22 - Olivier Pöuech
+j'ai deux options, soit je les contacte et je leur parle du projet et je leur demande si je pourrais avoir plus d'infos mais je pense que la manière la plus rapide de le faire et ce que je comptais faire c'était juste de les annoter à la main parce qu'on regarde sur la globalité je pense qu'en tout il doit y avoir 500 prises, 400 prises, un truc comme ça toutes les annoter à la main, ça va me prendre quelques heures mais quand ça c'est fait, ça nous offre un dataset qui est énorme avec exactement on sait quel type de prise c'est et l'orientation Donc ça nous permettrait d'avoir un dataset qui est énorme et sur lequel on est vraiment sûr des informations pour pouvoir entraîner tout le reste de la pipeline.
+
+ Ça remplacerait mon modèle avec des informations qui sont entre guillemets un peu plus sûres et beaucoup plus précises.
+
+19:20 - Unidentified Speaker
+Ok.
+
+19:20 - Ilyes TALBI
+Et donc ton modèle en gros l'objectif c'est qu'il donne en 2D on va dire sur le mur la position des prises et ensuite tu donnes ça à l'algo de Pathfinding. C'était qui qui gérait cette partie Pathfinding déjà ?
+
+19:43 - Jundo
+Pour le moment c'est moi mais ça va être Olivier et moi, on regarde un petit peu plus en profondeur. Mais en gros, ce n'est pas vraiment C'est ça. Une On fois va qu'il dire que a détecté les prises sur le mur, qu'il les a segmentées, etc. C'est dans la partie Pathfinding. Derrière, je vais... Là, il y a déjà une première esquisse qui fonctionne. On applique un modèle de profondeur juste pour savoir un peu On sait où se trouve chaque pixel par rapport à la caméra.
+
+ Ensuite, on cale. On fait un plan du mur en centimètres à partir de ces pixels-là. Ensuite, on fait la bêta à partir de là. Derrière, on fait une génération de mini-squelettes juste pour visualiser la bêta qui a été générée. La bêta, c'est la manière de grimper. C'est juste un terme d'escalade. C'est le chemin qui a été trouvé. Suite aux prises qu'ils me donnent, à la photo on va dire, à noter la détection de pays, de segmentation, etc.
+
+ Moi derrière, je fais une micro-étape avant le vrai pathfinding où on analyse, cette fois-ci, un plan 2D et un plan 3D de ce qu'il y a vraiment.
+
+20:53 - Ilyes TALBI
+Justement, il y a une prise là. Est-ce que dans un premier temps, on est trop loin de la réalité si on considère que c'est du 2D ?
+
+21:04 - Jundo
+Je ne sais pas, mais en tout cas, ça a bien marché. Ça a plutôt bien marché déjà ce qu'il y a là.
+
+21:12 - Ilyes TALBI
+Ah d'accord, c'est déjà ce que vous faites.
+
+21:15 - Jundo
+Je peux te montrer si tu veux.
+
+21:18 - Ilyes TALBI
+Ouais, vas-y, je viens.
+
+21:19 - Jundo
+Je ne sais pas si on voit mon écran. On voit très bien ton écran. Voilà, en gros, ce que ça a fait. On peut imaginer, on peut monter la voix jaune, que je peux le spécifier en commande line pour le moment, juste quelle voie il peut grimper. Juste il ne sait pas qu'il y a par exemple ici deux mains de départ et deux pieds de départ parce qu'il y a des petites flèches. On va dire que juste il cherche à monter la voie jaune et il ne sait pas où ça commence, c'est juste que ça finit là-haut.
+
+
+
+21:50 - Unidentified Speaker
+Donc il a les deux mains là.
+
+21:52 - Jundo
+Ensuite, c'est le seul problème, c'est qu'il met un pied sur la main. Ensuite, il balance une main gauche là-haut. Il a la main droite là, le pied gauche. Et ensuite il continue de grimper comme ça. Donc ça, ce n'est pas trop comme logique métier, parce que l'algo qui trouve ça, c'est juste un star, donc il cherche juste les plus courtes distances pour accéder, on va dire, jusque là-haut, sauf qu'il y a quand même quelques règles géométriques.
+
+ Il n'a pas de règles en se disant, je sais qu'un pied ne peut pas tracter comme un bras, par exemple. Il ne sait pas. Donc il se dit, c'est un membre comme un autre, donc je le mets au même endroit que les mains.
+
+22:28 - Ilyes TALBI
+Ok.
+
+22:29 - Unidentified Speaker
+A star, ça marche. A star, en fait, tu mets un poids.
+
+22:33 - Jundo
+Ouais, c'est un algo passmaning, mais en gros, tu peux mettre un poids à certaines prises. En fait, genre, il y a des prises qui sont particulières, tu peux leur mettre des poids, et tu peux dire qu'en fonction de la caractéristique que tu veux, je ne sais pas, je veux la grimper en rapidité, tu vas peut-être éviter de prendre ce chemin-là, ce chemin-là. Et tu vas faire, je me souviens plus du fonctionnement interne du ASTAR, peut-être Nicolas tu veux l'expliquer, mais j'avoue que le ASTAR ça remonte un peu aux premières années.
+
+
+
+23:08 - Ilyes TALBI
+En tout cas, dans l'ASTAR, il me semble que tu peux mettre des contraintes.
+
+23:14 - Jundo
+C'est ça, il y a des contraintes. En tout cas, il y a des attributs par prise qui sont pris en compte.
+
+23:22 - Ilyes TALBI
+En fait, je ne pense pas que ce soit si compliqué Il y a un peu de travail d'algorithmie, mais techniquement quand tes mains sont sur deux prises, tu vas simplement lui dire pour les quatre membres, les deux pieds et les deux mains, quelles sont les prochaines prises qui sont accessibles.
+
+23:45 - Jundo
+C'est ça, c'est ce qu'il y a déjà, c'est juste qu'il n'a pas la logique. Quand il est tout en bas, il ne va pas se dire « je peux mettre ma main là-bas ».
+
+23:58 - Ilyes TALBI
+Ce n'est pas possible.
+
+23:59 - Jundo
+Il y a quand même des règles géométriques, où en gros, par exemple, l'envergure totale, admettons qu'il a les bras tendus, il a un petit poste, du bout de la main gauche jusqu'au bout de la main droite, il ne peut pas théoriquement tendre les bras à plus de 0,4 fois cette taille-là. À partir de là, Star va dire « je sais que je peux bouger peut-être un pied ou une main », et il va voir quelle prise il peut choper directement.
+
+ Il est quand même limité par des règles géométriques mais pas par des règles physiques du style mon pied ne peut pas me tracter comme il le met là.
+
+24:34 - Ilyes TALBI
+Pas encore en tout cas. Est-ce que vous avez songé à scanner le corps de l'utilisateur ?
+
+24:43 - Jundo
+C'est déjà dans l'appli ça normalement. Il rentre sa morphologie. Il rentre déjà dans les trucs basiques genre taille, poids et envergure après derrière si on peut voir les longueurs des segments et tout ça pourquoi pas mais ça c'est en fonction de la morphologie de l'utilisateur ça s'adapte en fonction de ça si il fait 1m10 il ira pas aussi vite que cette personne et je pense qu'en fait ton Astar il doit y avoir des modes, puisque la rapidité c'est pour les gens qui recherchent la performance.
+
+ Non mais c'est ça, parce qu'en fait sur notre appli, il peut décider de potentiellement jouer sur certains de ses points forts ou ses points faibles. Donc s'il veut la bêta, s'il veut le chemin le plus optique parce que lui il veut miser sur sa force plutôt que sur sa technique, là derrière le Pathfinding doit s'adapter à ça.
+
+25:42 - Ilyes TALBI
+Ouais mais par exemple moi je trouve Je te dis, sur l'appli, je dois pouvoir choisir, par exemple, je te dis, moi, je suis débutant, je veux juste arriver en haut, il me faut le chemin le plus simple, on va dire.
+
+25:53 - Jundo
+Oui, oui, il y a ça, mais je pense que c'est la méthode par défaut, ça. Soit il choisit par ses points forts ou par une, je ne sais pas, pour travailler l'endurance, pour travailler ici, pour travailler ça. Soit il fait juste, il ne choisit rien et c'est la méthode par défaut, ça trouve le chemin pour y aller, quoi.
+
+26:10 - Ilyes TALBI
+Ok, c'est clair. J'ai l'impression que pour 80% des murs d'escalade, le fait de considérer qu'on est sur du 2D, ce n'est pas si déconnant que ça. En vrai, je ne pense pas, honnêtement.
+
+26:26 - Jundo
+Parce que ce mur-là, sur la photo, on dirait qu'il est droit, mais en vrai, il n'est pas droit. C'est tout, mais même pour la plupart des murs, ils sont quand même inclinés. Ils n'ont pas juste une inclinaison qui se suive tout le long. Ils ont juste plusieurs gros morceaux qui dépassent, qui sont inclinés de telle partie ou telle partie. Je ne sais pas.
+
+26:54 - Ilyes TALBI
+Mais regarde, est-ce que... Donc là, si je mesure, tu vois... En vrai, en fonction de l'angle d'inclinaison, ça peut changer le résultat, parce qu'en fait, si tu as un angle qui est trop grand, Quand tu as ton pied sur la prise tout en haut, du triangle en bas, peut-être que celle de gauche n'est pas forcément accessible. Alors que si tu supposes que c'est du 2D, c'est vrai qu'elle est accessible.
+
+ En fait, là, ce qui se passe, c'est juste que les pixels sont transformés en centimètres.
+
+27:28 - Jundo
+C'est-à-dire que je sais qu'il y a tant de centimètres, tant de centimètres. Et puis après, derrière, on essaie de capter quel est le mur, genre quel plan et tout ça. Donc là, c'est le plus gros un peu du travail, parce que en fonction d'où il prend la photo et en fonction à quel point il active son téléphone, c'est un peu vite déjoué ce que le modèle a déduit. Ça peut être vite pas précis. Mais au moins, il y a une première exquisite déjà, donc il faut juste l'approfondir.
+
+
+
+27:59 - Ilyes TALBI
+J'avoue, c'est une histoire bonne, j'avoue, parce que c'est le truc que je suis J'avoue, je ne sais pas comment avec une photo comme ça, je ne sais pas comment ça peut être résolu.
+
+28:15 - Jundo
+Il y a bien des… par exemple, je pense au SAM 3D d'Odi là, si tu veux, le SAM 3D tout court. Oui, mais… Il y a l'influence à la distance. Je ne sais pas comment on gère.
+
+28:35 - Unidentified Speaker
+Oui, je ne sais pas. Ce n'est pas des trucs...
+
+28:39 - Ilyes TALBI
+Ça ne marche pas si bien que ça, pour l'avoir essayé. Parce que tu as plein de modèles qui permettent de faire de la 3D à partir de la 2D.
+
+28:52 - Unidentified Speaker
+Mais pour les avoir essayés, ce n'est pas si fou que ça.
+
+28:57 - Ilyes TALBI
+Ça va t'introduire plus de problèmes qu'autre chose. Les résultats qu'ils te donnent ils sont faux, et du coup ça fausse tout le reste. Et du coup tu te retrouves à avoir des résultats plus éloignés, moins bons, que si tu faisais juste l'hypothèse que c'était du 2D. Ouais je vois, mais en fait je suis d'accord.
+
+29:17 - Jundo
+Le truc c'est que je me dis si tu as une prise qui est à tel endroit et une prise qui est beaucoup plus haute, si tu fais en 2D, alors que le mur est incliné, En fait, tu vas considérer peut-être qu'ils sont à 30 cm d'écart alors qu'en vrai ils sont à 60. Donc derrière ton squelette qui est censé pouvoir tendre les bras qu'à un certain maximum ou un certain minimum, il ne va pas en fait pouvoir stopper cette prise-là parce que du coup, la distance, elle est erronée.
+
+
+
+29:45 - Ilyes TALBI
+Parce qu'il va le voir en ligne droite au lieu de le voir en diagonale. Oui, je vois très bien. Est-ce que, par exemple, une solution, ça ne peut pas être de se dire, on fait de la détection de lignes, comme ça, tu détectes les cassures, et dès qu'il y a une cassure, tu appliques une pénalité sur la mesure de la distance. Ça peut être un truc un peu brouillon, première approche pour se rapprocher un petit peu du truc.
+
+ Ce n'est pas optimal, mais... Parce qu'en fait, de toute façon, une fois que tu as décidé que tu voulais faire ça avec un mobile perso de n'importe qui, forcément, tu vas avoir des choix à faire, parce que le gars, il ne va pas passer 15 minutes à scanner le mur et faire des tours autour du mur pour que tu puisses, toi, avoir tes gens. Les leaders sur les iPhones, ça permet de faire quoi ? Je ne sais pas si ça permet de faire ce genre d'options.
+
+
+
+30:42 - Jundo
+Il y a des leaders sur les iPhones récents ?
+
+30:46 - Nicolas TORO
+Surtout les iPhones, mais pas sur Android.
+
+30:48 - Ilyes TALBI
+Je ne sais pas si ça peut être une option. Je ne sais pas exactement c'est quoi le type de données que ça te sort.
+
+30:56 - Christophe Vandevoir
+Les leaders sur iPhone, ils balancent juste des rayons pour ça. Son environnement 3D.
+
+31:02 - Ilyes TALBI
+Je ne sais pas si ça peut être exploitable.
+
+31:06 - Jundo
+C'est possible, ça peut, mais on s'enlève du coup 50% des utilisateurs. Oui, c'est sûr, c'est clair. Après, ce n'est pas comme s'il y avait des gens qui en utilisent, mais dans l'idée.
+
+31:20 - Ilyes TALBI
+Oui, OK.
+
+31:21 - Jundo
+Mais dans le didar, ça te donne directement la profondeur, mais réelle. On peut te faire une représentation. Présentation 3D, mais clean, parce que c'est un capteur fait pour, c'est pas à partir d'une image, on n'a plus la contrainte initiale.
+
+31:37 - Ilyes TALBI
+Ok, très bien. C'est bien ce que vous avez fait, je trouve que vous avancez bien. C'est pas mal comme première version.
+
+31:46 - Jundo
+Après, il y a d'autres trucs, mais je trouve que Pathfinding, on va dire, n'est pas clean, mais juste déjà un peu plus clean que ça, parce que là, c'est plus logique, mais en vrai c'est vachement brouillon quand même et du coup, une fois que ça c'est fait, spécifiquement il faut l'ajouter, il faut l'injecter dans les conseils de l'IA pour comparer ça avec la vidéo du mec qui est lui qui a grimpé avec son analyse Mediatype de son squelette pour dire par rapport à la bêta, t'es un bouffon, t'aurais dû mettre ton bras là et pas là dans l'idée ouais, je vois très bien c'est un peu cette idée d'avoir un pipeline end-to-end prêt et ensuite on
+
+32:29 - Ilyes TALBI
+résonne par bloc par bloc sur chaque bloc vous vous posez la question de comment est-ce que je l'améliore c'est plus d'avoir un truc déjà prêt c'est plus pertinent que de s'amuser à sur-optimiser chaque partie Derrière, on doit faire des rôles de banque si on n'a pas prévu des trucs.
+
+32:56 - Unidentified Speaker
+Parfait. Sur la partie mobile, vous avez le back-end sur partie sociale, vous avez dit.
+
+33:02 - Ilyes TALBI
+C'est un truc un peu en mode je peux ajouter des amis, avoir un fil d'actu, tout ça, c'est ça sur l'appli ? C'est ça. En fait, le but, c'est que quand tu vas dans ta salle d'escalade, tu peux créer une session d'escalade.
+
+33:19 - Nicolas TORO
+et ensuite faire tes analyses, etc. Et après, tu peux décider de les mettre en public ou en privé si tu veux prouver à tout le monde que vas-y, j'ai réussi à grimper ce mur et que Lilia m'a dit que j'avais bien grimpé, etc.
+
+33:33 - Unidentified Speaker
+Et du coup, tu as toute une partie où tu peux ajouter tes amis et un espace communautaire.
+
+33:39 - Nicolas TORO
+Mais ce n'est pas le truc principal de l'appli, mais c'est à côté.
+
+33:43 - Ilyes TALBI
+OK, trop bien.
+
+33:44 - Unidentified Speaker
+Ensuite...
+
+33:45 - Ilyes TALBI
+Là, peut-être, on regardait par objectif. Sur l'objectif obligatoire numéro un, dans la partie veille, vous avez Workflow & Meetings. Journal, c'est quoi le journal déjà ?
+
+34:04 - Nicolas TORO
+En gros, Workflow & Meetings nous envoie des liens sur ce qu'ils trouvent sur internet etc chaque jour et ensuite sur ces liens on doit les étudier et un peu les lire et mettre un avis si est-ce qu'on devrait implémenter la technologie qu'on a vue dans le lien sur notre projet à nous et l'étudier.
+
+34:29 - Unidentified Speaker
+En gros le journal c'est genre on doit faire une vingtaine d'entrées, une vingtaine de pages où on doit étudier genre une vingtaine de liens du coup pour pour savoir si on les inclut ou non dans notre projet. En gros, c'est ça. OK, très bien.
+
+34:48 - Ilyes TALBI
+Et donc, c'est avec cette technique que vous avez trouvé les tables de Drellis et Montigny, c'est ça ? Pas du tout, ça, c'est Claude qui les a trouvées.
+
+34:58 - Jundo
+Ah, OK. Les règles géométriques, non, parce que je ne fais pas non plus des règles de Drellis pour savoir en vergure totale qui sort de 1966, non, mais c'est plus pour utiliser d'autres éléments que pour le Pathfinding. Dans la veille, les articles qui nous sont sortis ne sont pas spécialement sur le Pathfinding, mais plus sur le computer vision en tant que tel que la logique métier d'un Pathfinding.
+
+
+
+35:33 - Ilyes TALBI
+Objectif obligatoire numéro 2. Dans la partie architecture, c'est ça ? C'est ça, architecture, documentation et structure.
+
+35:42 - Nicolas TORO
+En gros, sur ça, on devait faire le journal de décision technique où à chaque fois qu'on prenait une grosse décision technique, comme par exemple le fait qu'on ait changé notre backend de Rust à Go, le noter et en faire un vrai document propre. Ok, très bien.
+
+36:06 - Ilyes TALBI
+Et ça, je ne sais pas si tu me l'as mis dans le mail ou non, tu m'as juste mentionné que tu l'avais.
+
+36:16 - Nicolas TORO
+Dans le mail, je t'ai mis un lien vers notre documentation qui contient les trucs qu'on a ajouté pour l'instant.
+
+36:24 - Unidentified Speaker
+On n'a fait que quatre grosses décisions techniques, mais voilà.
+
+36:29 - Ilyes TALBI
+Ok, excellent. Ah oui, ok. C'est ça, il y avait les quatre décisions structurantes. Du coup, la première décision, c'est que vous remplacez C'est pas du tout pareil, c'est juste que c'est des objets de storage, mais le nom de l'objet de storage s'appelle RustFS parce qu'il a été fait en Rust, mais ça ne veut rien dire sur le fait que ce n'est pas du tout lié à notre back-end. Et ensuite Aetner vers OVHcloud.
+
+ C'est pourquoi exactement vous avez fait cette décision ?
+
+37:31 - Nicolas TORO
+C'est parce qu'au tout début, on nous a imposé de noter tous les coûts qu'on aura au fur et à mesure de notre projet OIP. On nous a imposé de choisir un hébergeur et on avait choisi Aetner. Et au final, l'équipe pédagogique nous a dit, maintenant vous allez prendre OVH et vous allez vous débrouiller, faire ça comme ça, etc.
+
+37:55 - Ilyes TALBI
+C'est parce que vous avez accès à un truc sur OVH ou non ?
+
+38:01 - Nicolas TORO
+C'est parce que c'est eux qui ont décidé qu'on prendrait OVH, c'est eux qui ont décidé que ça se fait sur OVH et qu'on paye notre VPS, ensuite on fait des notes de frais à Epitech et du coup ils voulaient spécifiquement OVH.
+
+38:22 - Ilyes TALBI
+et pas d'autres trucs. D'accord, très bien. Ensuite, objectif complémentaire C, du coup ça c'est les deux experts, les contacts d'Olivier. Je ne sais pas si vous avez d'autres pistes aussi.
+
+38:53 - Jundo
+Alors troisième, on y a tous ceux en général quand même. Qu'on y a, c'est bien. Mais on va voir avec lui.
+
+39:03 - Ilyes TALBI
+Déjà, on aura fait des compromis.
+
+39:06 - Unidentified Speaker
+OK.
+
+39:06 - Olivier Pöuech
+Pour les experts, en fait, il y a aussi le facteur de... Si on contacte un expert pour l'escalade, un expert pour... Entre guillemets un peu l'algorithmie, le côté plus développement et un expert pour l'escalade en elle-même. Le truc, c'est que je ne sais pas trop vers quel expert, à part ça, pour ne pas reposer les mêmes questions, où vraiment on devrait s'orienter ou alors on en garde pour la suite si on a d'autres problèmes, entre guillemets.
+
+
+
+39:35 - Ilyes TALBI
+Ouais, en fait, le top, c'est que ce soit un profil qui connaisse les deux sujets. Mais bon, le problème, c'est qu'il n'y en a pas beaucoup et ils ne sont pas forcément hyper qui sera accessible.
+
+39:49 - Ilyes TALBI
+Il faudrait essayer de trouver des gens qui ont travaillé, qui ont mis en place des choses, des algos, des trucs comme ça, dans l'escalade directement. Il y avait Lionel du coup, mais bon, ce n'est pas dispo. Je vais essayer Thibaut, parce que lui, pour le coup, c'est un ingé IA à la base, mais il a bossé longtemps pendant l'escalade, donc vous connaissez bien le sujet.
+
+40:22 - Unidentified Speaker
+Et après avoir...
+
+40:23 - Ilyes TALBI
+Mais oui, après, bon, de toute façon, en fait, l'énoncé de l'objectif, il vous laisse un peu la liberté de définir ce que ça veut dire collaborer avec un expert technique. Collaborer avec un expert technique, ça peut être simplement l'interviewer pour avoir des suggestions. Ça peut être un expert technique qui vous partage de la donnée, par exemple, qui l'aurait à noter, des choses comme ça. Enfin, c'est un peu à la...
+
+ On va dire, c'est large. C'est à quoi on justifie bien, quoi, en fait.
+
+41:01 - Jundo
+C'est un peu ça, quoi.
+
+41:03 - Ilyes TALBI
+Oui, exactement.
+
+41:06 - Ilyes TALBI
+Ok. Ensuite, objectif D. Temps de réponse et exécution. Ok, donc ça, ça me paraît pertinent parce que de toute façon, vous voulez travailler sur mobile et c'est une appli consumer, donc souvent, il faut que ça réponde vite, il faut que ce soit fluide. En temps d'analyse, inférieure ou égale à la durée de la vidéo, dans quel point est-ce que l'inspiration? Ok, donc ça va être dur au total si ma vidéo est dure 2 minutes.
+
+ En gros, en 3 minutes max, il y a une réponse à peu près quoi. En 3 minutes, la personne, la réponse de l'analyse, c'est ça ?
+
+42:02 - Nicolas TORO
+Sur l'analyse de pause, oui. C'est même censé être moins, quoi. Mais après, on n'est pas... C'est beaucoup plus rapide. Oui. OK.
+
+42:12 - Ilyes TALBI
+Puisque l'analyse de pause, après, en fait, puisque vous dites, du coup, le temps d'analyse est inférieur ou égal à la durée de la vidéo, en soi, je ne pense pas qu'il y ait besoin de... En fait, la vidéo d'un téléphone, je ne sais même pas c'est combien la fréquence, mais c'est minimum du 60 fps.
+
+42:36 - Unidentified Speaker
+C'est beaucoup trop en fait.
+
+42:39 - Ilyes TALBI
+Un être humain, ses mouvements, tu peux les capturer. Si tu prends 3 fps, tu as une information suffisante, je pense. Oui, mais c'est ce qu'on fait déjà.
+
+42:50 - Jundo
+On fait déjà un peu d'optimisme. Déjà, on compresse sa vidéo. Des frames quand on voit que ça n'a pas bougé de plus de tant de centimètres et tout ça.
+
+43:06 - Unidentified Speaker
+Franchement, c'est vraiment rapide.
+
+43:08 - Jundo
+En fait, l'analyse de pose, c'est pas long. C'est ça plus conseil de lire. Donc ton call et les books, c'est vraiment pas long.
+
+43:21 - Ilyes TALBI
+Très clair. J'avoue, je ne sais pas trop...
+
+43:25 - Unidentified Speaker
+Je ne sais pas...
+
+43:27 - Ilyes TALBI
+Je ne sais pas quel autre... Le jour qui teste un optimized technical performance. Il y avait quoi dans l'énoncé de cet objectif-là, déjà, sur...
+
+43:40 - Nicolas TORO
+En gros, pour le contexte, il fallait justement un axe de truc, donc l'axe était le temps de réponse, et ensuite on a les 3 indicateurs et du coup ce qu'il faut c'est mesurer les 3 indicateurs là en décembre et ensuite dans plusieurs mois après je crois c'est peut-être en mars les remesurer en ayant fait de l'octi entre temps et ensuite vers la fin, vers mai je crois les remesurer en ayant fait de l'octi entre temps.
+
+
+
+44:12 - Ilyes TALBI
+Ok, ok, ok, c'est clair.
+
+44:14 - Unidentified Speaker
+Bah oui, oui, c'est un enfant sans parler, sans parler forcément.
+
+44:18 - Ilyes TALBI
+Peut-être, du coup, ne mettez pas la barre trop haut sur la mesure de maintenant pouvoir vous améliorer en mars et en mai. L'objectif, ce n'est pas de trafiquer les résultats, mais au moins simplement d'avoir une marge de progression. Si vous avez une V2, par exemple, qui est déjà plus rapide, peut-être on est là plutôt pour Mars. Je ne sais pas si vous avez des points de blocage, des questions, des sujets que vous voulez aborder.
+
+
+
+45:02 - Jundo
+En étant sur l'IA en tout cas, pas spécialement, parce qu'en fait on n'est toujours pas confronté à des grosses problématiques tant qu'on n'approfondit pas, tant qu'on ne va pas les toucher ces limites. On voit le pathfinding, c'est un brouillon, tant qu'on ne fait pas quelque chose de bien, on ne va pas vraiment avoir de questions.
+
+45:29 - Unidentified Speaker
+En tout cas sur l'IA.
+
+45:31 - Jundo
+Peut-être que Olivier, tu as d'autres questions sur les datasets et tout. Pour l'instant, pas spécialement.
+
+45:38 - Olivier Pöuech
+Là, je suis en train de m'occuper plutôt du côté KB. Je pense qu'après je vais me mettre sur le fait d'améliorer ça et là ça prendra un peu plus de temps et peut-être que j'aurai des points qui sont plus locaux et alors qu'est-ce que j'avais comme autre sujet Je crois que de mon côté aussi...
+
+46:09 - Ilyes TALBI
+Ah oui, juste, je voulais savoir, c'est quoi les prochaines étapes sur les deux prochaines semaines ? Vous voyez le travail sur quoi ? Le côté pathfinding, pour moi, ce serait vraiment raffiner ce côté plan du mur, le côté ventilation, vraiment détection de profondeur.
+
+46:32 - Jundo
+un truc important et en parallèle, en même temps, travailler plus la logique du personnage. Le fait qu'un pied ne peut pas tracter comme une main.
+
+46:42 - Ilyes TALBI
+La logique métier, on va dire. Pour ma part, je vais continuer à avancer sur le côté kilter.
+
+46:50 - Olivier Pöuech
+Normalement, je pense que d'ici deux ou trois jours, je n'ai pas eu le temps de rebosser cette semaine parce que j'avais des projets à l'université.
+
+47:00 - Unidentified Speaker
+Mais ce week-end, je vais me mettre dessus.
+
+47:02 - Olivier Pöuech
+Normalement, je pense que d'ici 2-3 jours, je devrais avoir à peu près... J'ai juste à noter les trucs à la main et à rentrer dans la pipeline pour que Johnny puisse y accéder. Donc, je pense que ça, ça devrait faire assez rapidement. Et derrière, je vais juste revenir un peu plus sur le côté pass-funding avec Johnny et on va faire ça ensemble, je pense.
+
+47:23 - Unidentified Speaker
+Ok, parfait.
+
+47:24 - Nicolas TORO
+Moi, de mon côté, je travaille sur toute la partie mobile. Donc là pour l'instant sur le mobile en fait ce qui a seulement été implémenté c'est la connexion et c'est de fait et c'est l'analyse de pause et les sessions d'escalade mais du coup parce que après il faut que j'implémente ce qui est parce que maintenant c'est disponible dans le back-end c'est le fait que l'utilisateur puisse mettre ses mesures en fonction de son de son corps donc ces trucs morphologiques et le feed d'actualité du coup et avec la gestion d'admis, etc.
+
+
+
+47:57 - Unidentified Speaker
+C'est cette partie-là.
+
+47:58 - Nicolas TORO
+Et on peut faire de l'accessibilité parce qu'on en a besoin.
+
+48:04 - Voiture Toiture
+Sinon pour le serveur, il va falloir bind tout ce qui va être pour le pathfinding, histoire que même s'il y a une cité bauche, que ça puisse être bind directement sur le serveur au cas où ça se que ce soit déjà utilisable.
+
+48:26 - Ilyes TALBI
+Je crois que notre prochaine session, elle est... En fait, c'est dans pas longtemps. Oui, c'est proche.
+
+48:35 - Unidentified Speaker
+C'est ça.
+
+48:36 - Ilyes TALBI
+Je ne sais pas si vous allez avoir le temps d'avancer d'ici là, mais de toute façon, on va faire une session dans tous les cas. En tout cas, si c'est plus court, ce sera plus court, mais on peut organiser ça. Moi, le 19, j'ai des soutenances épithèques de computer vision, donc je ne serai pas dispo. Est-ce que le lundi, c'est jouable lundi ? C'était quelle heure déjà qu'on avait dit l'autre fois ?
+
+ Si on essaye de... Ah ouais, après non, on a dit 14.
+
+49:27 - Nicolas TORO
+C'est là, c'est normal. C'est dans 9 jours.
+
+49:31 - Ilyes TALBI
+Dans une semaine, quoi. Ouais, 9 jours.
+
+49:33 - Unidentified Speaker
+Et après, vous êtes en vacances, de toute façon.
+
+49:37 - Ilyes TALBI
+Le 19, c'est les vacances, c'est ça ? Ouais, en tout cas en Corée.
+
+49:42 - Jundo
+On va peut-être éviter de se faire un call à ce moment-là.
+
+49:49 - Ilyes TALBI
+Du coup, je n'ai pas le choix. 17, 18, 19. 17, 18, je donne cours et 19, c'est les soutenances EpiTech. Non, mais sinon, on fait ça le lundi. On n'aura pas énormément avancé.
+
+50:03 - Unidentified Speaker
+Mercredi 16.
+
+50:04 - Nicolas TORO
+Ça dépend de l'heure.
+
+50:08 - Ilyes TALBI
+Moi je suis flexible normalement, donc...
+
+50:11 - Jundo
+C'est la semaine de nos exams, donc il y a moyen que les jours soient plus chargés que d'habitude. Il y a des matières pour lesquelles on n'y va pas en temps normal, mais dès qu'il y a l'exam on doit y aller.
+
+50:32 - Ilyes TALBI
+Ok, bon, je vais mettre ça lundi alors, tranquille. Une séance courte et je vais faire même heure ? 10h30, 11h30, heure de Paris ? Yes, ok. Non, c'est 9h30. Ah non, attends. Ouais, 10h30, 11h30, heure de Paris.
+
+51:01 - Unidentified Speaker
+Ok.
+
+51:04 - Ilyes TALBI
+Ok, parfait. Je vous envoie ça juste après. Entre temps, n'hésitez pas si vous avez des sujets à me dire.
+
+51:14 - Unidentified Speaker
+Ok, pas de soucis. Super, merci. Merci à toi. Tcho tcho.
+
+51:19 - Nicolas TORO
+À bientôt.
+
+51:20 - Jundo
+Tcho tcho.

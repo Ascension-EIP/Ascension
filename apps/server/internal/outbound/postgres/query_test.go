@@ -166,19 +166,19 @@ func TestUserProfileFilterQuery(t *testing.T) {
 	})
 }
 
-func TestAnalysisFilterQuery(t *testing.T) {
+func TestPoseAnalysisFilterQuery(t *testing.T) {
 	id, videoID := uuid.NewV7(), uuid.NewV7()
 
 	runQueryCases(t, []queryCase{
 		{
 			name:      "no filter",
-			build:     func() (string, []any) { return analysisFilterQuery(model.AnalysisFilter{}) },
-			wantQuery: "SELECT * FROM analyses ORDER BY created_at",
+			build:     func() (string, []any) { return analysisFilterQuery(model.PoseAnalysisFilter{}) },
+			wantQuery: "SELECT * FROM pose_analyses ORDER BY created_at",
 		},
 		{
 			name: "every column",
 			build: func() (string, []any) {
-				return analysisFilterQuery(model.AnalysisFilter{
+				return analysisFilterQuery(model.PoseAnalysisFilter{
 					ID:      &id,
 					VideoID: &videoID,
 					Type:    new(model.AnalysisType2D),
@@ -186,7 +186,7 @@ func TestAnalysisFilterQuery(t *testing.T) {
 					Error:   new(new("boom")),
 				})
 			},
-			wantQuery: "SELECT * FROM analyses WHERE id = $1 AND video_id = $2 AND type = $3 AND status = $4 AND error = $5 ORDER BY created_at",
+			wantQuery: "SELECT * FROM pose_analyses WHERE id = $1 AND video_id = $2 AND type = $3 AND status = $4 AND error = $5 ORDER BY created_at",
 			wantArgs:  []any{id, videoID, model.AnalysisType2D, model.JobStatusPending, new("boom")},
 		},
 	})
@@ -194,7 +194,7 @@ func TestAnalysisFilterQuery(t *testing.T) {
 	t.Run("a null filter matches null columns", func(t *testing.T) {
 		knownbug.Skip(t, "a pointer to nil builds \"error = NULL\", which never matches; it needs \"error IS NULL\"")
 
-		query, _ := analysisFilterQuery(model.AnalysisFilter{Error: new((*string)(nil))})
+		query, _ := analysisFilterQuery(model.PoseAnalysisFilter{Error: new((*string)(nil))})
 		if !strings.Contains(query, "error IS NULL") {
 			t.Errorf("query = %q, want error IS NULL", query)
 		}

@@ -39,6 +39,7 @@ func AuthMiddleware(s *service.JWTService) AuthHandler {
 
 			if len(roles) != 0 && !slices.Contains(roles, claims.UserRole) {
 				c.AbortWithStatus(http.StatusUnauthorized)
+				return
 			}
 			c.Set(macro.Me, model.User{
 				ID:        claims.UserID,

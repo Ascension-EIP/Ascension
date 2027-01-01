@@ -93,35 +93,17 @@ void main() {
       },
     );
 
-    testWidgets(
-      'shows sort popup menu with all filter options including private',
-      (tester) async {
-        await tester.pumpWidget(
-          createTestableWidget(child: const SessionsScreen(), prefs: prefs),
-        );
-        await tester.pumpAndSettle();
+    testWidgets('does not display Sorted by filter on SessionsScreen', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestableWidget(child: const SessionsScreen(), prefs: prefs),
+      );
+      await tester.pumpAndSettle();
 
-        // Find the sort button (shows initial filter label 'Toutes')
-        final sortButton = find.text('Toutes');
-        expect(sortButton, findsOneWidget);
-
-        await tester.tap(sortButton);
-        await tester.pumpAndSettle();
-
-        // Verify all options are present in the popup menu
-        expect(find.text('Toutes'), findsWidgets);
-        expect(find.text('Amis seulement'), findsOneWidget);
-        expect(find.text('Publiques'), findsOneWidget);
-        expect(find.text('Privées'), findsOneWidget);
-
-        // Select 'Privées'
-        await tester.tap(find.text('Privées'));
-        await tester.pumpAndSettle();
-
-        // The button text should now update to 'Privées'
-        expect(find.text('Privées'), findsOneWidget);
-      },
-    );
+      expect(find.text('Triée par'), findsNothing);
+      expect(find.text('Toutes'), findsNothing);
+    });
   });
 
   group('NewSessionScreen Widget Tests', () {

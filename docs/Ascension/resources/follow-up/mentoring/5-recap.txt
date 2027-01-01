@@ -1,0 +1,71 @@
+Suivi Mentorat 5
+Sat, Dec 5, 2026
+
+Summary:
+
+La réunion porte sur la pipeline d’analyse d’escalade et ses fonctionnalités.
+• Modèle visuel: 300 à 400 images, dont 60 à 70 annotées.
+• Pathfinding A* fonctionnel, mais sans contraintes physiques ni morphologiques.
+• Objectif de réponse mobile: trois minutes maximum.
+• Backend migré de Rust à Go; hébergement chez OVHcloud.
+
+
+Action Items:
+
+* Ilyes TALBI: Relancer Lionel au sujet de son absence de réponse.
+* Jany: Transmettre à Olivier les problématiques et questions identifiées sur le volet technique.
+* Ilyes TALBI: Trouver le contact de Thibaut et lui envoyer un courriel pour vérifier s’il peut participer.
+* Olivier Pöuech: Annoter manuellement les prises de la kilterboard afin de constituer un jeu de données précis.
+* Ilyes TALBI: Essayer de contacter Thibaut pour solliciter son expertise en IA et en escalade.
+* Olivier Pöuech: Saisir les éléments à la main et les intégrer à la pipeline pour que Johnny puisse y accéder.
+* Ilyes TALBI: Envoyer l’invitation pour la séance du lundi suivant de 10 h 30 à 11 h 30, heure de Paris.
+
+
+Key Discussion Points:
+
+Contacts et experts à solliciter
+Après les salutations et les échanges sur l’organisation, Ilyes et Nicolas constatent qu’ils n’ont pas reçu de réponse de Lionel. Olivier évoque deux experts potentiels, tandis qu’Ilyes prévoit de rechercher le contact de Thibaut et demande à l’équipe de poursuivre la recherche de profils pertinents.
+
+Détection des prises et données de kilterboard
+Olivier décrit un modèle qui détecte et distingue plusieurs catégories de prises, mais dont la précision reste limitée. Il envisage d’utiliser les données de kilterboards et d’annoter manuellement les prises afin de fournir à la pipeline des informations plus fiables.
+
+Pipeline de pathfinding
+Ilyes clarifie le rôle du modèle de détection et celui du pathfinding, pris en charge par Jundo et Olivier. Jundo présente les étapes de traitement, de l’estimation de profondeur à la génération d’une bêta visualisée sous forme de mini-squelettes.
+
+Démonstration et limites de l’algorithme
+Jundo montre un parcours généré pour une voie et explique que l’algorithme peut attribuer un pied à une prise de main. A* trouve des trajets courts et peut intégrer des attributs ou des contraintes, mais la version présentée ne modélise pas encore les limites physiques propres aux mains et aux pieds.
+
+Morphologie et objectifs de l’utilisateur
+Ilyes demande si le corps de l’utilisateur est pris en compte; Jundo précise que l’application recueille déjà la taille, le poids et l’envergure. Le parcours pourrait privilégier les points forts ou des objectifs d’entraînement, tandis qu’un mode par défaut chercherait simplement un chemin vers le sommet.
+
+Géométrie des murs et pathfinding
+Jundo et Ilyes examinent les erreurs qu’une représentation 2D peut introduire lorsque les murs sont inclinés ou présentent des changements de plan. Ils évoquent la détection de lignes, les limites de la reconstruction 3D à partir d’images et la priorité donnée à un pipeline complet avant l’amélioration de ses composants.
+
+Fonctions sociales de l’application
+Nicolas décrit des sessions d’escalade qui permettent aux utilisateurs d’effectuer des analyses et de choisir si leurs résultats sont publics ou privés. L’ajout d’amis et l’espace communautaire sont présentés comme des fonctions secondaires de l’application.
+
+Veille technologique
+Nicolas explique que le journal de veille consiste à examiner une vingtaine de liens et à évaluer l’intérêt des technologies pour le projet. Les ressources consultées concernent surtout la vision par ordinateur plutôt que la logique métier du pathfinding.
+
+Décisions d’architecture et hébergement
+Nicolas présente le journal de décisions techniques et cite notamment le changement de backend de Rust à Go. Quatre décisions sont documentées, et le choix d’OVHcloud découle d’une consigne de l’équipe pédagogique concernant l’hébergement.
+
+Collaboration avec des experts
+Les participants discutent des profils d’experts à solliciter, idéalement compétents à la fois en escalade et en algorithmie, mais difficiles à trouver. Ilyes indique qu’il va essayer de contacter Thibaut et rappelle que la collaboration peut prendre différentes formes, comme un entretien ou un partage de données.
+
+Délais et optimisation de l’analyse
+Ilyes examine l’objectif de temps de réponse pour une application mobile, et les participants évoquent une cible maximale de trois minutes. Jundo décrit la compression vidéo et la sélection des images; l’analyse de pose est rapide, tandis que la production des conseils s’ajoute au traitement.
+
+Mesures de performance et état de l’IA
+Nicolas précise le calendrier de mesure des trois indicateurs de temps de réponse, avec des relevés prévus en décembre, puis vers mars et mai après des optimisations. La discussion aborde également l’état préliminaire du travail sur l’IA et le travail d’Olivier sur la base de connaissances.
+
+Prochaines étapes techniques
+Les participants définissent les axes de progression du pathfinding, dont la détection de profondeur et l’adaptation de la logique du personnage à ses mouvements. Olivier prévoit d’intégrer des éléments à la pipeline pour Johnny et de travailler ensuite avec lui sur le pathfinding; Nicolas poursuit les fonctionnalités mobiles et un participant évoque le rattachement du pathfinding au serveur.
+
+Planification de la prochaine séance
+Les participants cherchent une date qui évite les contraintes de cours, d’examens et de vacances. Ils retiennent une séance courte le lundi suivant, de 10 h 30 à 11 h 30, heure de Paris, et Ilyes s’engage à envoyer l’invitation.
+
+
+Notepad:
+
+* No notes

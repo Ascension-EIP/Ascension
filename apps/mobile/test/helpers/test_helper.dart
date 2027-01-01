@@ -198,6 +198,7 @@ class TestClimbSessionRepository implements ClimbSessionRepository {
     String sessionId, {
     String? title,
     String? notes,
+    ClimbSessionVisibility? visibility,
     DateTime? endedAt,
   }) async {
     final index = previousSessions.indexWhere((s) => s.id == sessionId);
@@ -205,6 +206,7 @@ class TestClimbSessionRepository implements ClimbSessionRepository {
       final updated = previousSessions[index].copyWith(
         name: title ?? previousSessions[index].name,
         notes: notes ?? previousSessions[index].notes,
+        visibility: visibility ?? previousSessions[index].visibility,
         endedAt: endedAt ?? previousSessions[index].endedAt,
       );
       previousSessions[index] = updated;
@@ -214,6 +216,7 @@ class TestClimbSessionRepository implements ClimbSessionRepository {
       final updated = activeSession!.copyWith(
         name: title ?? activeSession!.name,
         notes: notes ?? activeSession!.notes,
+        visibility: visibility ?? activeSession!.visibility,
         endedAt: endedAt ?? activeSession!.endedAt,
       );
       activeSession = updated;
@@ -242,13 +245,30 @@ class TestClimbSessionRepository implements ClimbSessionRepository {
   }) async => const Success(null);
 
   @override
-  Future<Result<void>> deleteSession(String sessionId) async {
+  Future<Result<void>> deleteSession(
+    String sessionId, {
+    bool deleteAnalyses = false,
+  }) async {
     if (activeSession?.id == sessionId) {
       activeSession = null;
     }
     previousSessions.removeWhere((s) => s.id == sessionId);
+    if (deleteAnalyses) {
+      previousAnalyses.removeWhere((a) => a.climbingSessionId == sessionId);
+    }
     return const Success(null);
   }
+
+  @override
+  Future<void> syncLocalCache({
+    ClimbSession? activeSession,
+    bool updateActiveSession = false,
+    List<ClimbSession>? previousSessions,
+    List<ClimbAnalysisSummary>? previousAnalyses,
+  }) async {}
+
+  @override
+  Future<void> clearLocalCache() async {}
 }
 
 class MockSecureStorageService extends SecureStorageService {

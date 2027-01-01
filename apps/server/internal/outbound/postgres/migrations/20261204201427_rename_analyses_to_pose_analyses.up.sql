@@ -1,0 +1,22 @@
+ALTER TABLE analyses RENAME TO pose_analyses;
+
+ALTER TABLE pose_analyses RENAME CONSTRAINT analyses_pkey TO pose_analyses_pkey;
+ALTER TABLE pose_analyses RENAME CONSTRAINT analyses_video_id_fkey TO pose_analyses_video_id_fkey;
+ALTER TABLE pose_analyses RENAME CONSTRAINT analyses_video_id_key TO pose_analyses_video_id_key;
+ALTER TABLE pose_analyses RENAME CONSTRAINT chk_analyses_progress TO chk_pose_analyses_progress;
+ALTER TABLE pose_analyses RENAME CONSTRAINT chk_analyses_completed TO chk_pose_analyses_completed;
+ALTER TABLE pose_analyses RENAME CONSTRAINT chk_analyses_failed TO chk_pose_analyses_failed;
+
+ALTER TABLE pose_analyses RENAME CONSTRAINT analyses_id_not_null TO pose_analyses_id_not_null;
+ALTER TABLE pose_analyses RENAME CONSTRAINT analyses_video_id_not_null TO pose_analyses_video_id_not_null;
+ALTER TABLE pose_analyses RENAME CONSTRAINT analyses_type_not_null TO pose_analyses_type_not_null;
+ALTER TABLE pose_analyses RENAME CONSTRAINT analyses_status_not_null TO pose_analyses_status_not_null;
+ALTER TABLE pose_analyses RENAME CONSTRAINT analyses_visibility_not_null TO pose_analyses_visibility_not_null;
+ALTER TABLE pose_analyses RENAME CONSTRAINT analyses_progress_not_null TO pose_analyses_progress_not_null;
+ALTER TABLE pose_analyses RENAME CONSTRAINT analyses_created_at_not_null TO pose_analyses_created_at_not_null;
+ALTER TABLE pose_analyses RENAME CONSTRAINT analyses_updated_at_not_null TO pose_analyses_updated_at_not_null;
+
+ALTER INDEX idx_analyses_video_created RENAME TO idx_pose_analyses_video_created;
+ALTER INDEX idx_analyses_status RENAME TO idx_pose_analyses_status;
+
+ALTER TRIGGER update_analyses_updated_at ON pose_analyses RENAME TO update_pose_analyses_updated_at;

@@ -60,7 +60,7 @@ func main() {
 
 	sessionS := service.NewSessionService(cfg.Auth.Session, &repo)
 	videoS := service.NewVideoService(cfg.Video, cfg.Storage, &storage, &repo, &repo)
-	analysisS := service.NewAnalysisService(cfg.Storage, &repo, &repo, &queue)
+	analysisS := service.NewPoseAnalysisService(cfg.Storage, &repo, &repo, &queue)
 	adviceS := service.NewAdviceService(cfg.Storage, &repo, &repo, &queue)
 	quotaUsageS := service.NewQuotaUsageService(&repo)
 
@@ -84,8 +84,8 @@ func main() {
 		slog.Error("start the job: ClearOldQuotaUsage", slog.String("err", err.Error()))
 		os.Exit(1)
 	}
-	if err := job.AnalysisStaleDetection(c, ctx, &analysisS); err != nil {
-		slog.Error("start the job: AnalysisStaleDetection", slog.String("err", err.Error()))
+	if err := job.PoseAnalysisStaleDetection(c, ctx, &analysisS); err != nil {
+		slog.Error("start the job: PoseAnalysisStaleDetection", slog.String("err", err.Error()))
 		os.Exit(1)
 	}
 	if err := job.AdviceStaleDetection(c, ctx, &adviceS); err != nil {

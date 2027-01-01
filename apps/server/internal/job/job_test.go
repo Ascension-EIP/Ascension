@@ -41,7 +41,7 @@ func (failingRepo) DeleteVideosExpired(context.Context, time.Duration) error { r
 
 func (failingRepo) DeleteOldQuotaUsage(context.Context) error { return errRepo }
 
-func (failingRepo) ListAnalysisByFilter(context.Context, model.AnalysisFilter, model.Pagination) ([]model.Analysis, error) {
+func (failingRepo) ListPoseAnalysisByFilter(context.Context, model.PoseAnalysisFilter, model.Pagination) ([]model.PoseAnalysis, error) {
 	return nil, errRepo
 }
 
@@ -108,7 +108,7 @@ type fullRepo interface {
 	model.SessionRepository
 	model.VideoRepository
 	model.ClimbingSessionRepository
-	model.AnalysisRepository
+	model.PoseAnalysisRepository
 	model.AdviceRepository
 	model.QuotaUsageRepository
 }
@@ -151,12 +151,12 @@ var jobCases = []jobCase{
 		},
 	},
 	{
-		name:   "AnalysisStaleDetection",
+		name:   "PoseAnalysisStaleDetection",
 		spec:   "* * * * *",
 		logged: "failed to detect stale analysis",
 		register: func(c *cron.Cron, repo fullRepo) error {
-			s := service.NewAnalysisService(config.StorageConfig{}, repo, repo, noQueue{})
-			return AnalysisStaleDetection(c, context.Background(), &s)
+			s := service.NewPoseAnalysisService(config.StorageConfig{}, repo, repo, noQueue{})
+			return PoseAnalysisStaleDetection(c, context.Background(), &s)
 		},
 	},
 	{

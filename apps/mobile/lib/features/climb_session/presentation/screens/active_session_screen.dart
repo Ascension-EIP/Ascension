@@ -5,15 +5,17 @@
 // @author Nicolas TORO <nicolas.toro@epitech.eu>
 // @copyright (c) 2026 Ascension
 // @status done
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:mobile/core/l10n/app_localizations.dart';
-import 'package:mobile/features/climb_session/domain/entities/climb_session.dart';
 import 'package:mobile/features/climb_session/presentation/controllers/climb_session_controller.dart';
+import 'package:mobile/features/climb_session/presentation/widgets/analysis_summary_card.dart';
+import 'package:mobile/features/climb_session/presentation/widgets/history_action_sheets.dart';
 import 'package:mobile/routing/routes.dart';
 
 class ActiveSessionScreen extends ConsumerWidget {
@@ -138,174 +140,231 @@ class ActiveSessionScreen extends ConsumerWidget {
         child: Column(
           children: [
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 540),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Top metrics row (Timer + Analyses count)
-                      IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              child: FCard(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 18,
-                                  ),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const Icon(FLucideIcons.clock, size: 24),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        context.tr('sessions.since'),
-                                        style: context.theme.typography.body.xs
-                                            .copyWith(
-                                              color: context
-                                                  .theme
-                                                  .colors
-                                                  .mutedForeground,
-                                            ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        state.formattedActiveDuration,
-                                        style: context.theme.typography.body.sm
-                                            .copyWith(
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: FCard(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 18,
-                                  ),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const Icon(
-                                        FLucideIcons.chartColumn,
-                                        size: 24,
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        context.tr('sessions.title'),
-                                        style: context.theme.typography.body.xs
-                                            .copyWith(
-                                              color: context
-                                                  .theme
-                                                  .colors
-                                                  .mutedForeground,
-                                            ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '${analyses.length} ${analyses.length > 1 ? context.tr('sessions.analysesPlural') : context.tr('sessions.analysisSingular')}',
-                                        style: context.theme.typography.body.sm
-                                            .copyWith(
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ],
+              child: RefreshIndicator(
+                onRefresh: () => ref
+                    .read(climbSessionControllerProvider.notifier)
+                    .loadSessions(silent: true),
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 540),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Top metrics row (Timer + Analyses count)
+                        IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: FCard(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 18,
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          FLucideIcons.clock,
+                                          size: 24,
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          context.tr('sessions.since'),
+                                          style: context
+                                              .theme
+                                              .typography
+                                              .body
+                                              .xs
+                                              .copyWith(
+                                                color: context
+                                                    .theme
+                                                    .colors
+                                                    .mutedForeground,
+                                              ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          state.formattedActiveDuration,
+                                          style: context
+                                              .theme
+                                              .typography
+                                              .body
+                                              .sm
+                                              .copyWith(
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ).animate().fadeIn(duration: 250.ms).slideY(begin: 0.05),
-
-                      const SizedBox(height: 24),
-
-                      // Session title & visibility summary
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              session.name,
-                              style: context.theme.typography.body.md.copyWith(
-                                fontWeight: FontWeight.bold,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: FCard(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 18,
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          FLucideIcons.chartColumn,
+                                          size: 24,
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          context.tr('sessions.title'),
+                                          style: context
+                                              .theme
+                                              .typography
+                                              .body
+                                              .xs
+                                              .copyWith(
+                                                color: context
+                                                    .theme
+                                                    .colors
+                                                    .mutedForeground,
+                                              ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${analyses.length} ${analyses.length > 1 ? context.tr('sessions.analysesPlural') : context.tr('sessions.analysisSingular')}',
+                                          style: context
+                                              .theme
+                                              .typography
+                                              .body
+                                              .sm
+                                              .copyWith(
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                          FBadge(
-                            variant: FBadgeVariant.outline,
-                            child: Text(
-                              context.tr(session.visibility.translationKey),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      // Analyses list in current session
-                      if (analyses.isEmpty)
-                        FCard(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 32,
-                            ),
-                            child: Column(
-                              children: [
-                                Icon(
-                                  FLucideIcons.activity,
-                                  size: 32,
-                                  color: context.theme.colors.mutedForeground,
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  context.tr('sessions.noAnalysesYetInSession'),
-                                  style: context.theme.typography.body.sm
-                                      .copyWith(
-                                        color: context
-                                            .theme
-                                            .colors
-                                            .mutedForeground,
-                                      ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ).animate().fadeIn(duration: 250.ms)
-                      else
-                        Column(
-                          children: [
-                            for (int i = 0; i < analyses.length; i++) ...[
-                              _ActiveSessionAnalysisCard(analysis: analyses[i])
-                                  .animate()
-                                  .fadeIn(
-                                    duration: 250.ms,
-                                    delay: (40 * i).ms,
-                                    curve: Curves.easeOut,
-                                  )
-                                  .slideY(begin: 0.04, end: 0),
-                              if (i < analyses.length - 1)
-                                const SizedBox(height: 12),
                             ],
+                          ),
+                        ).animate().fadeIn(duration: 250.ms).slideY(begin: 0.05),
+
+                        const SizedBox(height: 24),
+
+                        // Session title & visibility summary
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                context.tr(session.name),
+                                style: context.theme.typography.body.md
+                                    .copyWith(fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                            FBadge(
+                              variant: FBadgeVariant.outline,
+                              child: Text(
+                                context.tr(session.visibility.translationKey),
+                              ),
+                            ),
                           ],
                         ),
-                    ],
+
+                        const SizedBox(height: 16),
+
+                        // Analyses list in current session
+                        if (analyses.isEmpty)
+                          FCard(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 32,
+                              ),
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    FLucideIcons.activity,
+                                    size: 32,
+                                    color: context.theme.colors.mutedForeground,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    context.tr(
+                                      'sessions.noAnalysesYetInSession',
+                                    ),
+                                    style: context.theme.typography.body.sm
+                                        .copyWith(
+                                          color: context
+                                              .theme
+                                              .colors
+                                              .mutedForeground,
+                                        ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ).animate().fadeIn(duration: 250.ms)
+                        else
+                          Column(
+                            children: [
+                              for (int i = 0; i < analyses.length; i++) ...[
+                                AnalysisSummaryCard(
+                                      analysis: analyses[i],
+                                      timeOnly: true,
+                                      onTap: () => unawaited(() async {
+                                        await context.pushNamed(
+                                          AppRoute.analysisDetail.name,
+                                          pathParameters: {
+                                            'id': analyses[i].id,
+                                          },
+                                          extra: analyses[i],
+                                        );
+                                        if (context.mounted) {
+                                          unawaited(
+                                            ref
+                                                .read(
+                                                  climbSessionControllerProvider
+                                                      .notifier,
+                                                )
+                                                .refreshSilently(),
+                                          );
+                                        }
+                                      }()),
+                                      onLongPress: () => unawaited(
+                                        showAnalysisActionsSheet(
+                                          context: context,
+                                          ref: ref,
+                                          analysis: analyses[i],
+                                        ),
+                                      ),
+                                    )
+                                    .animate()
+                                    .fadeIn(
+                                      duration: 250.ms,
+                                      delay: (40 * i).ms,
+                                      curve: Curves.easeOut,
+                                    )
+                                    .slideY(begin: 0.04, end: 0),
+                                if (i < analyses.length - 1)
+                                  const SizedBox(height: 12),
+                              ],
+                            ],
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -317,8 +376,16 @@ class ActiveSessionScreen extends ConsumerWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 540),
                 child: FButton(
-                  onPress: () =>
-                      context.pushNamed(AppRoute.analysisSelection.name),
+                  onPress: () => unawaited(() async {
+                    await context.pushNamed(AppRoute.analysisSelection.name);
+                    if (context.mounted) {
+                      unawaited(
+                        ref
+                            .read(climbSessionControllerProvider.notifier)
+                            .refreshSilently(),
+                      );
+                    }
+                  }()),
                   prefix: const Padding(
                     padding: EdgeInsets.only(right: 8),
                     child: Icon(FLucideIcons.plus, size: 18),
@@ -327,68 +394,6 @@ class ActiveSessionScreen extends ConsumerWidget {
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ActiveSessionAnalysisCard extends StatelessWidget {
-  const _ActiveSessionAnalysisCard({required this.analysis});
-
-  final ClimbAnalysisSummary analysis;
-
-  @override
-  Widget build(BuildContext context) {
-    final timeStr = DateFormat('HH:mm').format(analysis.createdAt);
-
-    return FCard(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  timeStr,
-                  style: context.theme.typography.body.sm.copyWith(
-                    color: context.theme.colors.mutedForeground,
-                  ),
-                ),
-                FBadge(
-                  variant: analysis.isCompleted
-                      ? FBadgeVariant.secondary
-                      : FBadgeVariant.primary,
-                  child: Text(context.tr(analysis.status.translationKey)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              analysis.title,
-              style: context.theme.typography.body.md.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            if (analysis.isInProgress) ...[
-              const SizedBox(height: 10),
-              Text(
-                'En cours ${analysis.progressPercentage ?? 0}%, encore ${analysis.remainingSeconds ?? 0}s',
-                style: context.theme.typography.body.xs.copyWith(
-                  color: context.theme.colors.mutedForeground,
-                ),
-              ),
-              const SizedBox(height: 6),
-              FDeterminateProgress(
-                value: ((analysis.progressPercentage ?? 0) / 100.0).clamp(
-                  0.0,
-                  1.0,
-                ),
-              ),
-            ],
           ],
         ),
       ),

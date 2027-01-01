@@ -9,6 +9,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/core/l10n/locale_provider.dart';
 import 'package:mobile/core/services/biometric_service.dart';
 import 'package:mobile/core/utils/result.dart';
 import 'package:mobile/features/auth/data/repositories/auth_repository_impl.dart';
@@ -60,7 +61,11 @@ class AuthFormController extends AsyncNotifier<void> {
           return true;
         case Error(:final failure):
           TextInput.finishAutofillContext(shouldSave: false);
-          state = AsyncError(failure.message, StackTrace.current);
+          final l10n = ref.read(appLocalizationsProvider);
+          state = AsyncError(
+            failure.localizedMessage(l10n),
+            StackTrace.current,
+          );
           return false;
       }
     } catch (error, stackTrace) {
@@ -102,7 +107,11 @@ class AuthFormController extends AsyncNotifier<void> {
           return true;
         case Error(:final failure):
           TextInput.finishAutofillContext(shouldSave: false);
-          state = AsyncError(failure.message, StackTrace.current);
+          final l10n = ref.read(appLocalizationsProvider);
+          state = AsyncError(
+            failure.localizedMessage(l10n),
+            StackTrace.current,
+          );
           return false;
       }
     } catch (error, stackTrace) {

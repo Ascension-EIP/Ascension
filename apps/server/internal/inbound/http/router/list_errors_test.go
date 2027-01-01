@@ -31,7 +31,7 @@ func (failingListRepo) ListVideosByFilter(context.Context, model.VideoFilter, mo
 	return nil, errListFailed
 }
 
-func (failingListRepo) ListAnalysisSummariesByUserID(context.Context, uuid.UUID, model.Pagination) ([]model.AnalysisSummary, int, error) {
+func (failingListRepo) ListPoseAnalysisSummariesByUserID(context.Context, uuid.UUID, model.Pagination) ([]model.PoseAnalysisSummary, int, error) {
 	return nil, 0, errListFailed
 }
 

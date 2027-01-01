@@ -38,7 +38,8 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
       ref.read(poseAnalysisControllerProvider.notifier).reset();
       context.pop();
     } else if (state.isProcessing) {
-      ref.read(poseAnalysisControllerProvider.notifier).cancelPreview();
+      // Keep the upload & analysis running in the background so the user can return to it from history.
+      context.pop();
     } else {
       context.pop();
     }
@@ -109,10 +110,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
           onConfirm: () {
             ref
                 .read(poseAnalysisControllerProvider.notifier)
-                .confirmAndStartAnalysis(
-                  climbingSessionId: activeSessionId,
-                  title: 'Analyse de grimpe',
-                );
+                .confirmAndStartAnalysis(climbingSessionId: activeSessionId);
           },
           onCancel: () {
             ref.read(poseAnalysisControllerProvider.notifier).cancelPreview();
@@ -389,7 +387,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              errorMessage ?? 'Une erreur inattendue est survenue.',
+              errorMessage ?? context.tr('errors.unexpected'),
               textAlign: TextAlign.center,
               style: context.theme.typography.body.sm.copyWith(
                 color: context.theme.colors.mutedForeground,
@@ -404,7 +402,6 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
                 if (hasVideo) {
                   controller.confirmAndStartAnalysis(
                     climbingSessionId: activeSessionId,
-                    title: 'Analyse de grimpe',
                   );
                 } else {
                   controller.cancelPreview();

@@ -55,11 +55,11 @@ class PathfindingInput(NamedTuple):
 
 
 class PostgreSQL:
-    """Connection to PostgreSQL and the job operations on `analyses` and `advices`.
+    """Connection to PostgreSQL and the job operations on `pose_analyses` and `advices`.
 
     The connection is in autocommit mode: each call is one atomic statement and
     no transaction stays open while a job runs. For the analysis methods `job_id`
-    is `analyses.id`; for the `*_advice` methods it is `advices.id`, which is the
+    is `pose_analyses.id`; for the `*_advice` methods it is `advices.id`, which is the
     id of the video (one advice per video).
     """
 
@@ -155,7 +155,7 @@ class PostgreSQL:
                 cursor.execute(sql, params)
 
     def _update(
-        self, job_id: str, assignments: str, *params: Any, table: str = "analyses"
+        self, job_id: str, assignments: str, *params: Any, table: str = "pose_analyses"
     ) -> None:
         self._execute(
             f"UPDATE {table} SET {assignments} WHERE id = %s RETURNING id",
@@ -195,7 +195,7 @@ class PostgreSQL:
             PermanentError: Unknown job, `result` is NULL, or it does not match the schema.
         """
         (value,) = self._execute(
-            "SELECT result FROM analyses WHERE id = %s", (job_id,), job_id
+            "SELECT result FROM pose_analyses WHERE id = %s", (job_id,), job_id
         )
         if value is None:
             raise PermanentError(f"job {job_id}: no result stored")
@@ -205,7 +205,7 @@ class PostgreSQL:
             raise PermanentError(f"job {job_id}: stored result is invalid") from error
 
     def complete(self, job_id: str) -> None:
-        """Ends the job with `success`; `chk_analyses_completed` requires a stored `result`."""
+        """Ends the job with `success`; `chk_pose_analyses_completed` requires a stored `result`."""
         self._update(
             job_id,
             "status = %s, progress = 100, completed_at = NOW(),"
@@ -220,7 +220,7 @@ class PostgreSQL:
     def get_status(self, job_id: str) -> Status:
         """Returns the current status (the handler skips a job already in `success`)."""
         (value,) = self._execute(
-            "SELECT status FROM analyses WHERE id = %s", (job_id,), job_id
+            "SELECT status FROM pose_analyses WHERE id = %s", (job_id,), job_id
         )
         return Status(value)
 
@@ -231,7 +231,7 @@ class PostgreSQL:
             PermanentError: No finished analysis for this video, or `result` does not match the schema.
         """
         (value,) = self._execute(
-            "SELECT result FROM analyses WHERE video_id = %s AND status = %s"
+            "SELECT result FROM pose_analyses WHERE video_id = %s AND status = %s"
             " AND result IS NOT NULL ORDER BY created_at DESC LIMIT 1",
             (video_id, Status.SUCCESS.value),
             video_id,

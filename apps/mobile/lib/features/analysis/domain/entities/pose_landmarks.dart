@@ -32,6 +32,8 @@ class SidesData extends Equatable {
   final double? left;
   final double? right;
 
+  bool get hasAny => left != null || right != null;
+
   @override
   List<Object?> get props => [left, right];
 }
@@ -71,15 +73,15 @@ class FramePose extends Equatable {
 /// Aggregate biomechanical metrics computed over the full climb.
 class AnalysisMetrics extends Equatable {
   const AnalysisMetrics({
-    required this.durationMs,
-    required this.poseDetectionRate,
+    this.durationMs,
+    this.poseDetectionRate,
     this.avgArmExtension,
     this.bentArmRatio,
     this.avgSpeed,
   });
 
-  final int durationMs;
-  final double poseDetectionRate;
+  final int? durationMs;
+  final double? poseDetectionRate;
   final SidesData? avgArmExtension;
   final SidesData? bentArmRatio;
   final Map<String, double>? avgSpeed;

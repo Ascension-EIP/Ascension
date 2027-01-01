@@ -98,7 +98,7 @@ def seed(video: str, db: PostgreSQL | None = None, storage: RustFS | None = None
         "INSERT INTO videos (user_id, object_key, content_type) VALUES (%s, %s, 'video/mp4') RETURNING id",
         (user, object_key),
     ).fetchone()[0]
-    job_id = db.connection.execute("INSERT INTO analyses (video_id) VALUES (%s) RETURNING id", (video_id,)).fetchone()[0]
+    job_id = db.connection.execute("INSERT INTO pose_analyses (video_id) VALUES (%s) RETURNING id", (video_id,)).fetchone()[0]
     db.connection.execute("INSERT INTO advices (id) VALUES (%s)", (video_id,))  # the server does it on `POST /advices/:id`
     return Seeded(str(job_id), object_key, str(user), str(video_id))
 

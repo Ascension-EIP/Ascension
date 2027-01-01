@@ -18,6 +18,7 @@ class AnalysisProcessingView extends StatelessWidget {
     required this.analysisProgress,
     required this.currentStep,
     required this.onCancel,
+    this.cancelLabel,
     this.processingStage,
     this.adviceProgress = 0,
     this.uploadSpeedBytesPerSec,
@@ -28,6 +29,7 @@ class AnalysisProcessingView extends StatelessWidget {
   final int analysisProgress;
   final String currentStep;
   final VoidCallback onCancel;
+  final String? cancelLabel;
   final AnalysisProcessingStage? processingStage;
   final int adviceProgress;
   final double? uploadSpeedBytesPerSec;
@@ -328,7 +330,7 @@ class AnalysisProcessingView extends StatelessWidget {
               FButton(
                 variant: FButtonVariant.outline,
                 onPress: isFinishing ? null : onCancel,
-                child: Text(context.tr('analysis.cancelUpload')),
+                child: Text(cancelLabel ?? context.tr('analysis.cancelUpload')),
               ),
             ],
           ).animate().fadeIn(duration: 250.ms),

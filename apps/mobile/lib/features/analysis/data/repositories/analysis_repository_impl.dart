@@ -74,6 +74,11 @@ class AnalysisRepositoryImpl implements AnalysisRepository {
   }
 
   @override
+  Future<Result<void>> deleteAnalysis(String analysisId) {
+    return _remoteDataSource.deleteAnalysis(analysisId);
+  }
+
+  @override
   Future<Result<AdviceResponseModel>> triggerAdvice(String videoId) {
     return _remoteDataSource.triggerAdvice(videoId);
   }

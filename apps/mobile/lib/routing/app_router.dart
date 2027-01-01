@@ -5,17 +5,26 @@
 // @author Nicolas TORO <nicolas.toro@epitech.eu>
 // @copyright (c) 2026 Ascension
 // @status done
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mobile/features/analysis/presentation/screens/analysis_detail_screen.dart';
 import 'package:mobile/features/auth/presentation/controllers/auth_state.dart';
 import 'package:mobile/features/auth/presentation/screens/login_screen.dart';
 import 'package:mobile/features/auth/presentation/screens/register_screen.dart';
 import 'package:mobile/features/auth/presentation/screens/welcome_screen.dart';
+import 'package:mobile/features/climb_session/domain/entities/climb_session.dart';
+import 'package:mobile/features/climb_session/presentation/controllers/climb_session_controller.dart';
 import 'package:mobile/features/climb_session/presentation/screens/active_session_screen.dart';
+import 'package:mobile/features/climb_session/presentation/screens/all_analyses_screen.dart';
+import 'package:mobile/features/climb_session/presentation/screens/all_sessions_screen.dart';
 import 'package:mobile/features/climb_session/presentation/screens/analysis_selection_screen.dart';
+import 'package:mobile/features/climb_session/presentation/screens/edit_session_screen.dart';
 import 'package:mobile/features/climb_session/presentation/screens/home_screen.dart';
 import 'package:mobile/features/climb_session/presentation/screens/new_session_screen.dart';
+import 'package:mobile/features/climb_session/presentation/screens/session_detail_screen.dart';
 import 'package:mobile/features/climb_session/presentation/screens/sessions_screen.dart';
 import 'package:mobile/features/profile/presentation/screens/profile_screen.dart';
 import 'package:mobile/features/profile/presentation/screens/settings_screen.dart';
@@ -31,7 +40,20 @@ final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(
 /// Listenable that notifies [GoRouter] when [authStateProvider] changes.
 class RouterNotifier extends ChangeNotifier {
   RouterNotifier(this.ref) {
-    ref.listen(authStateProvider, (_, next) => notifyListeners());
+    ref.listen(authStateProvider, (previous, next) {
+      if (previous?.isAuthenticated == true && !next.isAuthenticated) {
+        unawaited(
+          ref.read(climbSessionControllerProvider.notifier).clearSessionData(),
+        );
+      } else if (previous?.isAuthenticated != true && next.isAuthenticated) {
+        unawaited(
+          ref
+              .read(climbSessionControllerProvider.notifier)
+              .refreshSilently(force: true),
+        );
+      }
+      notifyListeners();
+    });
   }
 
   final Ref ref;
@@ -96,6 +118,49 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoute.allSessions.path,
+        name: AppRoute.allSessions.name,
+        builder: (context, state) => const AllSessionsScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoute.sessionDetail.path,
+        name: AppRoute.sessionDetail.name,
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          final extra = state.extra;
+          return SessionDetailScreen(
+            sessionId: id,
+            initialSession: extra is ClimbSession ? extra : null,
+          );
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoute.editSession.path,
+        name: AppRoute.editSession.name,
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          final extra = state.extra;
+          ClimbSession? session = extra is ClimbSession ? extra : null;
+          if (session == null) {
+            final sessionState = ref.read(climbSessionControllerProvider);
+            if (sessionState.activeSession?.id == id) {
+              session = sessionState.activeSession;
+            } else {
+              session = sessionState.previousSessions
+                  .where((s) => s.id == id)
+                  .firstOrNull;
+            }
+          }
+          if (session == null) {
+            return SessionDetailScreen(sessionId: id);
+          }
+          return EditSessionScreen(session: session);
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
         path: AppRoute.newSession.path,
         name: AppRoute.newSession.name,
         builder: (context, state) => const NewSessionScreen(),
@@ -111,6 +176,25 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoute.analysisSelection.path,
         name: AppRoute.analysisSelection.name,
         builder: (context, state) => const AnalysisSelectionScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoute.allAnalyses.path,
+        name: AppRoute.allAnalyses.name,
+        builder: (context, state) => const AllAnalysesScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoute.analysisDetail.path,
+        name: AppRoute.analysisDetail.name,
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          final extra = state.extra;
+          return AnalysisDetailScreen(
+            analysisId: id,
+            initialSummary: extra is ClimbAnalysisSummary ? extra : null,
+          );
+        },
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,

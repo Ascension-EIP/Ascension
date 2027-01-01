@@ -145,13 +145,13 @@ func (h *ClimbingSessionHandler) AddAnalysis(c *gin.Context) {
 		return
 	}
 
-	var req request.AddAnalysisToClimbingSession
+	var req request.AddPoseAnalysisToClimbingSession
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, response.NewError(err))
 		return
 	}
 
-	if err := h.s.AddAnalysisToClimbingSession(c.Request.Context(), id, *req.AnalysisID, user.ID); err != nil {
+	if err := h.s.AddPoseAnalysisToClimbingSession(c.Request.Context(), id, *req.PoseAnalysisID, user.ID); err != nil {
 		utils.Error(c, err)
 		return
 	}
@@ -179,7 +179,7 @@ func (h *ClimbingSessionHandler) Update(c *gin.Context) {
 		return
 	}
 
-	session, err := h.s.UpdateClimbingSession(c.Request.Context(), req.IntoPartial(id, user.ID))
+	session, err := h.s.UpdateClimbingSession(c.Request.Context(), req.IntoPartial(id, user.ID), req.IntoParticipantIDs())
 	if err != nil {
 		utils.Error(c, err)
 		return
@@ -188,7 +188,7 @@ func (h *ClimbingSessionHandler) Update(c *gin.Context) {
 	c.JSON(http.StatusOK, response.ClimbingSessionToResponse(session))
 }
 
-// Delete deletes a climbing session (DELETE /v1/sessions/:id).
+// Delete deletes a climbing session (DELETE /v1/sessions/:id?delete_analyses=true).
 func (h *ClimbingSessionHandler) Delete(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {
@@ -202,8 +202,14 @@ func (h *ClimbingSessionHandler) Delete(c *gin.Context) {
 		return
 	}
 
-	if err := h.s.DeleteClimbingSession(c.Request.Context(), id, user.ID); err != nil {
-		utils.Error(c, err)
+	var deleteErr error
+	if c.Query("delete_analyses") == "true" {
+		deleteErr = h.s.DeleteClimbingSessionWithAnalyses(c.Request.Context(), id, user.ID)
+	} else {
+		deleteErr = h.s.DeleteClimbingSession(c.Request.Context(), id, user.ID)
+	}
+	if deleteErr != nil {
+		utils.Error(c, deleteErr)
 		return
 	}
 

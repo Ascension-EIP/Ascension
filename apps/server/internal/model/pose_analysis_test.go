@@ -38,16 +38,16 @@ func TestJobStatusValidate(t *testing.T) {
 	}
 }
 
-func TestAnalysisConfigValidate(t *testing.T) {
+func TestPoseAnalysisConfigValidate(t *testing.T) {
 	tests := []struct {
 		name    string
-		config  AnalysisConfig
+		config  PoseAnalysisConfig
 		wantErr string
 	}{
-		{name: "valid", config: AnalysisConfig{Type: AnalysisType2D, Visibility: VisibilityPrivate}},
-		{name: "unknown type", config: AnalysisConfig{Type: "4d", Visibility: VisibilityPrivate}, wantErr: "type"},
-		{name: "unknown visibility", config: AnalysisConfig{Type: AnalysisType3D, Visibility: "everyone"}, wantErr: "visibility"},
-		{name: "empty", config: AnalysisConfig{}, wantErr: "type"},
+		{name: "valid", config: PoseAnalysisConfig{Type: AnalysisType2D, Visibility: VisibilityPrivate}},
+		{name: "unknown type", config: PoseAnalysisConfig{Type: "4d", Visibility: VisibilityPrivate}, wantErr: "type"},
+		{name: "unknown visibility", config: PoseAnalysisConfig{Type: AnalysisType3D, Visibility: "everyone"}, wantErr: "visibility"},
+		{name: "empty", config: PoseAnalysisConfig{}, wantErr: "type"},
 	}
 
 	for _, tt := range tests {

@@ -22,15 +22,15 @@ func TestRowConversionsCopyEveryField(t *testing.T) {
 	})
 
 	t.Run("analysis", func(t *testing.T) {
-		var row Analysis
+		var row PoseAnalysis
 		fillDistinct(&row)
-		checkFields(t, row, row.ToAnalysis(), nil)
+		checkFields(t, row, row.ToPoseAnalysis(), nil)
 	})
 
 	t.Run("analysis summary", func(t *testing.T) {
-		var row AnalysisSummary
+		var row PoseAnalysisSummary
 		fillDistinct(&row)
-		checkFields(t, row, row.ToAnalysisSummary(), nil)
+		checkFields(t, row, row.ToPoseAnalysisSummary(), nil)
 	})
 
 	t.Run("climbing session", func(t *testing.T) {
@@ -81,11 +81,11 @@ func TestRowListConversions(t *testing.T) {
 		if got := AdvicesToAdvices(nil); got == nil || len(got) != 0 {
 			t.Errorf("AdvicesToAdvices(nil) = %#v, want []", got)
 		}
-		if got := AnalysesToAnalyses(nil); got == nil || len(got) != 0 {
-			t.Errorf("AnalysesToAnalyses(nil) = %#v, want []", got)
+		if got := PoseAnalysesToPoseAnalyses(nil); got == nil || len(got) != 0 {
+			t.Errorf("PoseAnalysesToPoseAnalyses(nil) = %#v, want []", got)
 		}
-		if got := AnalysisSummariesToAnalysisSummaries(nil); got == nil || len(got) != 0 {
-			t.Errorf("AnalysisSummariesToAnalysisSummaries(nil) = %#v, want []", got)
+		if got := PoseAnalysisSummariesToPoseAnalysisSummaries(nil); got == nil || len(got) != 0 {
+			t.Errorf("PoseAnalysisSummariesToPoseAnalysisSummaries(nil) = %#v, want []", got)
 		}
 		if got := ClimbingSessionsToClimbingSessions(nil); got == nil || len(got) != 0 {
 			t.Errorf("ClimbingSessionsToClimbingSessions(nil) = %#v, want []", got)
@@ -114,8 +114,8 @@ func TestRowListConversions(t *testing.T) {
 		a, b := uuid.NewV7(), uuid.NewV7()
 
 		advices := AdvicesToAdvices([]Advice{{ID: a}, {ID: b}})
-		analyses := AnalysesToAnalyses([]Analysis{{ID: a}, {ID: b}})
-		summaries := AnalysisSummariesToAnalysisSummaries([]AnalysisSummary{{ID: a}, {ID: b}})
+		analyses := PoseAnalysesToPoseAnalyses([]PoseAnalysis{{ID: a}, {ID: b}})
+		summaries := PoseAnalysisSummariesToPoseAnalysisSummaries([]PoseAnalysisSummary{{ID: a}, {ID: b}})
 		sessions := ClimbingSessionsToClimbingSessions([]ClimbingSession{{ID: a}, {ID: b}})
 		users := UsersToUsers([]User{{ID: a}, {ID: b}})
 		constraints := UserBodyConstraintsToUserBodyConstraints([]UserBodyConstraint{{ID: a}, {ID: b}})

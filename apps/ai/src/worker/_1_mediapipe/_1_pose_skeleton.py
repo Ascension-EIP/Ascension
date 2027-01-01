@@ -44,7 +44,7 @@ class PoseSkeleton:
         self.model = model or resolve_model_path()
         self.fps: float = 0.0
         self.frame_size: tuple[int, int] = (0, 0)
-        #: Payload ready to be stored in `analyses.result`
+        #: Payload ready to be stored in `pose_analyses.result`
         #: (``{"fps", "width", "height", "frames"}``), raw (unfiltered).
         self.result: dict | None = None
 
@@ -76,7 +76,7 @@ class PoseSkeleton:
         }
 
     def format_frame(self, frame_index: int, timestamp_ms: int, result) -> dict:
-        """Build a ``frames`` entry matching `analyses.result`."""
+        """Build a ``frames`` entry matching `pose_analyses.result`."""
         poses = result.pose_landmarks
         landmarks = self.format_landmarks(poses[0] if poses else [])
         return {
@@ -178,7 +178,7 @@ class PoseSkeleton:
         render_path: str | None = None,
         on_progress: Callable[[int], None] | None = None,
     ) -> Self:
-        """Run the detection and expose the raw `analyses.result` payload in ``result``."""
+        """Run the detection and expose the raw `pose_analyses.result` payload in ``result``."""
         frames = self.landmark_video(video_path, render_path, on_progress)
         self.result = {
             "fps": self.fps,

@@ -37,7 +37,7 @@ flowchart LR
     Producer["Go server or producer.py"] -->|"pose.detect.requested"| Detect["queue poses.detect"]
     Detect --> S3["RustFS"]
     Detect --> Steps["_1_mediapipe"]
-    Steps --> DB[("analyses")]
+    Steps --> DB[("pose_analyses")]
     Server["Go server (POST /advices/:id)"] -->|"pose.advice.requested"| Advice["queue poses.advice"]
     Advice --> DB
     Advice --> LLM["_2_advice + LLM"]
@@ -58,7 +58,7 @@ flowchart LR
     PathQueue -.->|"pathfinding.compute.status"| Events
 ```
 
-_Summary: the detect job downloads the video, computes the result, stores it in `analyses` and ends the analysis. The advice job is independent: the server requests it for a video, the worker reads the `result` of the latest successful analysis of that video, and stores the hints in `advices.result`. The hold job downloads a route photo, detects its holds, estimates the wall plane (depth model, then plane fit) and stores one `holds` row per hold plus `routes.wall_plane`. The pathfinding job reads a `pending` pathfinding, its route and the holds of the route, searches the beta, computes the posture of each step and stores `pathfindings.result`. All four publish their statuses._
+_Summary: the detect job downloads the video, computes the result, stores it in `pose_analyses` and ends the analysis. The advice job is independent: the server requests it for a video, the worker reads the `result` of the latest successful analysis of that video, and stores the hints in `advices.result`. The hold job downloads a route photo, detects its holds, estimates the wall plane (depth model, then plane fit) and stores one `holds` row per hold plus `routes.wall_plane`. The pathfinding job reads a `pending` pathfinding, its route and the holds of the route, searches the beta, computes the posture of each step and stores `pathfindings.result`. All four publish their statuses._
 
 | Item           | Value                                                                                                                                                                                                                                                                                                            |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -66,10 +66,10 @@ _Summary: the detect job downloads the video, computes the result, stores it in 
 | Queues         | `poses.detect`, `poses.advice`, `holds.detect`, `pathfinding.compute`, plus a dead-letter queue `<queue>.dlq` bound to the exchange `events.dlx`                                                                                                                                                                 |
 | Consumed keys  | `pose.detect.requested` (payload `{job_id, object_key}`), `pose.advice.requested` (payload `{job_id}`, the video id), `holds.detect.requested` (payload `{job_id, object_key, gravity?}`, `job_id` is the route id), `pathfinding.compute.requested` (payload `{job_id, preference?}`, `job_id` is the pathfinding id) |
 | Published keys | `pose.detect.status`, `pose.advice.status`, `holds.detect.status`, `pathfinding.compute.status`                                                                                                                                                                                                                  |
-| Statuses       | `pending`, `started`, `running`, `success`, `failed` (messages and the `status` column of `analyses`, `advices`, `routes` and `pathfindings`)                                                                                                                                                                          |
+| Statuses       | `pending`, `started`, `running`, `success`, `failed` (messages and the `status` column of `pose_analyses`, `advices`, `routes` and `pathfindings`)                                                                                                                                                                          |
 | Concurrency    | One job at a time per process. Scale by adding replicas                                                                                                                                                                                                                                                          |
 
-Job lifecycle in `analyses`:
+Job lifecycle in `pose_analyses`:
 
 | Step                | `status`  | `progress` |
 | ------------------- | --------- | ---------- |
@@ -386,7 +386,7 @@ Without `--upstream none`, moon first runs the upstream tasks, including `root:s
 | `src/worker/handlers/`             | One handler per RabbitMQ flow, plus `failure.py`                                                                                                                                                         |
 | `src/services/`                    | Third-party services: `rabbitmq.py`, `postgresql.py`, `rustfs.py`, `llm.py`                                                                                                                              |
 | `src/common/models/`               | Configuration models of the services                                                                                                                                                                     |
-| `src/common/db_schemas/`           | Row models of the `analyses` and `advices` tables                                                                                                                                                        |
+| `src/common/db_schemas/`           | Row models of the `pose_analyses` and `advices` tables                                                                                                                                                        |
 | `src/common/utils/`                | Retry and error classes, the `@consume` wrapper, bindings, logger                                                                                                                                        |
 | `src/shared/models.py`             | Generated from `schemas/`. Never edit it                                                                                                                                                                 |
 | `src/producer.py`                  | Stand-in for the Go server                                                                                                                                                                               |
@@ -410,7 +410,7 @@ The contract between the worker and the server lives in `schemas/` at the reposi
 - **Hands are unreliable on `example-2.mp4`.** With `MIN_VISIBILITY` at 0.5, the wrist is measured on only 142 (left) and 136 (right) frames out of 309. On that video no frame has both arms measurable at once. The movements of the hands are therefore unusable and no pause is detected (14 movements, 0 pause). The feet are consistent. Lowering `MIN_VISIBILITY` to 0.1 to 0.3 makes the hands continuous, but it is not validated: those landmarks are ones the model judges unreliable. The advice step flags such limbs as unreliable and forbids conclusions on them.
 - **Thresholds are calibrated on one video** (`resources/example-2.mp4`, climber seen from behind): `MIN_VISIBILITY` 0.5, `MAX_GAP_FRAMES` 5, `SMOOTH_WINDOW` 5, `BENT_ARM_THRESHOLD` 0.8, speeds 0.8 and 0.4 torso lengths per second, merge gap 150 ms, minimum movement 100 ms, minimum pause 500 ms. Revisit them with real climbs and other camera angles.
 - **LLM providers are not tested for real.** No call to Gemini or DeepSeek has been made. Model names and JSON mode support are unverified.
-- **The Go server does not consume the worker's events.** It publishes `pose.detect.requested` and `pose.advice.requested` but ignores `pose.detect.status` and `pose.advice.status`: the app polls the API, which reads the `analyses` and `advices` rows.
+- **The Go server does not consume the worker's events.** It publishes `pose.detect.requested` and `pose.advice.requested` but ignores `pose.detect.status` and `pose.advice.status`: the app polls the API, which reads the `pose_analyses` and `advices` rows.
 - **An invalid payload goes to the dead-letter queue without any status.** The analysis stays `pending` in the database. The server's cron job marks an analysis still `pending` after 15 minutes as `failed`.
 - **Progress 75 is never written.** Skeleton, filtering, metrics and movements run in one call, so the progress goes from 70 to 80.
 - **No reconnection.** If the RabbitMQ connection drops, the process exits with a non-zero code and Docker restarts it. The worker finishes the running job first.

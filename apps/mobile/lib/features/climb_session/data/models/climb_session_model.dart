@@ -29,7 +29,7 @@ class ClimbAnalysisSummaryModel {
     final status = AnalysisStatus.fromString(json['status'] as String?);
     final title = (json['title'] as String?)?.isNotEmpty == true
         ? json['title'] as String
-        : type.displayName;
+        : type.translationKey;
 
     return ClimbAnalysisSummaryModel(
       id: json['id'] as String,
@@ -144,7 +144,7 @@ class ClimbSessionModel {
     final title = (json['title'] as String?)?.trim();
     final name = (title != null && title.isNotEmpty)
         ? title
-        : (json['name'] as String?) ?? 'Session';
+        : (json['name'] as String?) ?? 'sessions.defaultName';
     final notes = json['notes'] as String?;
     final location = (json['location'] as String?) ?? notes;
 
