@@ -9,7 +9,7 @@ COPY internal/ internal/
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
 	go build \
 	-ldflags="-s -w" \
-	-o a.out \
+	-o server \
 	cmd/server/main.go
 # Same image for the cron jobs (expired sessions and videos): run it with `./cron`.
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
@@ -25,7 +25,7 @@ WORKDIR /app
 RUN addgroup -g 1000 bob && adduser -D -u 1000 -G bob bob
 
 COPY migrations migrations
-COPY --from=go-builder --chown=bob:bob /app/a.out ./a.out
+COPY --from=go-builder --chown=bob:bob /app/server ./server
 COPY --from=go-builder --chown=bob:bob /app/cron ./cron
 
 USER bob
@@ -33,4 +33,4 @@ USER bob
 EXPOSE 8080
 
 ENV GIN_MODE=release
-ENTRYPOINT ["./a.out"]
+ENTRYPOINT ["./server"]
