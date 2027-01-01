@@ -10,11 +10,13 @@ id: 31dae0a9-8230-4cec-b744-72c63e868cdf
 
 # \[RL-01\] Hold Review : outil d'annotation de prises assisté par SAM 2
 
-- **Date d'analyse :** 2026-12-09
-- **Auteur :** Gianni TUERO (Pôle : IA)
-- **Thématique :** Vision par ordinateur, détection de prises
-- **Source :** Dépôt GitHub `Dias-UI/hold-review` (Python, publié le 6 décembre 2026)
-- **Lien :** [Dépôt GitHub Dias-UI/hold-review](https://github.com/Dias-UI/hold-review)
+- **Repéré par la veille le :** 2026-12-07
+
+* **Date d'analyse :** 2026-12-09
+* **Auteur :** Gianni TUERO (Pôle : IA)
+* **Thématique :** Vision par ordinateur, détection de prises
+* **Source :** Dépôt GitHub `Dias-UI/hold-review` (Python, publié le 6 décembre 2026)
+* **Lien :** [Dépôt GitHub Dias-UI/hold-review](https://github.com/Dias-UI/hold-review)
 
 ---
 
