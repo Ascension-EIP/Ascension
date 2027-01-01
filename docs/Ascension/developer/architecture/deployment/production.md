@@ -166,7 +166,7 @@ sudo docker logs --tail 100 -f <container>
 
 **Using Dozzle**
 
-1. Open `https://logs.ascension-eip.fr` and log in. The login is in the team's password storage.
+1. Open `https://logs.ascension-eip.fr` and log in with your own account. Ask the system administrator if you do not have one.
 2. Pick a container in the list. Its name contains the UUID of its resource in Coolify, given in the table above: `xwraxbcreb0niv0lhfobogs9` for the API, `vbqckodgvkbiuadqxswr1zvx` for the worker.
 3. Search or filter the lines in the page. The API writes one JSON line per request, with its `status`, `path` and `latency`.
 
@@ -179,6 +179,7 @@ Coolify has a read-only role, _Member_, but it does not show the logs. According
 **Rules for the Dozzle accounts**
 
 - Never expose Dozzle without authentication: the logs hold IP addresses and error details.
+- Give each member their own account and never share it. The accounts are in `users.yml`, a file mounted by the `dozzle` service: edit it in Coolify, then restart the service.
 - Create the accounts with `roles: none`. An account without `roles` gets every role (see the [Dozzle documentation](https://dozzle.dev/guide/authentication/simple)).
 - Keep `DOZZLE_ENABLE_ACTIONS` and `DOZZLE_ENABLE_SHELL` off, and the Docker socket mounted read-only (`/var/run/docker.sock:/var/run/docker.sock:ro`). A read-only mount does not limit the Docker API, so the two options are what keeps Dozzle to reading.
 
@@ -229,7 +230,8 @@ The successful events (deployments, backups, cleanups) are not sent, so that eve
 | --- | --- |
 | Variables of every resource (database and broker passwords, S3 keys, JWT and session secrets, LLM key, n8n encryption key) | Coolify › the resource › _Environment Variables_. Coolify stores them encrypted in its database |
 | `APP_KEY` of Coolify, which encrypts the variables above | `/data/coolify/source/.env` on the VPS, and a copy in the team's password storage |
-| Logins of Coolify, Dozzle, Jenkins, SonarQube and n8n | Team's password storage |
+| Logins of Coolify, Jenkins, SonarQube and n8n | Team's password storage |
+| Dozzle accounts, one per member | Coolify › the `dozzle` service › the mounted file `users.yml`, which holds the hashes of the passwords |
 | S3 keys | OVHcloud console (users of the project `Ascension Storage`), then copied into Coolify |
 | GitHub webhook secrets | Coolify (_Webhooks_ of the application) and the repository settings |
 | Discord webhook of the alerts | Coolify › _Notifications › Discord_, and the team's password storage. Anyone with this URL can post in the channel |
