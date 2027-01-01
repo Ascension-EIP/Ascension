@@ -29,6 +29,20 @@ func NewPoseAnalysisHandler(s *service.PoseAnalysisService) PoseAnalysisHandler 
 	return PoseAnalysisHandler{s: s}
 }
 
+// Create queues the analysis of a video (POST /v1/analysis).
+//
+//	@Summary	Analyse a video
+//	@Tags	Analysis
+//	@Accept	json
+//	@Produce	json
+//	@Security	Bearer
+//	@Param	request body request.CreatePoseAnalysisRequest true "Body"
+//	@Success	202	{object} response.PoseAnalysisResponse	"Analysis queued: poll GET /analysis/{id}"
+//	@Failure	400	{string} string	"Invalid identifier or body, as a plain JSON string"
+//	@Failure	401	"Missing or invalid access token"
+//	@Failure	429	"Too many requests"
+//	@Failure	500	{object} response.Error	"Unknown video, video still uploading, invalid value, or unexpected failure"
+//	@Router	/analysis [post]
 func (h *PoseAnalysisHandler) Create(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {
@@ -53,6 +67,19 @@ func (h *PoseAnalysisHandler) Create(c *gin.Context) {
 }
 
 // List returns one page of the user's analyses, newest first (GET /v1/analysis?limit=&offset=).
+//
+//	@Summary	List my analyses
+//	@Tags	Analysis
+//	@Produce	json
+//	@Security	Bearer
+//	@Param	limit query int false "Page size" minimum(1) maximum(100) default(20)
+//	@Param	offset query int false "Items to skip" minimum(0) default(0)
+//	@Success	200	{object} response.PoseAnalysisSummaryList	"OK"
+//	@Failure	400	{object} response.Error	"Invalid identifier, query or body"
+//	@Failure	401	"Missing or invalid access token"
+//	@Failure	429	"Too many requests"
+//	@Failure	500	{object} response.Error	"Unexpected failure"
+//	@Router	/analysis [get]
 func (h *PoseAnalysisHandler) List(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {
@@ -81,6 +108,19 @@ func (h *PoseAnalysisHandler) List(c *gin.Context) {
 	c.JSON(http.StatusOK, response.PoseAnalysisSummaryPageToResponse(page))
 }
 
+// GetByID returns an analysis with its progress and result (GET /v1/analysis/:id).
+//
+//	@Summary	Get an analysis
+//	@Tags	Analysis
+//	@Produce	json
+//	@Security	Bearer
+//	@Param	id path string true "Analysis ID" format(uuid)
+//	@Success	200	{object} response.PoseAnalysisResponse	"OK"
+//	@Failure	400	{string} string	"Invalid identifier or body, as a plain JSON string"
+//	@Failure	401	"Missing or invalid access token"
+//	@Failure	429	"Too many requests"
+//	@Failure	500	{object} response.Error	"Unknown analysis, or unexpected failure"
+//	@Router	/analysis/{id} [get]
 func (h *PoseAnalysisHandler) GetByID(c *gin.Context) {
 	idStr := c.Param("id")
 	id, err := uuid.Parse(idStr)
@@ -98,6 +138,20 @@ func (h *PoseAnalysisHandler) GetByID(c *gin.Context) {
 	c.JSON(http.StatusOK, response.PoseAnalysisToResponse(analysis))
 }
 
+// Delete deletes an analysis of the user (DELETE /v1/analysis/:id).
+//
+//	@Summary	Delete an analysis
+//	@Tags	Analysis
+//	@Produce	json
+//	@Security	Bearer
+//	@Param	id path string true "Analysis ID" format(uuid)
+//	@Success	204	"Analysis deleted"
+//	@Failure	400	{object} response.Error	"Invalid identifier, query or body"
+//	@Failure	401	"Missing or invalid access token"
+//	@Failure	404	{object} response.Error	"Unknown analysis, or one of another user"
+//	@Failure	429	"Too many requests"
+//	@Failure	500	{object} response.Error	"Unexpected failure"
+//	@Router	/analysis/{id} [delete]
 func (h *PoseAnalysisHandler) Delete(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {

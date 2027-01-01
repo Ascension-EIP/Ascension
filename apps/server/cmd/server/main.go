@@ -16,6 +16,15 @@ import (
 	"github.com/Ascension-EIP/Ascension/apps/server/internal/setup/logger"
 )
 
+// @title						Ascension API
+// @version					1.0
+// @description				API of Ascension, the climbing coach. Log in with /auth/login, then send the access token as "Bearer <token>".
+// @BasePath					/v1
+//
+// @securityDefinitions.apikey	Bearer
+// @in							header
+// @name						Authorization
+// @description				"Bearer", a space, then the access token.
 func main() {
 	cfg, err := config.Load()
 	if err != nil {

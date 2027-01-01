@@ -32,6 +32,16 @@ func NewUserBodyConstraintHandler(s *service.UserBodyConstraintService) UserBody
 }
 
 // List returns the user's active constraints (GET /v1/profile/constraints).
+//
+//	@Summary	List my active body constraints
+//	@Tags	Profile
+//	@Produce	json
+//	@Security	Bearer
+//	@Success	200	{object} response.UserBodyConstraintList	"OK"
+//	@Failure	401	"Missing or invalid access token"
+//	@Failure	429	"Too many requests"
+//	@Failure	500	{object} response.Error	"Unexpected failure"
+//	@Router	/profile/constraints [get]
 func (h *UserBodyConstraintHandler) List(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {
@@ -50,6 +60,21 @@ func (h *UserBodyConstraintHandler) List(c *gin.Context) {
 
 // Declare records a constraint on a zone (POST /v1/profile/constraints): 201 Created for a
 // new active constraint, 200 OK when it replaces the one already active on the zone.
+//
+//	@Summary	Declare an injured or missing zone
+//	@Tags	Profile
+//	@Accept	json
+//	@Produce	json
+//	@Security	Bearer
+//	@Param	request body request.DeclareUserBodyConstraint true "Body"
+//	@Success	200	{object} response.UserBodyConstraint	"Active constraint of the zone replaced"
+//	@Success	201	{object} response.UserBodyConstraint	"Constraint created"
+//	@Failure	400	{object} response.Error	"Invalid identifier, query or body"
+//	@Failure	401	"Missing or invalid access token"
+//	@Failure	422	{object} response.Error	"Invalid value"
+//	@Failure	429	"Too many requests"
+//	@Failure	500	{object} response.Error	"Unexpected failure"
+//	@Router	/profile/constraints [post]
 func (h *UserBodyConstraintHandler) Declare(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {
@@ -77,6 +102,20 @@ func (h *UserBodyConstraintHandler) Declare(c *gin.Context) {
 }
 
 // Remove resolves an injury or deletes a missing zone (DELETE /v1/profile/constraints/:id).
+//
+//	@Summary	Remove a body constraint
+//	@Tags	Profile
+//	@Produce	json
+//	@Security	Bearer
+//	@Param	id path string true "Constraint ID" format(uuid)
+//	@Success	204	"Constraint resolved or deleted"
+//	@Failure	400	{object} response.Error	"Invalid identifier, query or body"
+//	@Failure	401	"Missing or invalid access token"
+//	@Failure	404	{object} response.Error	"Unknown constraint"
+//	@Failure	422	{object} response.Error	"The injury starts after today"
+//	@Failure	429	"Too many requests"
+//	@Failure	500	{object} response.Error	"Unexpected failure"
+//	@Router	/profile/constraints/{id} [delete]
 func (h *UserBodyConstraintHandler) Remove(c *gin.Context) {
 	user, err := utils.GetFromContext[model.User](c, macro.Me)
 	if err != nil {
