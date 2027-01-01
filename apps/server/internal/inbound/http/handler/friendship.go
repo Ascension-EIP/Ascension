@@ -200,6 +200,46 @@ func (h *FriendshipHandler) ListFriends(c *gin.Context) {
 	c.JSON(http.StatusOK, response.FriendPageToResponse(page))
 }
 
+// RemoveFriend ends the friendship with a user (DELETE /v1/friends/:userId).
+//
+//	@Summary	Remove a friend
+//	@Tags	Community
+//	@Produce	json
+//	@Security	Bearer
+//	@Param	userId path string true "Friend to remove" format(uuid)
+//	@Success	204	"Friend removed"
+//	@Failure	400	{object} response.Error	"Invalid identifier, or yourself"
+//	@Failure	401	"Missing or invalid access token"
+//	@Failure	404	{object} response.Error	"Not a friend"
+//	@Failure	429	"Too many requests"
+//	@Failure	500	{object} response.Error	"Unexpected failure"
+//	@Router	/friends/{userId} [delete]
+func (h *FriendshipHandler) RemoveFriend(c *gin.Context) {
+	user, err := utils.GetFromContext[model.User](c, macro.Me)
+	if err != nil {
+		c.Status(http.StatusInternalServerError)
+		return
+	}
+
+	friendID, err := uuid.Parse(c.Param("userId"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, response.NewError(err))
+		return
+	}
+
+	if friendID == user.ID {
+		c.JSON(http.StatusBadRequest, response.Error{Message: "cannot remove yourself from your friends"})
+		return
+	}
+
+	if err := h.s.RemoveFriend(c.Request.Context(), user.ID, friendID); err != nil {
+		utils.Error(c, err)
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+}
+
 // SearchUsers finds users by username (GET /v1/users/search?q=&limit=&offset=).
 //
 //	@Summary	Search users by username

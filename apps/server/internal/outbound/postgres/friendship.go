@@ -143,6 +143,25 @@ func (r *PostgresRepository) DeleteFriendRequest(ctx context.Context, id uuid.UU
 	return nil
 }
 
+// DeleteFriendship deletes the accepted friendship of the pair, whichever side requested. A
+// pending or blocked row is left alone.
+func (r *PostgresRepository) DeleteFriendship(ctx context.Context, userID uuid.UUID, friendID uuid.UUID) error {
+	tx := r.getTx(ctx)
+
+	tag, err := tx.Exec(ctx,
+		"DELETE FROM friendships WHERE LEAST(requester_id, addressee_id) = LEAST($1::uuid, $2::uuid) AND GREATEST(requester_id, addressee_id) = GREATEST($1::uuid, $2::uuid) AND status = 'accepted'",
+		userID, friendID)
+	if err != nil {
+		return dto.Error(err)
+	}
+
+	if tag.RowsAffected() == 0 {
+		return model.ErrNotFound
+	}
+
+	return nil
+}
+
 // ListFriends returns one page of the user's friends by username, and the total count.
 func (r *PostgresRepository) ListFriends(ctx context.Context, userID uuid.UUID, pagination model.Pagination) ([]model.Friend, int, error) {
 	tx := r.getTx(ctx)

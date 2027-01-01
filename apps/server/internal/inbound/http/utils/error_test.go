@@ -66,6 +66,7 @@ func TestErrorMapping(t *testing.T) {
 		{model.ErrAnalysisNotFound, http.StatusNotFound},
 		{model.ErrUserBodyConstraintNotFound, http.StatusNotFound},
 		{model.ErrFriendRequestNotFound, http.StatusNotFound},
+		{model.ErrFriendNotFound, http.StatusNotFound},
 		{model.ErrInternalDB, http.StatusInternalServerError},
 		{model.ErrUnknown, http.StatusInternalServerError},
 		{errors.New("anything else"), http.StatusInternalServerError},

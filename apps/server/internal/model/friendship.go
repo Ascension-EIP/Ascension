@@ -55,6 +55,7 @@ func (a FriendRequestAnswer) Validate() error {
 type UserRelation string
 
 const (
+	UserRelationSelf            UserRelation = "self"
 	UserRelationNone            UserRelation = "none"
 	UserRelationFriends         UserRelation = "friends"
 	UserRelationRequestSent     UserRelation = "request_sent"
@@ -155,4 +156,18 @@ type UserSearchPage struct {
 	Users      []UserSearchResult
 	Total      int
 	Pagination Pagination
+}
+
+// PublicProfile is the page of a user as seen by a viewer: only the analyses the viewer
+// may see, and nothing private (email, body measurements, body constraints). FriendshipID
+// is set when a request or a friendship links them.
+type PublicProfile struct {
+	User            UserCard
+	Bio             *string
+	ClimbingLevel   *string
+	GradingSystem   *GradingSystem
+	AvatarObjectKey *string
+	Relation        UserRelation
+	FriendshipID    *uuid.UUID
+	Analyses        PoseAnalysisSummaryPage
 }

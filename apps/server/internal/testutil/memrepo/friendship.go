@@ -163,6 +163,19 @@ func (r *Repo) DeleteFriendRequest(_ context.Context, id uuid.UUID, addresseeID 
 	return nil
 }
 
+func (r *Repo) DeleteFriendship(_ context.Context, userID uuid.UUID, friendID uuid.UUID) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	friendship, ok := r.friendshipOfPair(userID, friendID)
+	if !ok || friendship.Status != model.FriendshipAccepted {
+		return model.ErrNotFound
+	}
+	delete(r.friendships, friendship.ID)
+
+	return nil
+}
+
 func (r *Repo) ListFriends(_ context.Context, userID uuid.UUID, pagination model.Pagination) ([]model.Friend, int, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
