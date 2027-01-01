@@ -6,6 +6,7 @@ order:
   - architecture-and-data-diagrams
   - adr
   - code-quality
+  - critical-path-tests
 ---
 
 # Structure, document and make your technical architecture reliable
