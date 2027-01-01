@@ -1,0 +1,42 @@
+[
+  {
+    "file": "videos/video-01.ogv",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/8/8f/2020-11-28_-_IFSC_Euros_-_Combined_M-B_-_Alex_Khazanov_-_Video_1.ogv",
+    "sha1": "87cb0b208925fbacf4d77dd0794733ae84b53136",
+    "author": "Voltmetro",
+    "license": "CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:2020-11-28_-_IFSC_Euros_-_Combined_M-B_-_Alex_Khazanov_-_Video_1.ogv"
+  },
+  {
+    "file": "videos/video-02.webm",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/e0/2020-11-28_-_IFSC_Euros_-_Combined_M-B_-_Alex_Khazanov_-_Video_3.webm",
+    "sha1": "65d807062b29666c94a5a4a228d8088ea8ccf975",
+    "author": "Voltmetro",
+    "license": "CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:2020-11-28_-_IFSC_Euros_-_Combined_M-B_-_Alex_Khazanov_-_Video_3.webm"
+  },
+  {
+    "file": "videos/video-03.ogv",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/7/75/2020-11-28_-_IFSC_Euros_-_Combined_M-L_-_Sergei_Luzhetskii.ogv",
+    "sha1": "ef6e600f83efa107d5045ca6f727734d33b4dcb4",
+    "author": "Voltmetro",
+    "license": "CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:2020-11-28_-_IFSC_Euros_-_Combined_M-L_-_Sergei_Luzhetskii.ogv"
+  },
+  {
+    "file": "videos/video-04.ogv",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/0/03/2020-11-28_-_IFSC_Euros_-_Combined_W-B_-_Chlo%C3%A9_Caulier.ogv",
+    "sha1": "725dfdbcd071602103714f6c85b970718a947f83",
+    "author": "Voltmetro",
+    "license": "CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:2020-11-28_-_IFSC_Euros_-_Combined_W-B_-_Chlo%C3%A9_Caulier.ogv"
+  },
+  {
+    "file": "videos/video-05.ogv",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/b3/2020-11-28_-_IFSC_Euros_-_Combined_W-L_-_Hannah_Meul.ogv",
+    "sha1": "8115263c3442442eea359d70ff2e3f63f3fdce6f",
+    "author": "Voltmetro",
+    "license": "CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:2020-11-28_-_IFSC_Euros_-_Combined_W-L_-_Hannah_Meul.ogv"
+  }
+]

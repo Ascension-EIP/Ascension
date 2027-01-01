@@ -1,0 +1,4 @@
+# Videos: `moon run ai:setup-benchmark`. Route photos are copies of photos/ made by the same task.
+videos/
+routes/*
+!routes/*.json
