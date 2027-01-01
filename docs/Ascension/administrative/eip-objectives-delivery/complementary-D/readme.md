@@ -1,6 +1,11 @@
 ---
 id: 1a61743d-78d9-4e2b-ab36-f07eefd19202
-sort: desc
+sort: custom
+order:
+  - folder-files
+  - axis-and-indicators
+  - measurement-protocol
+  - measurements
 ---
 
 # Measure, test and optimize technical performance
