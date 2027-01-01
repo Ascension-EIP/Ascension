@@ -3,7 +3,7 @@ id: 615b8876-93f2-4f9d-80db-7d3e8553fe8b
 ---
 
 :::success
-**Version:** 3.1
+**Version:** 3.2
 :::
 
 ---
@@ -32,7 +32,7 @@ flowchart LR
     subgraph VPS ["OVHcloud VPS-4 (Milan), managed by Coolify"]
         Traefik[Traefik]
         Traefik --> API[ascension-api]
-        Traefik --> Tools[Jenkins, SonarQube, n8n, Coolify]
+        Traefik --> Tools[Jenkins, SonarQube, n8n, Dozzle, Coolify]
         API --> PG[(ascension-postgres)]
         API --> MQ[ascension-rabbitmq]
         MQ --> Worker[ascension-worker]
@@ -54,6 +54,7 @@ All the resources are in the Coolify project **Ascension**, environment **produc
 | Jenkins | Service | `https://jenkins.ascension-eip.fr` | `/opt/ascension/jenkins/data`, caches in `/opt/ascension/jenkins/cache` | [Jenkins & SonarQube Administration Guide](../../git/jenkins-sonarqube-administration-guide.md) |
 | SonarQube | Service, with its own PostgreSQL | `https://sonarqube.ascension-eip.fr` | `/opt/ascension/sonarqube/data` | [Jenkins & SonarQube Administration Guide](../../git/jenkins-sonarqube-administration-guide.md) |
 | n8n | Service, `n8nio/n8n:2.47.5` | `https://n8n.ascension-eip.fr` | `/opt/ascension/n8n/data` | [n8n Technology Watch Guide](./n8n-technology-watch-guide.md) |
+| Dozzle | `amir20/dozzle` | `https://logs.ascension-eip.fr` | No log is stored: it streams them from Docker | This page, section 3.3 |
 | Coolify | Installed on the host | `https://coolify.ascension-eip.fr` | `/data/coolify` | This page |
 | Object Storage | OVHcloud buckets `ascension-videos` and `ascension-backups` | `https://s3.gra.io.cloud.ovh.net` | Videos, backups | [S3 Object Storage Guide](./s3-object-storage-guide.md) |
 
@@ -141,7 +142,8 @@ To roll back an application, revert the faulty commit on `main`: the push deploy
 
 ### 3.3 Logs
 
-- **In Coolify:** the resource › _Logs_ shows the live output of each container.
+- **In Dozzle, for the whole team:** `https://logs.ascension-eip.fr` shows the live output of every container of the VPS. This is the place to start.
+- **In Coolify, for the administrator:** the resource › _Logs_ shows the same output.
 - **On the VPS:** each container name contains the UUID of its resource in Coolify:
 
 ```bash
@@ -162,6 +164,24 @@ sudo docker logs --tail 100 -f <container>
 | SonarQube | `7lslat4tmau1eufkztvsflu2` |
 | n8n | `cyhrddq3q1fjcacytghlqfq9` |
 
+**Using Dozzle**
+
+1. Open `https://logs.ascension-eip.fr` and log in. The login is in the team's password storage.
+2. Pick a container in the list. Its name contains the UUID of its resource in Coolify, given in the table above: `xwraxbcreb0niv0lhfobogs9` for the API, `vbqckodgvkbiuadqxswr1zvx` for the worker.
+3. Search or filter the lines in the page. The API writes one JSON line per request, with its `status`, `path` and `latency`.
+
+Dozzle only knows the containers that exist now: the logs of a container replaced by a deployment are gone.
+
+**Why not Coolify accounts for everyone**
+
+Coolify has a read-only role, _Member_, but it does not show the logs. According to its [roles documentation](https://coolify.io/docs/core/team/roles-and-permissions), a Member needs the _Write_ access to read the logs of a container, and _Write_ also allows changing the environment variables. Dozzle gives the logs without giving that access.
+
+**Rules for the Dozzle accounts**
+
+- Never expose Dozzle without authentication: the logs hold IP addresses and error details.
+- Create the accounts with `roles: none`. An account without `roles` gets every role (see the [Dozzle documentation](https://dozzle.dev/guide/authentication/simple)).
+- Keep `DOZZLE_ENABLE_ACTIONS` and `DOZZLE_ENABLE_SHELL` off, and the Docker socket mounted read-only (`/var/run/docker.sock:/var/run/docker.sock:ro`). A read-only mount does not limit the Docker API, so the two options are what keeps Dozzle to reading.
+
 ### 3.4 A shell in a container
 
 Use the resource › _Terminal_ in Coolify, or `sudo docker exec -it <container> sh` on the VPS. For the database:
@@ -180,6 +200,7 @@ curl -IL https://api.ascension-eip.fr/healthz
 curl -s -o /dev/null -w '%{http_code}\n' https://jenkins.ascension-eip.fr/login
 curl -s https://sonarqube.ascension-eip.fr/api/system/status   # "status":"UP"
 curl -s -o /dev/null -w '%{http_code}\n' https://n8n.ascension-eip.fr/healthz
+curl -s -o /dev/null -w '%{http_code}\n' https://logs.ascension-eip.fr/healthcheck
 ```
 
 On the VPS, `sudo docker ps --format '{{.Names}} {{.Status}}'` must show every container `Up`, and `healthy` for those with a healthcheck. The worker has no healthcheck yet: check that it consumes its queues with the commands of the [AI Worker Deployment Guide](./worker-deployment-guide.md), section 4.
@@ -208,7 +229,7 @@ The successful events (deployments, backups, cleanups) are not sent, so that eve
 | --- | --- |
 | Variables of every resource (database and broker passwords, S3 keys, JWT and session secrets, LLM key, n8n encryption key) | Coolify › the resource › _Environment Variables_. Coolify stores them encrypted in its database |
 | `APP_KEY` of Coolify, which encrypts the variables above | `/data/coolify/source/.env` on the VPS, and a copy in the team's password storage |
-| Logins of Coolify, Jenkins, SonarQube and n8n | Team's password storage |
+| Logins of Coolify, Dozzle, Jenkins, SonarQube and n8n | Team's password storage |
 | S3 keys | OVHcloud console (users of the project `Ascension Storage`), then copied into Coolify |
 | GitHub webhook secrets | Coolify (_Webhooks_ of the application) and the repository settings |
 | Discord webhook of the alerts | Coolify › _Notifications › Discord_, and the team's password storage. Anyone with this URL can post in the channel |
